@@ -5,21 +5,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
+from app.routers import auth as auth_router
 
 app = FastAPI(title=settings.app_name, debug=settings.debug)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # для MVP; на прод сузить до домена приложения
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Статика для загруженных файлов
 upload_path = Path(settings.upload_dir)
 upload_path.mkdir(parents=True, exist_ok=True)
 app.mount(settings.upload_url_prefix, StaticFiles(directory=str(upload_path)), name="uploads")
+
+app.include_router(auth_router.router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/health", tags=["system"])
