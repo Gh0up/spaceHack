@@ -10,34 +10,34 @@ import { colors } from '../constants/colors';
  * Здесь мы решаем, какую группу показать, и делаем restoreSession при старте.
  */
 export default function RootNavigator() {
-  const token = useAuthStore((s) => s.token);
-  const isLoading = useAuthStore((s) => s.isLoading);
-  const restoreSession = useAuthStore((s) => s.restoreSession);
+    const token = useAuthStore((s) => s.token);
+    const isLoading = useAuthStore((s) => s.isLoading);
+    const restoreSession = useAuthStore((s) => s.restoreSession);
 
-  useEffect(() => {
-    restoreSession();
-  }, []);
+    useEffect(() => {
+        restoreSession();
+    }, []);
 
-  if (isLoading) {
+    if (isLoading) {
+        return (
+            <View style={s.loader}>
+                <ActivityIndicator size="large" color={colors.primary} />
+            </View>
+        );
+    }
+
+    // Условный рендер: токен есть → MainTabs, нет → AuthStack
     return (
-      <View style={s.loader}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+            {token ? (
+                <Stack.Screen name="(tabs)" />
+            ) : (
+                <Stack.Screen name="(auth)" />
+            )}
+        </Stack>
     );
-  }
-
-  // Условный рендер: токен есть → MainTabs, нет → AuthStack
-  return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-      {token ? (
-        <Stack.Screen name="(tabs)" />
-      ) : (
-        <Stack.Screen name="(auth)" />
-      )}
-    </Stack>
-  );
 }
 
 const s = StyleSheet.create({
-  loader: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+    loader: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
 });

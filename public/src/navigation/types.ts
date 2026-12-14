@@ -1,4 +1,4 @@
 export type RootStackParamList = {
-  Profile: undefined;
-  UserProfile: { userId: string };
+    Profile: undefined;
+    UserProfile: { userId: string };
 };

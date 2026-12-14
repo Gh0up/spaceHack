@@ -101,9 +101,19 @@ export const usersApi = {
 export const friendsApi = {
   sendRequest: (userId: string) =>
     client.post(`/friends/requests`, { userId }).then(r => r.data),
+
   getStatus: (userId: string) =>
     client.get<{ status: 'none' | 'pending' | 'friends' | 'incoming' }>(
       `/friends/status/${userId}`,
     ).then(r => r.data),
-};
 
+  // ── ДОБАВИТЬ ───────────────────────────────
+  list: () =>
+    client.get<User[]>('/friends').then(r => r.data),
+
+  requests: () =>
+    client.get<FriendRequest[]>('/friends/requests').then(r => r.data),
+
+  respond: (id: string, accept: boolean) =>
+    client.post(`/friends/requests/${id}/respond`, { accept }).then(r => r.data),
+};

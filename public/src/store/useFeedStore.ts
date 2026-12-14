@@ -77,10 +77,10 @@ export const useFeedStore = create<FeedState>((set, get) => ({
       posts: prev.map((p) =>
         p.id === postId
           ? {
-              ...p,
-              likedByMe: !p.likedByMe,
-              likesCount: p.likesCount + (p.likedByMe ? -1 : 1),
-            }
+            ...p,
+            likedByMe: !p.likedByMe,
+            likesCount: p.likesCount + (p.likedByMe ? -1 : 1),
+          }
           : p,
       ),
     });
