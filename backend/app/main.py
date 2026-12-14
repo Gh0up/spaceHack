@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.routers import auth as auth_router
 from app.routers import users as users_router
+from app.routers.posts import router as posts_router, feed_router
 
 app = FastAPI(title=settings.app_name, debug=settings.debug)
 
@@ -24,6 +25,8 @@ app.mount(settings.upload_url_prefix, StaticFiles(directory=str(upload_path)), n
 
 app.include_router(auth_router.router, prefix=settings.api_v1_prefix)
 app.include_router(users_router.router, prefix=settings.api_v1_prefix)
+app.include_router(posts_router, prefix=settings.api_v1_prefix)
+app.include_router(feed_router, prefix=settings.api_v1_prefix)
 
 @app.get("/health", tags=["system"])
 async def health() -> dict:
