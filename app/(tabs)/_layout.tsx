@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../src/constants/colors';
+import { colors } from '../../public/src/constants/colors';
 
 const iconColor = (color: unknown) =>
   typeof color === 'string' ? color : colors.text;

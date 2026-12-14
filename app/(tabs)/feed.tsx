@@ -3,13 +3,13 @@ import {
     FlatList, View, Text, StyleSheet, RefreshControl, Pressable, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useFeedStore } from '../../src/store/useFeedStore';
-import { colors } from '../../src/constants/colors';
-import { spacing } from '../../src/constants/spacing';
-import { PostCard } from '../../src/components/feed/PostCard';
-import { CreatePostModal } from '../../src/components/feed/CreatePostModal';
-import { CommentsModal } from '../../src/components/comments/CommentsModal';
-import type { Post } from '../../src/types';
+import { useFeedStore } from '../../public/src/store/useFeedStore';
+import { colors } from '../../public/src/constants/colors';
+import { spacing } from '../../public/src/constants/spacing';
+import { PostCard } from '../../public/src/components/feed/PostCard';
+import { CreatePostModal } from '../../public/src/components/feed/CreatePostModal';
+import { CommentsModal } from '../../public/src/components/comments/CommentsModal';
+import type { Post } from '../../public/src/types';
 
 export default function FeedScreen() {
     const { posts, isLoading, error, hasMore, fetchFeed, loadMore, toggleLike } = useFeedStore();

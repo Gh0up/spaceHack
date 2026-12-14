@@ -4,11 +4,11 @@ import {
   KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import { Link } from 'expo-router';
-import { useAuthStore } from '../../src/store/useAuthStore';
-import { Input } from '../../src/components/common/Input';
-import { colors } from '../../src/constants/colors';
-import { spacing } from '../../src/constants/spacing';
-import { isEmail } from '../../src/utils/validation';
+import { useAuthStore } from '../../public/src/store/useAuthStore';
+import { Input } from '../../public/src/components/common/Input';
+import { colors } from '../../public/src/constants/colors';
+import { spacing } from '../../public/src/constants/spacing';
+import { isEmail } from '../../public/src/utils/validation';
 
 export default function RegisterScreen() {
   const { register, isLoading, error } = useAuthStore();
