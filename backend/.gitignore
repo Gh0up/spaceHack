@@ -8,3 +8,4 @@ uploads/
 .ruff_cache/
 .idea/
 .vscode/
+.test.txt
