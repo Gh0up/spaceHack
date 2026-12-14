@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import TimeMachineSplash from '../public/src/screens/splash/TimeMachineSplash';
-import { useAuthStore } from '../public/src/store/useAuthStore';
+import TimeMachineSplash from '../src/screens/splash/TimeMachineSplash';
+import { useAuthStore } from '../src/store/useAuthStore';
 
 export default function SplashRoute() {
   const router = useRouter();
