@@ -1,0 +1,78 @@
+import { useState } from 'react';
+import {
+  View, Text, Pressable, StyleSheet, ActivityIndicator,
+  KeyboardAvoidingView, Platform, ScrollView,
+} from 'react-native';
+import { Link } from 'expo-router';
+import { useAuthStore } from '../../src/store/useAuthStore';
+import { Input } from '../../src/components/common/Input';
+import { colors } from '../../src/constants/colors';
+import { spacing } from '../../src/constants/spacing';
+import { isEmail } from '../../src/utils/validation';
+
+export default function LoginScreen() {
+  const { login, isLoading, error } = useAuthStore();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const validate = () => {
+    if (!email.trim() || !password) return 'Заполните все поля';
+    if (!isEmail(email)) return 'Некорректный email';
+    if (password.length < 6) return 'Пароль минимум 6 символов';
+    return null;
+  };
+
+  const onSubmit = async () => {
+    const err = validate();
+    setLocalError(err);
+    if (err) return;
+    await login(email.trim().toLowerCase(), password);
+  };
+
+  const shownError = localError ?? error;
+
+  return (
+    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+        <Text style={s.title}>Вход</Text>
+
+        <Input
+          placeholder="Email"
+          autoCapitalize="none"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={(v) => { setEmail(v); setLocalError(null); }}
+        />
+        <Input
+          placeholder="Пароль"
+          secureTextEntry
+          value={password}
+          onChangeText={(v) => { setPassword(v); setLocalError(null); }}
+        />
+
+        {!!shownError && <Text style={s.error}>{shownError}</Text>}
+
+        <Pressable style={[s.btn, isLoading && { opacity: 0.6 }]} onPress={onSubmit} disabled={isLoading}>
+          {isLoading
+            ? <ActivityIndicator color="#fff" />
+            : <Text style={s.btnText}>Войти</Text>}
+        </Pressable>
+
+        <Link href="/(auth)/register" style={s.link}>
+          Нет аккаунта? Зарегистрироваться
+        </Link>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  scroll: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.md },
+  title: { fontSize: 28, fontWeight: '700', color: colors.text, marginBottom: spacing.md },
+  error: { color: colors.danger, fontSize: 13 },
+  btn: { backgroundColor: colors.primary, padding: 16, borderRadius: 12, alignItems: 'center', marginTop: spacing.sm },
+  btnText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  link: { color: colors.primary, textAlign: 'center', marginTop: spacing.lg },
+});
