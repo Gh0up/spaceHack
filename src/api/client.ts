@@ -1,14 +1,14 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type { TokenPair } from '../types';
 import { notifyUnauthorized } from './authEvents';
-import { API_PREFIX, API_TIMEOUT, API_URL } from './config';
+import { API_PREFIX, API_TIMEOUT } from './config';
+import { getServerUrl } from './server';
 import { normalizeApiError } from './errors';
 import { tokenStorage } from './tokens';
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
 export const client = axios.create({
-  baseURL: `${API_URL}${API_PREFIX}`,
   timeout: API_TIMEOUT,
 });
 
@@ -25,7 +25,7 @@ async function refreshAccessToken(): Promise<string> {
       if (!refreshToken) throw new Error('Нет refresh-токена');
 
       const { data } = await axios.post<TokenPair>(
-        `${API_URL}${API_PREFIX}/auth/refresh`,
+        `${getServerUrl()}${API_PREFIX}/auth/refresh`,
         { refresh_token: refreshToken },
         { timeout: API_TIMEOUT },
       );
@@ -41,6 +41,8 @@ async function refreshAccessToken(): Promise<string> {
 }
 
 client.interceptors.request.use(async (config) => {
+  // Адрес берём на каждый запрос: его можно сменить на экране входа.
+  config.baseURL = `${getServerUrl()}${API_PREFIX}`;
   const token = await tokenStorage.getAccess();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;

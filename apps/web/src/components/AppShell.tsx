@@ -17,7 +17,7 @@ import './app-shell.css';
  */
 
 interface NavItem {
-  key: 'feed' | 'friends' | 'cards' | 'profile';
+  key: 'feed' | 'friends' | 'cards' | 'profile' | 'settings';
   to: string;
   label: string;
   icon: IconName;
@@ -28,11 +28,13 @@ const NAV: NavItem[] = [
   { key: 'friends', to: '/friends', label: 'Друзья', icon: 'users' },
   { key: 'cards', to: '/cards', label: 'Карточки', icon: 'cards' },
   { key: 'profile', to: '/me', label: 'Профиль', icon: 'user' },
+  { key: 'settings', to: '/settings', label: 'Настройки', icon: 'settings' },
 ];
 
 function activeKey(pathname: string): NavItem['key'] {
   if (pathname.startsWith('/friends')) return 'friends';
   if (pathname.startsWith('/cards')) return 'cards';
+  if (pathname.startsWith('/settings')) return 'settings';
   if (pathname.startsWith('/me') || pathname.startsWith('/profile')) return 'profile';
   return 'feed';
 }
@@ -59,20 +61,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="app__bar">
         <div className="app__bar-inner">
           <Brand to="/feed" compact />
-
-          <nav className="app__nav" aria-label="Основная навигация">
-            {NAV.map((item) => (
-              <Link
-                key={item.key}
-                to={item.to}
-                className={item.key === active ? 'app__nav-link app__nav-link--active' : 'app__nav-link'}
-                aria-current={item.key === active ? 'page' : undefined}
-              >
-                <Icon name={item.icon} size={17} />
-                <span>{item.label}</span>
-              </Link>
-            ))}
-          </nav>
 
           <div className="app__bar-actions">
             <Link to="/me" className="app__me" aria-label="Мой профиль">

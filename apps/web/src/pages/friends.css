@@ -233,3 +233,30 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.friends__note {
+  max-width: 62ch;
+  color: var(--color-ink-faint);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.person-card__link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: 11.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--dur-fast) ease;
+}
+
+.person-card__link:hover:not(:disabled) {
+  color: var(--color-cyan);
+}
+
+.person-card__link:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

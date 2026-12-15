@@ -14,6 +14,15 @@ export default function SplashRoute() {
 
   useEffect(() => {
     if (isLoading) return;
+
+    // Вошедшему пользователю заставка не нужна — сразу лента.
+    if (accessToken) {
+      if (left.current) return;
+      left.current = true;
+      router.replace('/(tabs)/feed');
+      return;
+    }
+
     const timeout = setTimeout(() => {
       if (left.current) return;
       left.current = true;
@@ -21,6 +30,8 @@ export default function SplashRoute() {
     }, SPLASH_DURATION + 200);
     return () => clearTimeout(timeout);
   }, [isLoading, navigate]);
+
+  if (accessToken) return null;
 
   return (
     <TimeMachineSplash

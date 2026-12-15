@@ -4,7 +4,6 @@ import { Avatar } from '../components/Avatar';
 import { Brand } from '../components/Brand';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
-import { IntroBackdrop } from '../components/IntroBackdrop';
 import { Notice } from '../components/Notice';
 import { OtpInput } from '../components/OtpInput';
 import { PasswordMeter, PasswordRules } from '../components/PasswordMeter';
@@ -80,7 +79,6 @@ export function KitPage() {
 
   return (
     <>
-      <IntroBackdrop />
       <div className="stage kit">
         <header className="kit__bar">
           <Brand to="/" />

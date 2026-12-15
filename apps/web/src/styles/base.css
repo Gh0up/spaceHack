@@ -12,6 +12,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  /* Тёмная схема: иначе браузер заливает автозаполненные поля жёлтым. */
+  color-scheme: dark;
 }
 
 body {
@@ -57,6 +59,28 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+  /* Автозаполнение не должно перекрашивать поля в жёлтый. */
+  color-scheme: dark;
+}
+
+/* Safari/Chrome рисуют свой фон автозаполнения — перекрываем внутренней тенью. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-ink);
+  caret-color: var(--color-ink);
+  -webkit-box-shadow: 0 0 0 1000px rgba(9, 6, 30, 0.98) inset;
+  box-shadow: 0 0 0 1000px rgba(9, 6, 30, 0.98) inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+input:autofill,
+textarea:autofill,
+select:autofill {
+  background-color: rgba(9, 6, 30, 0.98);
+  color: var(--color-ink);
 }
 
 button {

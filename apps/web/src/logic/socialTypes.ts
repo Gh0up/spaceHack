@@ -19,7 +19,7 @@ export interface SocialUser {
   avatarUrl?: string;
 }
 
-export type Relation = 'self' | 'friend' | 'incoming' | 'outgoing' | 'none';
+export type Relation = 'self' | 'friend' | 'incoming' | 'outgoing' | 'none' | 'blocked';
 
 export interface Person extends SocialUser {
   relation: Relation;
@@ -34,6 +34,17 @@ export interface Comment {
   createdAt: string;
 }
 
+/** Снимок исходной записи внутри репоста. */
+export interface RepostSource {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorUsername: string;
+  text: string;
+  image?: string;
+  createdAt: string;
+}
+
 export interface Post {
   id: string;
   authorId: string;
@@ -44,6 +55,10 @@ export interface Post {
   likes: number;
   liked: boolean;
   comments: Comment[];
+  /** Запись-репост: показываем исходник цитатой. */
+  repostOf?: RepostSource;
+  /** Сколько раз запись репостнули (демо-счётчик). */
+  reposts?: number;
 }
 
 export interface ProfileStats {
@@ -52,11 +67,38 @@ export interface ProfileStats {
   likes: number;
 }
 
+/** Оформление профиля повторяет настройки карточек: шаблон, акцент, планета. */
+export type ProfileCoverSize = 'compact' | 'regular' | 'tall';
+
+export interface ProfileStyle {
+  /** id из CARD_TEMPLATES: те же градиенты, что у карточек. */
+  templateId: string;
+  accent: string;
+  planet: 'left' | 'right' | 'none';
+  coverSize: ProfileCoverSize;
+  showStats: boolean;
+  /** Своё фото обложки: data URL в демо, путь из API при интеграции. */
+  coverImage?: string | null;
+  /** Приближение фото обложки, 1–2.5. */
+  coverZoom?: number;
+  /** Вертикальный фокус кадра, 0–100. */
+  coverShift?: number;
+}
+
+export interface ProfileSettings {
+  /** Закрытый профиль: посты и друзья только для друзей. */
+  isPrivate: boolean;
+  style: ProfileStyle;
+}
+
 export interface ProfileData {
   person: Person;
   stats: ProfileStats;
   posts: Post[];
   friends: Person[];
+  settings: ProfileSettings;
+  /** Профиль закрыт для текущего зрителя. */
+  locked?: boolean;
 }
 
 export interface FeedData {
@@ -65,11 +107,15 @@ export interface FeedData {
   authors: Record<string, SocialUser>;
 }
 
-export type FriendTab = 'friends' | 'incoming' | 'search';
+export type FriendTab = 'friends' | 'incoming' | 'outgoing' | 'blocked' | 'search';
 
 export interface FriendsData {
   friends: Person[];
   incoming: Person[];
+  /** Исходящие заявки: можно отменить. */
+  outgoing: Person[];
+  /** Чёрный список: можно разблокировать. */
+  blocked: Person[];
   suggested: Person[];
 }
 
@@ -83,4 +129,7 @@ export interface ProfileUpdate {
   name: string;
   bio: string;
   location: string;
+  /** Настройки применяются локально: в API этих полей пока нет. */
+  isPrivate?: boolean;
+  style?: ProfileStyle;
 }

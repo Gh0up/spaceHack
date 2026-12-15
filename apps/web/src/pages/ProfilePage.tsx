@@ -7,7 +7,9 @@ import { Icon } from '../components/Icon';
 import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
 import { PostCard } from '../components/PostCard';
+import { Composer } from '../components/Composer';
 import {
+  DEFAULT_PROFILE_STYLE,
   deletePost,
   fetchProfile,
   friendsAvailable,
@@ -18,10 +20,22 @@ import {
   uploadAvatar,
   userById,
 } from '../logic/socialStub';
+import { CARD_ACCENTS, CARD_TEMPLATES } from '../logic/cardTemplates';
 import { isApiMode } from '../api/config';
-import type { ProfileData, SocialUser } from '../logic/socialTypes';
-import { plural } from '../lib/format';
+import type { ProfileData, ProfileStyle, SocialUser } from '../logic/socialTypes';
+import { hexToRgba, plural } from '../lib/format';
+import { PASSWORD_MAX, PASSWORD_MIN, analyzePassword } from '../logic/passwordRules';
 import './profile.css';
+
+/** Города для селекта: без свободного ввода, чтобы не было «лунных кратеров». */
+const CITIES = [
+  'Москва', 'Санкт-Петербург', 'Новосибирск', 'Екатеринбург', 'Казань', 'Нижний Новгород',
+  'Челябинск', 'Самара', 'Омск', 'Ростов-на-Дону', 'Уфа', 'Краснодар', 'Воронеж', 'Пермь',
+  'Волгоград', 'Красноярск', 'Саратов', 'Тюмень', 'Тольятти', 'Ижевск', 'Барнаул',
+  'Ульяновск', 'Иркутск', 'Хабаровск', 'Ярославль', 'Владивосток', 'Махачкала', 'Томск',
+  'Оренбург', 'Кемерово', 'Новокузнецк', 'Рязань', 'Астрахань', 'Пенза', 'Липецк',
+  'Киров', 'Тула', 'Калининград', 'Сочи', 'Севастополь', 'Сургут', 'Вологда',
+];
 
 export function ProfilePage() {
   const { username } = useParams();
@@ -39,6 +53,16 @@ export function ProfilePage() {
   const [avatarBusy, setAvatarBusy] = useState(false);
 
   const [form, setForm] = useState({ name: current.name, bio: current.bio, location: current.location });
+  const [privacy, setPrivacy] = useState(false);
+  const [style, setStyle] = useState<ProfileStyle>(DEFAULT_PROFILE_STYLE);
+  const [securityOpen, setSecurityOpen] = useState(false);
+  const [twoFA, setTwoFA] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const [password, setPassword] = useState({ current: '', next: '', repeat: '' });
+  const [passwordResult, setPasswordResult] = useState<{ error?: string; done?: boolean }>({});
+
+  const patchStyle = (update: Partial<ProfileStyle>) =>
+    setStyle((previous) => ({ ...previous, ...update }));
 
   useEffect(() => {
     let alive = true;
@@ -57,6 +81,8 @@ export function ProfilePage() {
           bio: data.person.bio,
           location: data.person.location,
         });
+        setPrivacy(data.settings.isPrivate);
+        setStyle(data.settings.style);
       } else {
         setMissing(true);
       }
@@ -99,7 +125,7 @@ export function ProfilePage() {
     if (busy) return;
     setBusy(true);
     try {
-      await updateProfile(form);
+      await updateProfile({ ...form, isPrivate: privacy, style });
       await reload();
       setEditing(false);
       setSaved(true);
@@ -107,6 +133,21 @@ export function ProfilePage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Открывая редактор, подтягиваем сохранённые настройки — «Отмена» вернёт их. */
+  const toggleEditor = () => {
+    if (!profile) return;
+    if (!editing) {
+      setForm({
+        name: profile.person.name,
+        bio: profile.person.bio,
+        location: profile.person.location,
+      });
+      setPrivacy(profile.settings.isPrivate);
+      setStyle(profile.settings.style);
+    }
+    setEditing((value) => !value);
   };
 
   const handleAvatar = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -135,6 +176,74 @@ export function ProfilePage() {
     }
   };
 
+  /** Своё фото обложки: сразу показываем меню обрезки. */
+  const handleCover = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setCoverError('Нужен файл изображения.');
+      return;
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      setCoverError('Файл больше 6 МБ — выберите поменьше.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCoverError(null);
+      patchStyle({
+        coverImage: String(reader.result),
+        coverZoom: 1,
+        coverShift: 50,
+        coverSize: 'regular',
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  /** Приватность меняется из «Безопасности» и сохраняется сразу. */
+  const savePrivacy = async (next: boolean) => {
+    if (!profile || busy) return;
+    setPrivacy(next);
+    setBusy(true);
+    try {
+      await updateProfile({
+        name: profile.person.name,
+        bio: profile.person.bio,
+        location: profile.person.location,
+        isPrivate: next,
+        style: profile.settings.style,
+      });
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePassword = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (password.next !== password.repeat) {
+      setPasswordResult({ error: 'Новый пароль и подтверждение не совпадают.' });
+      return;
+    }
+    const analysis = analyzePassword(password.next);
+    if (!analysis.baseValid) {
+      setPasswordResult({
+        error: `Пароль ${PASSWORD_MIN}–${PASSWORD_MAX} символов: буквы, цифры и спецсимвол.`,
+      });
+      return;
+    }
+    if (!password.current) {
+      setPasswordResult({ error: 'Введите текущий пароль.' });
+      return;
+    }
+    setPasswordResult({ done: true });
+    setPassword({ current: '', next: '', repeat: '' });
+  };
+
   const handleDeletePost = async (postId: string) => {
     await deletePost(postId);
     await reload();
@@ -151,6 +260,20 @@ export function ProfilePage() {
     });
     people[current.id] = current;
   }
+
+  // Оформление берём из сохранённых настроек, а в редакторе показываем превью сразу.
+  const activeStyle = isOwn && editing ? style : (profile?.settings.style ?? DEFAULT_PROFILE_STYLE);
+  const activePrivate = isOwn && editing ? privacy : Boolean(profile?.settings.isPrivate);
+  const coverTemplate =
+    CARD_TEMPLATES.find((item) => item.id === activeStyle.templateId) ?? CARD_TEMPLATES[0];
+  const coverPhoto = activeStyle.coverImage ?? null;
+  const coverZoom = activeStyle.coverZoom ?? 1;
+  const coverShift = activeStyle.coverShift ?? 50;
+  const coverBackground = [
+    `radial-gradient(70% 60% at 90% 0%, ${hexToRgba(activeStyle.accent, 0.2)}, transparent 66%)`,
+    `linear-gradient(160deg, ${hexToRgba(coverTemplate.colors[0], 0.72)}, ${hexToRgba(coverTemplate.colors[2], 0.94)} 64%)`,
+  ].join(', ');
+  const planetBackground = `radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.9), ${activeStyle.accent} 42%, rgba(30, 16, 70, 0.96) 100%)`;
 
   return (
     <AppShell>
@@ -172,8 +295,36 @@ export function ProfilePage() {
 
         {profile && (
           <>
-            <header className={`profile-cover profile-cover--${profile.person.tint}`}>
+            <header
+              className={
+                coverPhoto
+                  ? `profile-cover profile-cover--${activeStyle.coverSize} profile-cover--photo`
+                  : `profile-cover profile-cover--${activeStyle.coverSize}`
+              }
+              style={coverPhoto ? undefined : { background: coverBackground }}
+            >
+              {coverPhoto && (
+                <>
+                  <img
+                    className="profile-cover__photo"
+                    src={coverPhoto}
+                    alt=""
+                    style={{
+                      objectPosition: `50% ${coverShift}%`,
+                      transform: `scale(${coverZoom})`,
+                    }}
+                  />
+                  <span className="profile-cover__scrim" aria-hidden="true" />
+                </>
+              )}
               <div className="profile-cover__orbit" aria-hidden="true" />
+              {activeStyle.planet !== 'none' && (
+                <div
+                  className={`profile-cover__planet profile-cover__planet--${activeStyle.planet}`}
+                  style={{ background: planetBackground }}
+                  aria-hidden="true"
+                />
+              )}
               <div className="profile-cover__head">
                 <Avatar user={profile.person} size={88} className="profile-cover__avatar" />
                 <div className="profile-cover__meta">
@@ -188,21 +339,28 @@ export function ProfilePage() {
 
               <p className="profile-cover__bio">{profile.person.bio}</p>
 
-              <ul className="profile-cover__stats">
-                <li>
-                  <strong>{profile.stats.posts}</strong>
-                  <span>{plural(profile.stats.posts, 'пост', 'поста', 'постов')}</span>
-                </li>
-                <li>
-                  <strong>{profile.stats.friends}</strong>
-                  <span>{plural(profile.stats.friends, 'друг', 'друга', 'друзей')}</span>
-                </li>
-                <li>
-                  <strong>{profile.stats.likes}</strong>
-                  <span>{plural(profile.stats.likes, 'лайк', 'лайка', 'лайков')}</span>
-                </li>
-              </ul>
-
+              {!profile.locked && activeStyle.showStats && (
+                <ul className="profile-cover__stats">
+                  <li>
+                    <strong>{profile.stats.posts}</strong>
+                    <span>{plural(profile.stats.posts, 'пост', 'поста', 'постов')}</span>
+                  </li>
+                  <li>
+                    <strong>{profile.stats.friends}</strong>
+                    <span>{plural(profile.stats.friends, 'друг', 'друга', 'друзей')}</span>
+                  </li>
+                  <li>
+                    <strong>{profile.stats.likes}</strong>
+                    <span>{plural(profile.stats.likes, 'лайк', 'лайка', 'лайков')}</span>
+                  </li>
+                </ul>
+              )}
+              {profile.locked && (
+                <p className="profile-cover__locked-note">
+                  <Icon name="lock" size={13} />
+                  Посты и друзья скрыты настройками приватности
+                </p>
+              )}
               <div className="profile-cover__actions">
                 {isOwn && (
                   <Button
@@ -210,10 +368,29 @@ export function ProfilePage() {
                     size="sm"
                     icon="user"
                     iconSide="left"
-                    onClick={() => setEditing((value) => !value)}
+                    onClick={toggleEditor}
                   >
                     {editing ? 'Свернуть' : 'Редактировать профиль'}
                   </Button>
+                )}
+                {isOwn && (
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    icon="lock"
+                    iconSide="left"
+                    onClick={() => {
+                      setSecurityOpen(true);
+                      setPasswordResult({});
+                    }}
+                  >
+                    Безопасность
+                  </Button>
+                )}
+                {isOwn && activePrivate && (
+                  <span className="profile-cover__privacy">
+                    <Icon name="lock" size={13} /> закрытый профиль
+                  </span>
                 )}
 
                 {friendsAvailable && !isOwn && profile.person.relation === 'friend' && (
@@ -238,6 +415,11 @@ export function ProfilePage() {
                 )}
                 {friendsAvailable && !isOwn && profile.person.relation === 'outgoing' && (
                   <span className="profile-cover__status">Заявка отправлена</span>
+                )}
+                {friendsAvailable && !isOwn && profile.person.relation === 'blocked' && (
+                  <span className="profile-cover__status profile-cover__status--muted">
+                    В чёрном списке
+                  </span>
                 )}
                 {friendsAvailable && !isOwn && profile.person.relation === 'none' && (
                   <Button size="sm" icon="plus" iconSide="left" onClick={() => void handleAdd()} disabled={busy}>
@@ -289,12 +471,20 @@ export function ProfilePage() {
                     maxLength={60}
                     required
                   />
-                  <TextField
-                    label="Город"
-                    value={form.location}
-                    onChange={(event) => setForm({ ...form, location: event.target.value })}
-                    maxLength={40}
-                  />
+                  <label className="profile-edit__select-field" htmlFor="profile-city">
+                    <span className="profile-edit__label">Город</span>
+                    <select
+                      id="profile-city"
+                      className="profile-edit__select"
+                      value={form.location}
+                      onChange={(event) => setForm({ ...form, location: event.target.value })}
+                    >
+                      <option value="">Не указан</option>
+                      {CITIES.map((city) => (
+                        <option key={city} value={city}>{city}</option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
 
                 <label className="profile-edit__label" htmlFor="profile-bio">
@@ -310,6 +500,207 @@ export function ProfilePage() {
                   maxLength={160}
                   placeholder="Пара строк о себе"
                 />
+
+                <p className="profile-edit__hint">
+                  Закрытый профиль, пароль и двухфакторная защита — в разделе «Безопасность»
+                  рядом с кнопкой редактирования.
+                </p>
+
+                <section className="profile-edit__section">
+                  <h3 className="profile-edit__subtitle">Оформление обложки</h3>
+
+                  <div className="profile-edit__field">
+                    <span className="profile-edit__label">Источник</span>
+                    <div className="profile-edit__chips">
+                      <button
+                        type="button"
+                        className={
+                          coverPhoto
+                            ? 'profile-edit__chip'
+                            : 'profile-edit__chip profile-edit__chip--active'
+                        }
+                        onClick={() => patchStyle({ coverImage: null })}
+                        aria-pressed={!coverPhoto}
+                      >
+                        Шаблон
+                      </button>
+                      <label
+                        className={
+                          coverPhoto
+                            ? 'profile-edit__chip profile-edit__chip--active profile-edit__chip--file'
+                            : 'profile-edit__chip profile-edit__chip--file'
+                        }
+                      >
+                        <input
+                          className="visually-hidden"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleCover}
+                        />
+                        Своё фото
+                      </label>
+                    </div>
+                    {coverError && <span className="profile-edit__avatar-error">{coverError}</span>}
+                  </div>
+
+                  {coverPhoto && (
+                    <div className="profile-crop">
+                      <div className="profile-crop__frame">
+                        <img
+                          src={coverPhoto}
+                          alt=""
+                          style={{
+                            objectPosition: `50% ${coverShift}%`,
+                            transform: `scale(${coverZoom})`,
+                          }}
+                        />
+                      </div>
+                      <div className="profile-crop__controls">
+                        <label className="profile-crop__field">
+                          <span>Приближение · {Math.round(coverZoom * 100)}%</span>
+                          <input
+                            type="range"
+                            min={100}
+                            max={250}
+                            step={5}
+                            value={Math.round(coverZoom * 100)}
+                            onChange={(event) =>
+                              patchStyle({ coverZoom: Number(event.target.value) / 100 })
+                            }
+                          />
+                        </label>
+                        <label className="profile-crop__field">
+                          <span>Сдвиг по вертикали · {coverShift}%</span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={coverShift}
+                            onChange={(event) => patchStyle({ coverShift: Number(event.target.value) })}
+                          />
+                        </label>
+                        <p className="profile-edit__hint">
+                          Фото любого размера встанет по центру обложки — подгоните кадр
+                          ползунками.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="profile-edit__field">
+                    <span className="profile-edit__label">Шаблон</span>
+                    <div className="profile-edit__swatches">
+                      {CARD_TEMPLATES.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={
+                            style.templateId === item.id
+                              ? 'profile-edit__swatch profile-edit__swatch--active'
+                              : 'profile-edit__swatch'
+                          }
+                          style={{
+                            background: `linear-gradient(150deg, ${item.colors[0]}, ${item.colors[1]} 55%, ${item.colors[2]})`,
+                          }}
+                          onClick={() => patchStyle({ templateId: item.id })}
+                          aria-label={`Обложка «${item.name}»`}
+                          aria-pressed={style.templateId === item.id}
+                          title={item.hint}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="profile-edit__field">
+                    <span className="profile-edit__label">Акцент</span>
+                    <div className="profile-edit__accents">
+                      {CARD_ACCENTS.map((color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          className={
+                            style.accent === color
+                              ? 'profile-edit__accent profile-edit__accent--active'
+                              : 'profile-edit__accent'
+                          }
+                          style={{ background: color }}
+                          onClick={() => patchStyle({ accent: color })}
+                          aria-label={`Акцент ${color}`}
+                          aria-pressed={style.accent === color}
+                        />
+                      ))}
+                      <label className="profile-edit__color" title="Свой цвет акцента">
+                        <input
+                          type="color"
+                          value={style.accent}
+                          onChange={(event) => patchStyle({ accent: event.target.value })}
+                          aria-label="Свой цвет акцента"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="profile-edit__row">
+                    <div className="profile-edit__field">
+                      <span className="profile-edit__label">Планета</span>
+                      <div className="profile-edit__chips">
+                        {(['left', 'right', 'none'] as const).map((planet) => (
+                          <button
+                            key={planet}
+                            type="button"
+                            className={
+                              style.planet === planet
+                                ? 'profile-edit__chip profile-edit__chip--active'
+                                : 'profile-edit__chip'
+                            }
+                            onClick={() => patchStyle({ planet })}
+                            aria-pressed={style.planet === planet}
+                          >
+                            {planet === 'left' ? 'Слева' : planet === 'right' ? 'Справа' : 'Нет'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="profile-edit__field">
+                      <span className="profile-edit__label">Высота обложки</span>
+                      <div className="profile-edit__chips">
+                        {(['compact', 'regular', 'tall'] as const).map((size) => (
+                          <button
+                            key={size}
+                            type="button"
+                            className={
+                              style.coverSize === size && !coverPhoto
+                                ? 'profile-edit__chip'
+                                : style.coverSize === size
+                                  ? 'profile-edit__chip profile-edit__chip--active'
+                                  : 'profile-edit__chip'
+                            }
+                            onClick={() => patchStyle({ coverSize: size })}
+                            aria-pressed={style.coverSize === size}
+                          >
+                            {size === 'compact' ? 'Компакт' : size === 'regular' ? 'Обычная' : 'Высокая'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="profile-edit__chips">
+                    <button
+                      type="button"
+                      className={
+                        style.showStats
+                          ? 'profile-edit__chip profile-edit__chip--active'
+                          : 'profile-edit__chip'
+                      }
+                      onClick={() => patchStyle({ showStats: !style.showStats })}
+                      aria-pressed={style.showStats}
+                    >
+                      Показывать статистику
+                    </button>
+                  </div>
+                </section>
 
                 <div className="profile-edit__actions">
                   <Button type="submit" size="sm" loading={busy}>
@@ -327,9 +718,52 @@ export function ProfilePage() {
               </form>
             )}
 
-            <div className="profile__body">
+            {profile.locked ? (
+              <section className="profile__locked">
+                <span className="profile__locked-icon" aria-hidden="true">
+                  <Icon name="lock" size={22} />
+                </span>
+                <h2 className="profile__locked-title">Профиль закрыт</h2>
+                <p className="profile__locked-text">
+                  Посты, друзья и статистика доступны только друзьям. Отправьте заявку —
+                  после подтверждения всё откроется.
+                </p>
+                {friendsAvailable && profile.person.relation === 'none' && (
+                  <Button
+                    size="sm"
+                    icon="plus"
+                    iconSide="left"
+                    onClick={() => void handleAdd()}
+                    disabled={busy}
+                  >
+                    Добавить в друзья
+                  </Button>
+                )}
+                {friendsAvailable && profile.person.relation === 'outgoing' && (
+                  <span className="profile-cover__status">Заявка отправлена</span>
+                )}
+              </section>
+            ) : (
+              <div className="profile__body">
               <section className="profile__posts">
-                <h2 className="profile__section-title">Посты</h2>
+                {isOwn && (
+                  <Composer
+                    onPublished={(post) =>
+                      setProfile((data) =>
+                        data
+                          ? {
+                              ...data,
+                              posts: [post, ...data.posts],
+                              stats: { ...data.stats, posts: data.stats.posts + 1 },
+                            }
+                          : data,
+                      )
+                    }
+                  />
+                )}
+                <div className="profile__section-head">
+                  <h2 className="profile__section-title">Посты</h2>
+                </div>
                 {profile.posts.length === 0 ? (
                   <p className="profile__ghost">
                     {isOwn ? 'Вы ещё ничего не публиковали.' : 'Постов пока нет.'}
@@ -385,8 +819,148 @@ export function ProfilePage() {
                   </Link>
                 )}
               </aside>
-            </div>
+              </div>
+            )}
           </>
+        )}
+
+        {securityOpen && isOwn && (
+          <div
+            className="security"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="security-title"
+          >
+            <button
+              type="button"
+              className="security__backdrop"
+              aria-label="Закрыть безопасность"
+              onClick={() => setSecurityOpen(false)}
+            />
+            <div className="security__panel">
+              <header className="security__head">
+                <div>
+                  <h2 className="security__title" id="security-title">Безопасность</h2>
+                  <p className="security__sub">Доступ к профилю и защита входа</p>
+                </div>
+                <button
+                  type="button"
+                  className="security__close"
+                  onClick={() => setSecurityOpen(false)}
+                  aria-label="Закрыть"
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </header>
+
+              <section className="security__section">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={privacy}
+                  className={
+                    privacy
+                      ? 'profile-edit__switch-row profile-edit__switch-row--on'
+                      : 'profile-edit__switch-row'
+                  }
+                  onClick={() => void savePrivacy(!privacy)}
+                  disabled={busy}
+                >
+                  <span className="profile-edit__switch" aria-hidden="true">
+                    <span className="profile-edit__switch-knob" />
+                  </span>
+                  <span className="profile-edit__switch-copy">
+                    <span className="profile-edit__switch-title">Закрытый профиль</span>
+                    <span className="profile-edit__switch-hint">
+                      Посты, друзья и статистика видны только друзьям. Новые люди увидят
+                      заглушку и смогут отправить заявку.
+                    </span>
+                  </span>
+                </button>
+              </section>
+
+              <section className="security__section">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={twoFA}
+                  className={
+                    twoFA
+                      ? 'profile-edit__switch-row profile-edit__switch-row--on'
+                      : 'profile-edit__switch-row'
+                  }
+                  onClick={() => setTwoFA((value) => !value)}
+                >
+                  <span className="profile-edit__switch" aria-hidden="true">
+                    <span className="profile-edit__switch-knob" />
+                  </span>
+                  <span className="profile-edit__switch-copy">
+                    <span className="profile-edit__switch-title">Двухфакторная защита</span>
+                    <span className="profile-edit__switch-hint">
+                      Код из приложения при каждом входе с нового устройства.
+                    </span>
+                  </span>
+                </button>
+                <p className="security__hint">
+                  Демо: переключатель запоминается в этом браузере. API пока не умеет
+                  двухфакторный вход.
+                </p>
+              </section>
+
+              <form className="security__form" onSubmit={handlePassword}>
+                <h3 className="security__form-title">Смена пароля</h3>
+                <TextField
+                  label="Текущий пароль"
+                  type="password"
+                  value={password.current}
+                  onChange={(event) => setPassword({ ...password, current: event.target.value })}
+                  autoComplete="current-password"
+                  revealable
+                />
+                <TextField
+                  label="Новый пароль"
+                  type="password"
+                  value={password.next}
+                  onChange={(event) => setPassword({ ...password, next: event.target.value })}
+                  autoComplete="new-password"
+                  hint={`${PASSWORD_MIN}–${PASSWORD_MAX} символа, буквы, цифры и спецсимвол.`}
+                  revealable
+                />
+                <TextField
+                  label="Повторите новый пароль"
+                  type="password"
+                  value={password.repeat}
+                  onChange={(event) => setPassword({ ...password, repeat: event.target.value })}
+                  autoComplete="new-password"
+                  error={
+                    password.repeat && password.next !== password.repeat
+                      ? 'Пароли не совпадают.'
+                      : null
+                  }
+                  revealable
+                />
+                {passwordResult.error && (
+                  <p className="security__error" role="alert">{passwordResult.error}</p>
+                )}
+                {passwordResult.done && (
+                  <p className="security__done" role="status">
+                    Пароль обновлён в демо-режиме. Настоящий API смену пароля пока не
+                    поддерживает.
+                  </p>
+                )}
+                <Button type="submit" size="sm" disabled={busy}>
+                  Сменить пароль
+                </Button>
+              </form>
+
+              {isApiMode && (
+                <p className="security__hint">
+                  FastAPI хранит только имя и био. Приватность и двухфакторка — локально,
+                  до появления эндпоинтов.
+                </p>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </AppShell>

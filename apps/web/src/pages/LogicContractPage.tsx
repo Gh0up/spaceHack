@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Brand } from '../components/Brand';
 import { Button } from '../components/Button';
-import { IntroBackdrop } from '../components/IntroBackdrop';
 import './kit.css';
 import './logic-contract.css';
 
@@ -73,7 +72,6 @@ const gaps = [
 export function LogicContractPage() {
   return (
     <>
-      <IntroBackdrop controls={false} />
       <div className="stage kit">
         <header className="kit__bar">
           <Brand to="/" />

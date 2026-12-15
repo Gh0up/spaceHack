@@ -168,9 +168,9 @@ function WarpField({ running }: { running: boolean }) {
   return <canvas ref={canvasRef} className="time-machine__warp" aria-hidden="true" />;
 }
 
-export function TimeMachine() {
+export function TimeMachine({ active = true }: { active?: boolean }) {
   const [phase, setPhase] = useState<Phase>(() => {
-    if (typeof window === 'undefined') return 'idle';
+    if (typeof window === 'undefined' || !active) return 'idle';
     const mode = new URLSearchParams(window.location.search).get('intro');
     if (mode === 'off') {
       window.sessionStorage.setItem(SESSION_KEY, '1');
@@ -182,6 +182,14 @@ export function TimeMachine() {
     }
     return window.sessionStorage.getItem(SESSION_KEY) ? 'idle' : 'playing';
   });
+  // Гость открыл главную позже (например, после /login) — сцена всё ещё не видела.
+  useEffect(() => {
+    if (!active) return;
+    if (window.sessionStorage.getItem(SESSION_KEY)) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- запуск по входу на главную
+    setPhase((current) => (current === 'idle' ? 'playing' : current));
+  }, [active]);
+
   const [year, setYear] = useState('2026');
   const [phaseLabel, setPhaseLabel] = useState(0);
   const timerRef = useRef<number | undefined>(undefined);

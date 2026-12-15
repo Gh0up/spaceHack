@@ -4,6 +4,7 @@ import { addComment, toggleLike } from '../logic/socialStub';
 import { formatRelative, plural } from '../lib/format';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
+import { ImageLightbox } from './ImageLightbox';
 import './post-card.css';
 
 interface PostCardProps {
@@ -14,18 +15,37 @@ interface PostCardProps {
   onOpenAuthor?: (username: string) => void;
   /** Удаление доступно только автору; родитель решает, показывать ли кнопку. */
   onDelete?: () => void;
+  /** Репост: родитель создаёт новую запись и подкладывает её в ленту. */
+  onRepost?: () => void;
+  /** В API репостов нет — тогда кнопку не показываем. */
+  repostEnabled?: boolean;
 }
 
-export function PostCard({ post, author, people, onOpenAuthor, onDelete }: PostCardProps) {
+const LONG_TEXT = 420;
+
+export function PostCard({
+  post,
+  author,
+  people,
+  onOpenAuthor,
+  onDelete,
+  onRepost,
+  repostEnabled = false,
+}: PostCardProps) {
   const [liked, setLiked] = useState(post.liked);
   const [likes, setLikes] = useState(post.likes);
   const [likePending, setLikePending] = useState(false);
+  const [reposted, setReposted] = useState(false);
+  const [repostPending, setRepostPending] = useState(false);
 
   const [comments, setComments] = useState<Comment[]>(post.comments);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
+
+  const [expanded, setExpanded] = useState(false);
+  const [viewer, setViewer] = useState<string | null>(null);
 
   const handleLike = async () => {
     if (likePending) return;
@@ -43,6 +63,17 @@ export function PostCard({ post, author, people, onOpenAuthor, onDelete }: PostC
       setLikes((value) => value + (nextLiked ? -1 : 1));
     } finally {
       setLikePending(false);
+    }
+  };
+
+  const handleRepost = () => {
+    if (!onRepost || repostPending || reposted) return;
+    setRepostPending(true);
+    try {
+      onRepost();
+      setReposted(true);
+    } finally {
+      setRepostPending(false);
     }
   };
 
@@ -74,6 +105,34 @@ export function PostCard({ post, author, people, onOpenAuthor, onDelete }: PostC
     </button>
   );
 
+  /** @username превращаем в кликабельные отметки — без innerHTML. */
+  const renderText = (value: string) =>
+    value.split(/(@[a-zA-Z0-9_]{2,32})/g).map((part, index) => {
+      if (part.startsWith('@') && part.length > 2) {
+        return (
+          <button
+            key={index}
+            type="button"
+            className="post__mention"
+            onClick={() => onOpenAuthor?.(part.slice(1))}
+          >
+            {part}
+          </button>
+        );
+      }
+      return <span key={index}>{part}</span>;
+    });
+
+  const body = post.text.trim();
+  const isLong = body.length > LONG_TEXT;
+  const quote = post.repostOf;
+  const quoteAuthor = quote
+    ? people[quote.authorId] ?? {
+        name: quote.authorName,
+        username: quote.authorUsername,
+      }
+    : null;
+
   return (
     <article className="post">
       <header className="post__head">
@@ -92,6 +151,12 @@ export function PostCard({ post, author, people, onOpenAuthor, onDelete }: PostC
             <span>@{author.username}</span>
             <span className="post__dot" aria-hidden="true">·</span>
             <time dateTime={post.createdAt}>{formatRelative(post.createdAt)}</time>
+            {quote && (
+              <>
+                <span className="post__dot" aria-hidden="true">·</span>
+                <span className="post__badge">репост</span>
+              </>
+            )}
           </p>
         </div>
 
@@ -130,11 +195,66 @@ export function PostCard({ post, author, people, onOpenAuthor, onDelete }: PostC
         )}
       </header>
 
-      <p className="post__text">{post.text}</p>
-
-      {post.image && (
+      {post.image && !quote && (
         <div className="post__media">
-          <img className="post__image" src={post.image} alt="" loading="lazy" decoding="async" />
+          <span
+            className="post__media-blur"
+            style={{ backgroundImage: `url("${post.image}")` }}
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            className="post__media-open"
+            onClick={() => setViewer(post.image ?? null)}
+            aria-label="Открыть фото в полном размере"
+          >
+            <img className="post__image" src={post.image} alt="" loading="lazy" decoding="async" />
+          </button>
+        </div>
+      )}
+
+      {body && (
+        <div className={isLong && !expanded ? 'post__text post__text--clamped' : 'post__text'}>
+          {renderText(body)}
+        </div>
+      )}
+
+      {isLong && (
+        <button
+          type="button"
+          className="post__more"
+          onClick={() => setExpanded((value) => !value)}
+          aria-expanded={expanded}
+        >
+          {expanded ? 'Свернуть' : 'Читать дальше'}
+        </button>
+      )}
+
+      {quote && (
+        <div className="post__quote">
+          <p className="post__quote-head">
+            <span className="post__quote-name">{quoteAuthor?.name}</span>
+            <span className="post__quote-user">@{quote.authorUsername}</span>
+            <span className="post__dot" aria-hidden="true">·</span>
+            <time dateTime={quote.createdAt}>{formatRelative(quote.createdAt)}</time>
+          </p>
+          {quote.text && <p className="post__quote-text">{renderText(quote.text)}</p>}
+          {quote.image && (
+            <button
+              type="button"
+              className="post__media-open post__media-open--quote"
+              onClick={() => setViewer(quote.image ?? null)}
+              aria-label="Открыть фото в полном размере"
+            >
+              <img
+                className="post__image post__image--quote"
+                src={quote.image}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            </button>
+          )}
         </div>
       )}
 
@@ -163,6 +283,20 @@ export function PostCard({ post, author, people, onOpenAuthor, onDelete }: PostC
               : 'Комментировать'}
           </span>
         </button>
+
+        {repostEnabled && onRepost && (
+          <button
+            type="button"
+            className={reposted ? 'post__action post__action--active' : 'post__action'}
+            onClick={handleRepost}
+            disabled={repostPending || reposted}
+            aria-label="Сделать репост"
+            title="Сделать репост"
+          >
+            <Icon name="reverse" size={17} />
+            <span>{reposted ? 'У вас в ленте' : 'Репост'}</span>
+          </button>
+        )}
       </footer>
 
       {commentsOpen && (
@@ -209,6 +343,10 @@ export function PostCard({ post, author, people, onOpenAuthor, onDelete }: PostC
             </button>
           </form>
         </section>
+      )}
+
+      {viewer && (
+        <ImageLightbox src={viewer} alt={`Фото ${author.name}`} onClose={() => setViewer(null)} />
       )}
     </article>
   );

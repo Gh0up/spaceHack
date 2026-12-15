@@ -24,10 +24,27 @@
 
 .intro__video {
   opacity: 0.94;
+  transition: opacity 900ms ease;
+}
+
+/* Ролик проиграл один раз — уступаем место статичному постеру.
+   Бесконечного пинг-понга больше нет: анимация не отвлекает от формы. */
+.intro__video--settled {
+  opacity: 0;
 }
 
 .intro__poster {
   opacity: 0.9;
+}
+
+/* Внутри приложения постер приглушён: в кадре запечён HUD станции,
+   иначе он просвечивает сквозь полупрозрачную шапку. */
+.intro--app .intro__poster {
+  opacity: 0.38;
+}
+
+.intro--app .intro__scrim {
+  opacity: 0.85;
 }
 
 .intro__scrim {

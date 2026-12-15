@@ -53,40 +53,6 @@
   padding: calc(10px + var(--safe-top)) var(--page-pad) 10px;
 }
 
-.app__nav {
-  display: none;
-  align-items: center;
-  gap: 4px;
-  margin-left: 18px;
-}
-
-.app__nav-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
-  color: var(--color-ink-muted);
-  font-size: 13.5px;
-  font-weight: 500;
-  transition: color var(--dur-fast) ease, background var(--dur-fast) ease;
-}
-
-.app__nav-link:hover {
-  color: var(--color-ink);
-  background: rgba(168, 150, 255, 0.08);
-}
-
-.app__nav-link--active {
-  color: var(--color-ink);
-  background: rgba(99, 230, 255, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(99, 230, 255, 0.22);
-}
-
-.app__nav-link--active svg {
-  color: var(--color-cyan);
-}
-
 .app__bar-actions {
   display: flex;
   align-items: center;
@@ -139,23 +105,42 @@
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: 18px var(--page-pad) calc(92px + var(--safe-bottom));
+  /* Место под нижней панелью, чтобы последний пост не уходил под неё. */
+  padding: 18px var(--page-pad) calc(112px + var(--safe-bottom));
+}
+
+@media (min-width: 900px) {
+  .app__main {
+    padding-bottom: 124px;
+  }
+
+  .app__tabs {
+    bottom: 18px;
+    width: min(560px, calc(100% - 36px));
+    border-radius: var(--radius-pill);
+    background: rgba(12, 8, 34, 0.98);
+  }
 }
 
 /* ---------- Нижние вкладки (телефон) ---------- */
 
+/* Нижняя панель — единственная навигация: иконка + подпись, как в мессенджерах.
+   Плавающий док по центру: на телефоне тоже не липнет к краям. */
 .app__tabs {
   position: fixed;
   z-index: 30;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 50%;
+  bottom: calc(10px + var(--safe-bottom));
+  transform: translateX(-50%);
   display: flex;
   justify-content: space-around;
   gap: 2px;
-  padding: 8px 10px calc(8px + var(--safe-bottom));
-  border-top: 1px solid var(--color-line);
+  width: min(560px, calc(100% - 24px));
+  padding: 8px 8px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 24px;
   background: rgba(9, 6, 28, 0.97);
+  box-shadow: 0 26px 60px -30px rgba(4, 2, 20, 0.95);
 }
 
 .app__tab {
@@ -181,20 +166,8 @@
 }
 
 @media (min-width: 780px) {
-  .app__nav {
-    display: flex;
-  }
-
   .app__me-name {
     display: inline;
-  }
-
-  .app__main {
-    padding-bottom: 48px;
-  }
-
-  .app__tabs {
-    display: none;
   }
 }
 
@@ -203,4 +176,14 @@
     padding: 3px;
     border: 0;
   }
+}
+
+
+/* Тихая тема: убираем звёзды и цветные туманности, оставляем ровный фон. */
+html[data-theme='quiet'] .app__sky {
+  background: var(--color-void);
+}
+
+html[data-theme='quiet'] .app__sky::after {
+  opacity: 0.12;
 }

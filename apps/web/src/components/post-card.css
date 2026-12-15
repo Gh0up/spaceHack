@@ -112,18 +112,40 @@
 }
 
 .post__media {
-  margin-top: 14px;
+  position: relative;
+  margin: 14px 0 12px;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid rgba(168, 150, 255, 0.12);
   background: var(--color-deep);
 }
 
+/* Размытая копия фото заполняет поля вместо чёрных полос. */
+.post__media-blur {
+  position: absolute;
+  inset: -14%;
+  background-position: center;
+  background-size: cover;
+  filter: blur(26px) saturate(1.15);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 .post__image {
   width: 100%;
-  aspect-ratio: 3 / 2;
-  max-height: 420px;
-  object-fit: cover;
+  height: auto;
+  /* Карточка 4:5 и сторис 9:16 не должны обрезаться: показываем целиком. */
+  max-height: 640px;
+  object-fit: contain;
+  background: rgba(6, 4, 20, 0.9);
+}
+
+/* Высокую карточку центрируем без пустых полос по бокам. */
+.post__media .post__image {
+  width: auto;
+  max-width: 100%;
+  margin: 0 auto;
+  background: transparent;
 }
 
 .post__actions {
@@ -251,4 +273,114 @@
 
 .post-comments__send:disabled {
   opacity: 0.4;
+}
+
+/* ---------- Длинный текст, упоминания, репост ---------- */
+
+.post__text--clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+
+.post__more {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-cyan);
+  font-size: 12.5px;
+}
+
+.post__more:hover {
+  color: #fff;
+}
+
+.post__mention {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-cyan);
+  font: inherit;
+}
+
+.post__mention:hover {
+  text-decoration: underline;
+}
+
+.post__badge {
+  padding: 2px 7px;
+  border: 1px solid rgba(139, 109, 255, 0.35);
+  border-radius: var(--radius-pill);
+  background: rgba(139, 109, 255, 0.12);
+  color: var(--color-ink-dim);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Кнопка-обёртка фото: подсказывает, что снимок можно открыть. */
+.post__media-open {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.post__quote {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: rgba(7, 4, 28, 0.5);
+}
+
+.post__quote-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-ink-faint);
+  font-size: 11.5px;
+}
+
+.post__quote-name {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.post__quote-user {
+  color: var(--color-ink-muted);
+}
+
+.post__quote-text {
+  margin-top: 6px;
+  color: var(--color-ink-dim);
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.post__media-open--quote {
+  margin-top: 10px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.post__image--quote {
+  max-height: 420px;
+}
+
+.post__action--active {
+  border-color: rgba(99, 230, 255, 0.4);
+  background: rgba(99, 230, 255, 0.1);
+  color: var(--color-ink);
 }

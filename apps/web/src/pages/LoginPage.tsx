@@ -1,11 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthCard } from '../components/AuthCard';
 import { AuthLayout } from '../components/AuthLayout';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
-import { IntroBackdrop } from '../components/IntroBackdrop';
 import { isApiMode } from '../api/config';
 import { isEmail } from '../logic/passwordRules';
 import { loginWithEmail } from '../logic/authStub';
@@ -27,6 +26,10 @@ export function LoginPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [unknownEmail, setUnknownEmail] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [launching, setLaunching] = useState(false);
+  const launchTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(launchTimer.current), []);
 
   const resetFeedback = () => {
     setFeedback(null);
@@ -53,7 +56,13 @@ export function LoginPage() {
     setLoading(false);
 
     if (result.kind === 'ok') {
-      navigate('/feed');
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        navigate('/feed');
+        return;
+      }
+      // Короткая «стыковка»: карточка уходит в варп, лента проявляется.
+      setLaunching(true);
+      launchTimer.current = window.setTimeout(() => navigate('/feed'), 1250);
       return;
     }
 
@@ -77,11 +86,15 @@ export function LoginPage() {
 
   const goRegister = () => navigate('/register', { state: { email } });
 
+  // «Предстартовая проверка»: полоска заполняется по мере ввода данных.
+  const fuel =
+    (isEmail(email) ? 50 : email.trim() ? 22 : 0) + (password.length >= 8 ? 50 : password ? 28 : 0);
+
   return (
     <>
-      <IntroBackdrop controls={false} />
       <AuthLayout>
         <AuthCard
+          className={launching ? 'auth-card--launch' : undefined}
           corner={
             unknownEmail ? null : (
               <Button variant="quiet" size="sm" icon="arrow-right" onClick={goRegister}>
@@ -94,6 +107,16 @@ export function LoginPage() {
           lead="Введите почту и пароль — вернём вас на орбиту."
         >
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
+            <div className="login-fuel" aria-hidden="true">
+              <div className="login-fuel__head">
+                <span className="login-fuel__label">предстартовая проверка</span>
+                <span className="login-fuel__value">{fuel}%</span>
+              </div>
+              <span className="login-fuel__track">
+                <span className="login-fuel__fill" style={{ width: `${fuel}%` }} />
+              </span>
+            </div>
+
             <TextField
               label="Почта"
               type="email"
@@ -146,7 +169,13 @@ export function LoginPage() {
               </p>
             )}
 
-            <Button className="auth-form__submit" type="submit" wide size="lg" loading={loading}>
+            <Button
+              className="auth-form__submit"
+              type="submit"
+              wide
+              size="lg"
+              loading={loading || launching}
+            >
               Войти
             </Button>
           </form>
@@ -172,6 +201,30 @@ export function LoginPage() {
           </p>
         </AuthCard>
       </AuthLayout>
+
+      {launching && (
+        <div className="login-launch" role="status" aria-live="assertive">
+          <span className="login-launch__warp" aria-hidden="true">
+            {Array.from({ length: 14 }, (_, index) => (
+              <span
+                className="login-launch__streak"
+                key={index}
+                style={{ '--i': index } as CSSProperties}
+              />
+            ))}
+          </span>
+          <span className="login-launch__core" aria-hidden="true" />
+          <span className="login-launch__emblem" aria-hidden="true">
+            <span className="login-launch__planet" />
+            <span className="login-launch__orbit" />
+          </span>
+          <span className="login-launch__flash" aria-hidden="true" />
+          <span className="login-launch__ring" aria-hidden="true" />
+          <span className="login-launch__ring login-launch__ring--late" aria-hidden="true" />
+          <p className="login-launch__label">Стыковка с орбитой…</p>
+          <span className="login-launch__progress" aria-hidden="true" />
+        </div>
+      )}
     </>
   );
 }

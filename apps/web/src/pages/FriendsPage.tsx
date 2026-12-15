@@ -6,12 +6,16 @@ import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { Notice } from '../components/Notice';
 import {
+  blockUser,
+  cancelRequest,
   fetchFriends,
   friendsAvailable,
   getCurrentUser,
+  removeFriend,
   respondToRequest,
   searchPeople,
   sendRequest,
+  unblockUser,
 } from '../logic/socialStub';
 import type { FriendsData, FriendTab, Person } from '../logic/socialTypes';
 import { plural } from '../lib/format';
@@ -19,9 +23,18 @@ import './friends.css';
 
 const TABS: { key: FriendTab; label: string }[] = [
   { key: 'friends', label: 'Друзья' },
-  { key: 'incoming', label: 'Заявки' },
+  { key: 'incoming', label: 'Входящие' },
+  { key: 'outgoing', label: 'Исходящие' },
+  { key: 'blocked', label: 'Чёрный список' },
   { key: 'search', label: 'Поиск' },
 ];
+
+const EMPTY: Record<Exclude<FriendTab, 'search'>, string> = {
+  friends: 'Пока никого. Найдите людей во вкладке «Поиск».',
+  incoming: 'Входящих заявок нет.',
+  outgoing: 'Вы ещё не отправляли заявок.',
+  blocked: 'Чёрный список пуст.',
+};
 
 export function FriendsPage() {
   const navigate = useNavigate();
@@ -68,71 +81,134 @@ export function FriendsPage() {
 
   const apply = (next: FriendsData) => setData(next);
 
-  const accept = async (person: Person) => {
+  const act = async (person: Person, action: (id: string) => Promise<FriendsData>) => {
     setBusyId(person.id);
     try {
-      apply(await respondToRequest(person.id, true));
+      apply(await action(person.id));
     } finally {
       setBusyId(null);
     }
   };
 
-  const decline = async (person: Person) => {
-    setBusyId(person.id);
-    try {
-      apply(await respondToRequest(person.id, false));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const add = async (person: Person) => {
-    setBusyId(person.id);
-    try {
-      apply(await sendRequest(person.id));
-    } finally {
-      setBusyId(null);
-    }
-  };
+  const accept = (person: Person) => act(person, (id) => respondToRequest(id, true));
+  const decline = (person: Person) => act(person, (id) => respondToRequest(id, false));
+  const add = (person: Person) => act(person, sendRequest);
+  const cancel = (person: Person) => act(person, cancelRequest);
+  const unfriend = (person: Person) => act(person, removeFriend);
+  const block = (person: Person) => act(person, blockUser);
+  const unblock = (person: Person) => act(person, unblockUser);
 
   const openProfile = (person: Person) => {
     navigate(person.username === current.username ? '/me' : `/profile/${person.username}`);
   };
 
   const actionFor = (person: Person) => {
+    const busy = busyId === person.id;
+
     if (person.relation === 'friend') {
-      return <span className="person-card__status">в друзьях</span>;
+      return (
+        <span className="person-card__actions">
+          <span className="person-card__status">в друзьях</span>
+          <button type="button" className="person-card__link" onClick={() => void unfriend(person)} disabled={busy}>
+            Убрать
+          </button>
+        </span>
+      );
     }
+
     if (person.relation === 'incoming') {
       return (
         <span className="person-card__actions">
-          <Button size="sm" onClick={() => void accept(person)} disabled={busyId === person.id}>
+          <Button size="sm" onClick={() => void accept(person)} disabled={busy}>
             Принять
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => void decline(person)}
-            disabled={busyId === person.id}
-          >
+          <Button size="sm" variant="ghost" onClick={() => void decline(person)} disabled={busy}>
             Скрыть
           </Button>
         </span>
       );
     }
+
     if (person.relation === 'outgoing') {
-      return <span className="person-card__status">заявка отправлена</span>;
+      return (
+        <span className="person-card__actions">
+          <span className="person-card__status">заявка отправлена</span>
+          <button type="button" className="person-card__link" onClick={() => void cancel(person)} disabled={busy}>
+            Отменить
+          </button>
+        </span>
+      );
     }
+
+    if (person.relation === 'blocked') {
+      return (
+        <span className="person-card__actions">
+          <Button size="sm" variant="ghost" onClick={() => void unblock(person)} disabled={busy}>
+            Разблокировать
+          </Button>
+        </span>
+      );
+    }
+
     return (
-      <Button size="sm" variant="ghost" onClick={() => void add(person)} disabled={busyId === person.id}>
-        Добавить
-      </Button>
+      <span className="person-card__actions">
+        <Button size="sm" variant="ghost" onClick={() => void add(person)} disabled={busy}>
+          Добавить
+        </Button>
+        <button type="button" className="person-card__link" onClick={() => void block(person)} disabled={busy}>
+          Блокировать
+        </button>
+      </span>
     );
   };
 
+  const renderPerson = (person: Person, variant?: 'request' | 'suggest') => (
+    <li
+      className={[
+        'person-card',
+        variant === 'request' ? 'person-card--request' : '',
+        variant === 'suggest' ? 'person-card--suggest' : '',
+      ].filter(Boolean).join(' ')}
+      key={person.id}
+    >
+      <button type="button" className="person-card__main" onClick={() => openProfile(person)}>
+        <Avatar user={person} size={variant === 'suggest' ? 40 : 48} />
+        <span className="person-card__meta">
+          <span className="person-card__name">{person.name}</span>
+          <span className="person-card__sub">@{person.username}</span>
+        </span>
+      </button>
+      {variant !== 'suggest' && <p className="person-card__bio">{person.bio}</p>}
+      <div className="person-card__footer">
+        <span className="person-card__mutual">
+          {variant === 'suggest'
+            ? person.location
+            : `${person.mutualFriends} ${plural(person.mutualFriends, 'общий друг', 'общих друга', 'общих друзей')}`}
+        </span>
+        {actionFor(person)}
+      </div>
+    </li>
+  );
+
   const friends = data?.friends ?? [];
   const incoming = data?.incoming ?? [];
+  const outgoing = data?.outgoing ?? [];
+  const blocked = data?.blocked ?? [];
   const suggested = data?.suggested ?? [];
+
+  const counts: Record<FriendTab, number> = {
+    friends: friends.length,
+    incoming: incoming.length,
+    outgoing: outgoing.length,
+    blocked: blocked.length,
+    search: 0,
+  };
+
+  const lists: Record<'incoming' | 'outgoing' | 'blocked', Person[]> = {
+    incoming,
+    outgoing,
+    blocked,
+  };
 
   const onSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -144,38 +220,32 @@ export function FriendsPage() {
         <header className="friends__head">
           <h1 className="friends__title">Друзья</h1>
           <p className="friends__lead">
-            Экипаж, заявки и поиск людей. Никаких чатов — только лента и карточки.
+            Экипаж, заявки в обе стороны и чёрный список. Никаких чатов — только лента и карточки.
           </p>
         </header>
 
         {!friendsAvailable && (
           <Notice tone="info" icon="users" title="Друзья пока не подключены к API">
-            В бэкенде нет эндпоинтов друзей, заявок и поиска людей. Раздел остаётся
-            дизайн-макетом: списки появятся, когда API добавит /friends и /users/search.
+            В бэкенде нет эндпоинтов друзей, заявок и поиска людей. Раздел работает
+            в демо-логике: списки живут в памяти вкладки и появятся в API, когда там
+            добавят /friends.
           </Notice>
         )}
 
         <div className="friends__tabs" role="tablist" aria-label="Разделы друзей">
-          {TABS.map((item) => {
-            const count = item.key === 'friends'
-              ? friends.length
-              : item.key === 'incoming'
-                ? incoming.length
-                : 0;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                role="tab"
-                aria-selected={tab === item.key}
-                className={tab === item.key ? 'friends__tab friends__tab--active' : 'friends__tab'}
-                onClick={() => setTab(item.key)}
-              >
-                {item.label}
-                {count > 0 && <span className="friends__tab-count">{count}</span>}
-              </button>
-            );
-          })}
+          {TABS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.key}
+              className={tab === item.key ? 'friends__tab friends__tab--active' : 'friends__tab'}
+              onClick={() => setTab(item.key)}
+            >
+              {item.label}
+              {counts[item.key] > 0 && <span className="friends__tab-count">{counts[item.key]}</span>}
+            </button>
+          ))}
         </div>
 
         {!data && <p className="friends__ghost">Собираем экипаж…</p>}
@@ -183,57 +253,16 @@ export function FriendsPage() {
         {data && tab === 'friends' && (
           <>
             {friends.length === 0 ? (
-              <p className="friends__ghost">Пока никого. Найдите людей во вкладке «Поиск».</p>
+              <p className="friends__ghost">{EMPTY.friends}</p>
             ) : (
-              <ul className="friends__grid">
-                {friends.map((person) => (
-                  <li className="person-card" key={person.id}>
-                    <button
-                      type="button"
-                      className="person-card__main"
-                      onClick={() => openProfile(person)}
-                    >
-                      <Avatar user={person} size={48} />
-                      <span className="person-card__meta">
-                        <span className="person-card__name">{person.name}</span>
-                        <span className="person-card__sub">@{person.username}</span>
-                      </span>
-                    </button>
-                    <p className="person-card__bio">{person.bio}</p>
-                    <div className="person-card__footer">
-                      <span className="person-card__mutual">
-                        {person.mutualFriends} {plural(person.mutualFriends, 'общий друг', 'общих друга', 'общих друзей')}
-                      </span>
-                      {actionFor(person)}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <ul className="friends__grid">{friends.map((person) => renderPerson(person))}</ul>
             )}
 
             {suggested.length > 0 && (
               <section className="friends__suggest">
                 <h2 className="friends__subtitle">Возможно, знакомы</h2>
                 <ul className="friends__grid">
-                  {suggested.map((person) => (
-                    <li className="person-card person-card--suggest" key={person.id}>
-                      <button
-                        type="button"
-                        className="person-card__main"
-                        onClick={() => openProfile(person)}
-                      >
-                        <Avatar user={person} size={40} />
-                        <span className="person-card__meta">
-                          <span className="person-card__name">{person.name}</span>
-                          <span className="person-card__sub">@{person.username}</span>
-                        </span>
-                      </button>
-                      <div className="person-card__footer">
-                        <span className="person-card__mutual">{person.location}</span>
-                        {actionFor(person)}
-                      </div>
-                    </li>
-                  ))}
+                  {suggested.map((person) => renderPerson(person, 'suggest'))}
                 </ul>
               </section>
             )}
@@ -242,32 +271,31 @@ export function FriendsPage() {
 
         {data && tab === 'incoming' && (
           <>
+            <p className="friends__note">
+              Эти люди хотят добавить вас в друзья. Заявку можно принять или скрыть.
+            </p>
             {incoming.length === 0 ? (
-              <p className="friends__ghost">Новых заявок нет.</p>
+              <p className="friends__ghost">{EMPTY.incoming}</p>
             ) : (
               <ul className="friends__grid">
-                {incoming.map((person) => (
-                  <li className="person-card person-card--request" key={person.id}>
-                    <button
-                      type="button"
-                      className="person-card__main"
-                      onClick={() => openProfile(person)}
-                    >
-                      <Avatar user={person} size={48} />
-                      <span className="person-card__meta">
-                        <span className="person-card__name">{person.name}</span>
-                        <span className="person-card__sub">@{person.username}</span>
-                      </span>
-                    </button>
-                    <p className="person-card__bio">{person.bio}</p>
-                    <div className="person-card__footer">
-                      <span className="person-card__mutual">
-                        {person.mutualFriends} {plural(person.mutualFriends, 'общий друг', 'общих друга', 'общих друзей')}
-                      </span>
-                      {actionFor(person)}
-                    </div>
-                  </li>
-                ))}
+                {incoming.map((person) => renderPerson(person, 'request'))}
+              </ul>
+            )}
+          </>
+        )}
+
+        {data && (tab === 'outgoing' || tab === 'blocked') && (
+          <>
+            <p className="friends__note">
+              {tab === 'outgoing'
+                ? 'Ваши заявки, которые ещё не приняли. Отменить можно в любой момент.'
+                : 'Заблокированные не видят ваш профиль и не могут отправить заявку.'}
+            </p>
+            {lists[tab].length === 0 ? (
+              <p className="friends__ghost">{EMPTY[tab]}</p>
+            ) : (
+              <ul className="friends__grid">
+                {lists[tab].map((person) => renderPerson(person))}
               </ul>
             )}
           </>
@@ -299,28 +327,7 @@ export function FriendsPage() {
             )}
 
             {results && results.length > 0 && (
-              <ul className="friends__grid">
-                {results.map((person) => (
-                  <li className="person-card" key={person.id}>
-                    <button
-                      type="button"
-                      className="person-card__main"
-                      onClick={() => openProfile(person)}
-                    >
-                      <Avatar user={person} size={44} />
-                      <span className="person-card__meta">
-                        <span className="person-card__name">{person.name}</span>
-                        <span className="person-card__sub">@{person.username}</span>
-                      </span>
-                    </button>
-                    <p className="person-card__bio">{person.bio}</p>
-                    <div className="person-card__footer">
-                      <span className="person-card__mutual">{person.location}</span>
-                      {actionFor(person)}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <ul className="friends__grid">{results.map((person) => renderPerson(person))}</ul>
             )}
           </section>
         )}

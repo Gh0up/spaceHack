@@ -3,7 +3,6 @@ import { API_CONFIGURED, isApiMode, setApiMode } from '../api/config';
 import { Brand } from '../components/Brand';
 import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/Icon';
-import { IntroBackdrop } from '../components/IntroBackdrop';
 import { replayTimeMachine } from '../components/time-machine-events';
 import './landing.css';
 
@@ -18,8 +17,6 @@ export function LandingPage() {
 
   return (
     <div className="stage landing">
-      <IntroBackdrop />
-
       <header className="landing__bar">
         <Brand />
         {API_CONFIGURED ? (

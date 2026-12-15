@@ -61,6 +61,7 @@
   font-weight: 600;
   letter-spacing: 0.26em;
   text-transform: uppercase;
+  animation: auth-aside-in 620ms var(--ease-out) 120ms both;
 }
 
 .auth__aside-title {
@@ -71,6 +72,7 @@
   line-height: 1.1;
   letter-spacing: -0.04em;
   text-wrap: balance;
+  animation: auth-aside-in 660ms var(--ease-out) 180ms both;
 }
 
 .auth__aside-text {
@@ -79,12 +81,14 @@
   color: var(--color-ink-muted);
   font-size: 14px;
   line-height: 1.6;
+  animation: auth-aside-in 660ms var(--ease-out) 240ms both;
 }
 
 .auth__aside-list {
   display: grid;
   gap: 10px;
   margin-top: 26px;
+  animation: auth-aside-in 660ms var(--ease-out) 300ms both;
 }
 
 .auth__aside-item {
@@ -122,6 +126,26 @@
 
   .auth__aside {
     display: block;
+  }
+}
+
+@keyframes auth-aside-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth__aside-kicker,
+  .auth__aside-title,
+  .auth__aside-text,
+  .auth__aside-list {
+    animation: none;
   }
 }
 

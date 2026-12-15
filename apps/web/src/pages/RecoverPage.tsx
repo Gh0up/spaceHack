@@ -4,7 +4,6 @@ import { AuthCard } from '../components/AuthCard';
 import { AuthLayout } from '../components/AuthLayout';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
-import { IntroBackdrop } from '../components/IntroBackdrop';
 import { Notice } from '../components/Notice';
 import { OtpInput } from '../components/OtpInput';
 import { PasswordMeter, PasswordRules } from '../components/PasswordMeter';
@@ -139,7 +138,6 @@ export function RecoverPage() {
   if (step === 'done') {
     return (
       <>
-        <IntroBackdrop controls={false} />
         <AuthLayout>
           <AuthCard
             eyebrow="готово"
@@ -162,7 +160,6 @@ export function RecoverPage() {
 
   return (
     <>
-      <IntroBackdrop controls={false} />
       <AuthLayout>
         <AuthCard
           corner={corner}

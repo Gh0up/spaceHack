@@ -1,0 +1,229 @@
+/* Настройки: безопасность, тема, сборка. */
+
+.settings {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.settings__head {
+  padding: 4px 2px 6px;
+}
+
+.settings__title {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 4vw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.settings__sub {
+  margin-top: 4px;
+  color: var(--color-ink-muted);
+  font-size: 13px;
+}
+
+.settings__card {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--color-line);
+  border-radius: 24px;
+  background: linear-gradient(170deg, rgba(30, 22, 72, 0.72), rgba(13, 9, 36, 0.86));
+  box-shadow: 0 24px 60px -46px rgba(4, 2, 20, 0.95);
+}
+
+.settings__card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.settings__card-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 12px;
+  background: rgba(99, 230, 255, 0.09);
+  color: var(--color-cyan);
+}
+
+.settings__card-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.settings__card-sub {
+  margin-top: 2px;
+  color: var(--color-ink-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.settings__form {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-line);
+}
+
+.settings__form-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.settings__fields {
+  display: grid;
+  gap: 12px;
+}
+
+.settings__error {
+  color: var(--color-danger, #ff8a9a);
+  font-size: 12px;
+}
+
+.settings__done {
+  padding: 10px 12px;
+  border: 1px solid rgba(100, 230, 176, 0.3);
+  border-radius: 12px;
+  background: rgba(100, 230, 176, 0.08);
+  color: var(--color-success, #64e6b0);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ---------- Тема ---------- */
+
+.settings__theme {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.settings__theme-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: rgba(7, 4, 28, 0.45);
+  text-align: left;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+
+.settings__theme-card--active {
+  border-color: rgba(99, 230, 255, 0.45);
+  background: rgba(99, 230, 255, 0.07);
+}
+
+.settings__theme-preview {
+  display: block;
+  height: 64px;
+  margin-bottom: 6px;
+  border-radius: 11px;
+  border: 1px solid var(--color-line);
+}
+
+.settings__theme-preview--space {
+  background:
+    radial-gradient(1.4px 1.4px at 22px 18px, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1px 1px at 64px 40px, rgba(207, 232, 255, 0.6), transparent),
+    radial-gradient(1.2px 1.2px at 100px 24px, rgba(226, 212, 255, 0.5), transparent),
+    radial-gradient(80% 90% at 84% 0%, rgba(108, 77, 246, 0.5), transparent 70%),
+    linear-gradient(160deg, #241a5e, #0a0624 74%);
+}
+
+.settings__theme-preview--quiet {
+  background: linear-gradient(160deg, #15112c, #090719 74%);
+}
+
+.settings__theme-name {
+  color: var(--color-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.settings__theme-hint {
+  color: var(--color-ink-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* ---------- Сборка ---------- */
+
+.settings__meta {
+  display: grid;
+  gap: 8px;
+}
+
+.settings__meta > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.settings__meta > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.settings__meta dt {
+  color: var(--color-ink-muted);
+  font-size: 12.5px;
+}
+
+.settings__meta dd {
+  color: var(--color-ink);
+  font-size: 12.5px;
+  text-align: right;
+}
+
+.settings__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-dim);
+  font-size: 12.5px;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.settings__link:hover {
+  color: var(--color-cyan);
+  border-color: var(--color-line-cyan);
+}
+
+.settings__note {
+  color: var(--color-ink-faint);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+@media (max-width: 560px) {
+  .settings__card {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .settings__theme {
+    grid-template-columns: 1fr;
+  }
+}

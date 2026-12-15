@@ -41,6 +41,9 @@ cp .env.example .env      # VITE_API_URL=http://localhost:8000
 npm run dev
 ```
 
+Проверить с телефона в той же Wi-Fi: `npm run dev -- --host 0.0.0.0` и открыть
+в браузере телефона адрес из вывода Vite (`http://<IP-компьютера>:5173`).
+
 Подробности и карта экранов: [`apps/web/README.md`](apps/web/README.md).
 Контракт для разработчика логики (что уже в API, а что нет):
 [`apps/web/docs/logic-contract.md`](apps/web/docs/logic-contract.md).

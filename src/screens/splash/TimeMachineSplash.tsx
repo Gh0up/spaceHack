@@ -63,8 +63,14 @@ const DIAL = Array.from({ length: DIAL_TICKS }, (_, i) => {
 
 const RAIL = ['РАЗГОН', 'ПРЫЖОК', 'ПРИБЫТИЕ'];
 
-/** 0 → 1: насколько «разогналась» машина времени. */
+/**
+ * 0 → 1: насколько «разогналась» машина времени.
+ *
+ * Обязательно worklet: функция вызывается внутри useAnimatedStyle на UI-потоке.
+ * Без директивы Reanimated 4 падает с «Tried to synchronously call a Remote Function».
+ */
 function boostAt(progress: number) {
+    'worklet';
     return interpolate(
         progress,
         [0, 0.3, 0.44, 0.56, 0.74, 0.9, 1],
@@ -172,28 +178,42 @@ function Dial({ progress, cycle }: { progress: SharedValue<number>; cycle: Share
     );
 }
 
+function RailItem({
+    label,
+    index,
+    progress,
+}: {
+    label: string;
+    index: number;
+    progress: SharedValue<number>;
+}) {
+    // useAnimatedStyle — хук, поэтому он живёт в компоненте, а не внутри map.
+    const style = useAnimatedStyle(() => {
+        const start = 0.12 + index * 0.28;
+        return {
+            opacity: interpolate(
+                progress.value,
+                [start - 0.1, start, start + 0.22, start + 0.34],
+                [0.22, 1, 1, 0.22],
+                Extrapolation.CLAMP,
+            ),
+        };
+    });
+
+    return (
+        <Animated.View style={[s.railItem, style]}>
+            <View style={s.railDot} />
+            <Text style={s.railLabel}>{label}</Text>
+        </Animated.View>
+    );
+}
+
 function Rail({ progress }: { progress: SharedValue<number> }) {
     return (
         <View style={s.rail} pointerEvents="none">
-            {RAIL.map((label, index) => {
-                const style = useAnimatedStyle(() => {
-                    const start = 0.12 + index * 0.28;
-                    return {
-                        opacity: interpolate(
-                            progress.value,
-                            [start - 0.1, start, start + 0.22, start + 0.34],
-                            [0.22, 1, 1, 0.22],
-                            Extrapolation.CLAMP,
-                        ),
-                    };
-                });
-                return (
-                    <Animated.View key={label} style={[s.railItem, style]}>
-                        <View style={s.railDot} />
-                        <Text style={s.railLabel}>{label}</Text>
-                    </Animated.View>
-                );
-            })}
+            {RAIL.map((label, index) => (
+                <RailItem key={label} label={label} index={index} progress={progress} />
+            ))}
         </View>
     );
 }

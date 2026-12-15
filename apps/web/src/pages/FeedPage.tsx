@@ -1,26 +1,35 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isApiMode } from '../api/config';
 import { AppShell } from '../components/AppShell';
 import { Avatar } from '../components/Avatar';
-import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { Notice } from '../components/Notice';
 import { PostCard } from '../components/PostCard';
 import {
-  createPost,
   deletePost,
   fetchFeed,
   fetchFriends,
   getCurrentUser,
+  repostPost,
+  repostsAvailable,
   userById,
 } from '../logic/socialStub';
-import type { FeedData, FriendsData, SocialUser } from '../logic/socialTypes';
+import type { FeedData, FriendsData, Person, Post, SocialUser } from '../logic/socialTypes';
 import { plural } from '../lib/format';
 import './feed.css';
 
-const POST_LIMIT = 600;
-const PHOTO_LIMIT = 3 * 1024 * 1024;
+const SEEN_KEY = 'spacehack.seenAuthors';
+
+/** Кого из друзей уже смотрели: в ленте их иконки приглушаются. */
+function readSeen(): string[] {
+  try {
+    const raw = window.localStorage.getItem(SEEN_KEY);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Лента: текст + максимум одно фото, лайки и комментарии.
@@ -32,11 +41,8 @@ export function FeedPage() {
 
   const [feed, setFeed] = useState<FeedData | null>(null);
   const [crew, setCrew] = useState<FriendsData | null>(null);
-  const [text, setText] = useState('');
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [photoError, setPhotoError] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
-  const [publishing, setPublishing] = useState(false);
+  const [seen, setSeen] = useState<string[]>(readSeen);
 
   useEffect(() => {
     let alive = true;
@@ -72,56 +78,6 @@ export function FeedPage() {
     return map;
   }, [feed, current]);
 
-  const handlePhoto = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      setPhotoError('Можно приложить только изображение.');
-      return;
-    }
-    if (file.size > PHOTO_LIMIT) {
-      setPhotoError('Фото больше 3 МБ — выберите файл поменьше.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setPhotoError(null);
-      setPhoto(String(reader.result));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handlePublish = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const value = text.trim();
-    if ((!value && !photo) || publishing) return;
-
-    setPublishing(true);
-    setPublishError(null);
-    try {
-      const post = await createPost({ text: value, ...(photo ? { image: photo } : {}) });
-      setFeed((data) =>
-        data
-          ? {
-              posts: [post, ...data.posts],
-              authors: { ...data.authors, [current.id]: current },
-            }
-          : data,
-      );
-      setText('');
-      setPhoto(null);
-    } catch (error) {
-      setPublishError(
-        error instanceof Error ? error.message : 'Не удалось опубликовать запись.',
-      );
-    } finally {
-      setPublishing(false);
-    }
-  };
-
   const handleDelete = async (postId: string) => {
     try {
       await deletePost(postId);
@@ -133,71 +89,82 @@ export function FeedPage() {
     }
   };
 
+  /** Репост: демо-логика кладёт в ленту новую запись с цитатой исходной. */
+  const handleRepost = async (postId: string) => {
+    setPublishError(null);
+    try {
+      const repost = await repostPost(postId);
+      setFeed((data) =>
+        data
+          ? {
+              posts: [repost, ...data.posts],
+              authors: { ...data.authors, [current.id]: current },
+            }
+          : data,
+      );
+    } catch (error) {
+      setPublishError(
+        error instanceof Error ? error.message : 'Не удалось сделать репост.',
+      );
+    }
+  };
+
   const posts = feed?.posts ?? [];
+
+  /** Друзья, у которых есть посты: сверху — самые свежие, просмотренные гаснут. */
+  type CrewItem = { person: Person; latest: Post; seen: boolean };
+  const crewStrip = (crew?.friends ?? [])
+    .map<CrewItem | null>((person) => {
+      const latest = posts
+        .filter((post) => post.authorId === person.id && !post.repostOf)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+      return latest ? { person, latest, seen: seen.includes(person.id) } : null;
+    })
+    .filter((item): item is CrewItem => item !== null)
+    .sort((a, b) => Number(a.seen) - Number(b.seen) || b.latest.createdAt.localeCompare(a.latest.createdAt))
+    .slice(0, 10);
+
+  const openFriend = (username: string, id: string) => {
+    const next = seen.includes(id) ? seen : [...seen, id];
+    setSeen(next);
+    try {
+      window.localStorage.setItem(SEEN_KEY, JSON.stringify(next));
+    } catch {
+      // приватный режим — просто не запоминаем
+    }
+    openAuthor(username);
+  };
 
   return (
     <AppShell>
       <div className="feed">
         <div className="feed__column">
-          <form className="composer" onSubmit={handlePublish}>
-            <div className="composer__top">
-              <Avatar user={current} size={40} />
-              <textarea
-                className="composer__input"
-                value={text}
-                onChange={(event) => setText(event.target.value.slice(0, POST_LIMIT))}
-                placeholder={`Что нового, ${current.name.split(' ')[0]}?`}
-                rows={2}
-                maxLength={POST_LIMIT}
-                aria-label="Текст новой записи"
-              />
-            </div>
-
-            {photo && (
-              <div className="composer__preview">
-                <img className="composer__image" src={photo} alt="Приложенное фото" />
-                <button
-                  type="button"
-                  className="composer__remove"
-                  onClick={() => setPhoto(null)}
-                  aria-label="Убрать фото"
-                >
-                  <Icon name="close" size={15} />
-                </button>
-              </div>
-            )}
-
-            {photoError && (
-              <p className="composer__error" role="alert">{photoError}</p>
-            )}
-
-            <div className="composer__bottom">
-              <label className="composer__attach">
-                <input
-                  className="visually-hidden"
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhoto}
-                />
-                <Icon name="image" size={17} />
-                <span>Фото</span>
-              </label>
-
-              <span className="composer__count">
-                {text.length > 0 ? `${text.length} / ${POST_LIMIT}` : 'одно фото на запись'}
-              </span>
-
-              <Button
-                type="submit"
-                size="sm"
-                disabled={(!text.trim() && !photo) || publishing}
-                loading={publishing}
-                icon="arrow-right"
-              >
-                Опубликовать
-              </Button>
-            </div>
-          </form>
+          {crewStrip.length > 0 && (
+            <section className="feed-strip" aria-label="Друзья с постами">
+              <p className="feed-strip__label">экипаж</p>
+              <ul className="feed-strip__list">
+                {crewStrip.map(({ person, seen: isSeen }) => (
+                  <li key={person.id}>
+                    <button
+                      type="button"
+                      className={
+                        isSeen
+                          ? 'feed-strip__item feed-strip__item--seen'
+                          : 'feed-strip__item'
+                      }
+                      onClick={() => openFriend(person.username, person.id)}
+                      title={`Открыть профиль ${person.name}`}
+                    >
+                      <span className="feed-strip__ring">
+                        <Avatar user={person} size={46} />
+                      </span>
+                      <span className="feed-strip__name">{person.name.split(' ')[0]}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {publishError && (
             <Notice tone="danger" icon="shield" title="Не получилось">
@@ -231,6 +198,8 @@ export function FeedPage() {
                     author={author}
                     people={people}
                     onOpenAuthor={openAuthor}
+                    onRepost={() => void handleRepost(post.id)}
+                    repostEnabled={repostsAvailable}
                     onDelete={
                       post.authorId === current.id
                         ? () => void handleDelete(post.id)

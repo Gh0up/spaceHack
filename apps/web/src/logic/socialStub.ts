@@ -21,6 +21,8 @@ import type {
   Person,
   Post,
   ProfileData,
+  ProfileSettings,
+  ProfileStyle,
   ProfileUpdate,
   SocialUser,
   UserTint,
@@ -99,17 +101,114 @@ const USERS: SocialUser[] = [
     location: 'Алматы',
     tint: 'orchid',
   },
+  {
+    id: 'u-vera',
+    username: 'vera',
+    name: 'Вера Панина',
+    bio: 'Астрофизик. Считаю орбиты и собираю чужие карточки в подборки.',
+    location: 'Самара',
+    tint: 'orchid',
+  },
+  {
+    id: 'u-kos',
+    username: 'kos',
+    name: 'Костя Юдин',
+    bio: 'Радиоинженер. Ловлю сигналы с низкой орбиты.',
+    location: 'Воронеж',
+    tint: 'blue',
+  },
 ];
 
-let relations: Record<string, 'friend' | 'incoming' | 'outgoing' | 'none'> = {
+let relations: Record<string, 'friend' | 'incoming' | 'outgoing' | 'none' | 'blocked'> = {
   'u-miroslav': 'friend',
   'u-demo': 'friend',
   'u-alisa': 'friend',
   'u-timur': 'incoming',
   'u-nika': 'incoming',
-  'u-lev': 'none',
-  'u-margo': 'none',
+  'u-lev': 'outgoing',
+  'u-margo': 'blocked',
 };
+
+export const DEFAULT_PROFILE_STYLE: ProfileStyle = {
+  templateId: 'orbit',
+  accent: '#63e6ff',
+  planet: 'right',
+  coverSize: 'regular',
+  showStats: true,
+  coverImage: null,
+  coverZoom: 1,
+  coverShift: 50,
+};
+
+const SETTINGS_KEY = 'spacehack.profileSettings';
+
+const DEFAULT_SETTINGS: Record<string, ProfileSettings> = {
+  'u-duchkoff': {
+    isPrivate: false,
+    style: DEFAULT_PROFILE_STYLE,
+  },
+  'u-miroslav': {
+    isPrivate: false,
+    style: { ...DEFAULT_PROFILE_STYLE, templateId: 'signal', accent: '#9fe8ff', planet: 'left' },
+  },
+  'u-alisa': {
+    isPrivate: false,
+    style: { ...DEFAULT_PROFILE_STYLE, templateId: 'reef', accent: '#7ef0d2', planet: 'right' },
+  },
+  'u-margo': {
+    isPrivate: true,
+    style: {
+      ...DEFAULT_PROFILE_STYLE,
+      templateId: 'comet',
+      accent: '#ff9ec4',
+      planet: 'left',
+      coverSize: 'compact',
+      showStats: false,
+    },
+  },
+};
+
+function normalizeSettings(value: Partial<ProfileSettings> | undefined): ProfileSettings {
+  return {
+    isPrivate: Boolean(value?.isPrivate),
+    style: { ...DEFAULT_PROFILE_STYLE, ...(value?.style ?? {}) },
+  };
+}
+
+function readStoredSettings(): Record<string, ProfileSettings> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, Partial<ProfileSettings>>;
+    return Object.fromEntries(
+      Object.entries(parsed).map(([id, value]) => [id, normalizeSettings(value)]),
+    );
+  } catch {
+    return {};
+  }
+}
+
+let profileSettings: Record<string, ProfileSettings> = {
+  ...DEFAULT_SETTINGS,
+  ...readStoredSettings(),
+};
+
+function persistSettings(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(profileSettings));
+  } catch {
+    // приватный режим браузера — настройки останутся в памяти вкладки
+  }
+}
+
+function settingsFor(userId: string): ProfileSettings {
+  return profileSettings[userId] ?? {
+    isPrivate: false,
+    style: { ...DEFAULT_PROFILE_STYLE },
+  };
+}
 
 let posts: Post[] = [
   {
@@ -325,6 +424,16 @@ const incomingIds = (): string[] =>
     .filter(([, relation]) => relation === 'incoming')
     .map(([id]) => id);
 
+const outgoingIds = (): string[] =>
+  Object.entries(relations)
+    .filter(([, relation]) => relation === 'outgoing')
+    .map(([id]) => id);
+
+const blockedIds = (): string[] =>
+  Object.entries(relations)
+    .filter(([, relation]) => relation === 'blocked')
+    .map(([id]) => id);
+
 function statsFor(userId: string): ProfileData['stats'] {
   const own = posts.filter((post) => post.authorId === userId);
   return {
@@ -399,6 +508,44 @@ export async function createPost(input: NewPostInput): Promise<Post> {
   return clonePost(post);
 }
 
+/** Репосты есть только в демо-логике: в FastAPI такого эндпоинта пока нет. */
+export const repostsAvailable = !isApiMode;
+
+export async function repostPost(postId: string): Promise<Post> {
+  if (isApiMode) {
+    throw new Error('В API пока нет репостов — доступно в демо-режиме.');
+  }
+
+  await delay(280);
+  const source = posts.find((post) => post.id === postId);
+  if (!source) throw new Error('Запись не найдена');
+
+  const author = userById(source.authorId) ?? currentUser;
+  sequence += 1;
+  const repost: Post = {
+    id: `p-${sequence}`,
+    authorId: currentUser.id,
+    text: '',
+    createdAt: new Date().toISOString(),
+    likes: 0,
+    liked: false,
+    comments: [],
+    repostOf: {
+      id: source.id,
+      authorId: source.authorId,
+      authorName: author.name,
+      authorUsername: author.username,
+      text: source.text,
+      ...(source.image ? { image: source.image } : {}),
+      createdAt: source.createdAt,
+    },
+  };
+
+  source.reposts = (source.reposts ?? 0) + 1;
+  posts = [repost, ...posts];
+  return clonePost(repost);
+}
+
 export async function deletePost(postId: string): Promise<void> {
   if (isApiMode) {
     await apiDeletePost(postId);
@@ -460,16 +607,20 @@ export async function addComment(postId: string, text: string): Promise<Comment>
 }
 
 export async function fetchFriends(): Promise<FriendsData> {
-  if (isApiMode) return { friends: [], incoming: [], suggested: [] };
+  if (isApiMode) {
+    return { friends: [], incoming: [], outgoing: [], blocked: [], suggested: [] };
+  }
 
   await delay(280);
   const friends = peopleByIds(friendIds());
   const incoming = peopleByIds(incomingIds());
+  const outgoing = peopleByIds(outgoingIds());
+  const blocked = peopleByIds(blockedIds());
   const suggested = USERS
     .filter((user) => relationOf(user.id) === 'none')
     .map(toPerson);
 
-  return { friends, incoming, suggested };
+  return { friends, incoming, outgoing, blocked, suggested };
 }
 
 export async function respondToRequest(userId: string, accept: boolean): Promise<FriendsData> {
@@ -486,6 +637,40 @@ export async function sendRequest(userId: string): Promise<FriendsData> {
   await delay(300);
   if (relationOf(userId) === 'none') {
     relations = { ...relations, [userId]: 'outgoing' };
+  }
+  return fetchFriends();
+}
+
+export async function cancelRequest(userId: string): Promise<FriendsData> {
+  if (isApiMode) return fetchFriends();
+  await delay(240);
+  if (relations[userId] === 'outgoing') {
+    relations = { ...relations, [userId]: 'none' };
+  }
+  return fetchFriends();
+}
+
+export async function removeFriend(userId: string): Promise<FriendsData> {
+  if (isApiMode) return fetchFriends();
+  await delay(260);
+  if (relations[userId] === 'friend') {
+    relations = { ...relations, [userId]: 'none' };
+  }
+  return fetchFriends();
+}
+
+export async function blockUser(userId: string): Promise<FriendsData> {
+  if (isApiMode) return fetchFriends();
+  await delay(260);
+  relations = { ...relations, [userId]: 'blocked' };
+  return fetchFriends();
+}
+
+export async function unblockUser(userId: string): Promise<FriendsData> {
+  if (isApiMode) return fetchFriends();
+  await delay(240);
+  if (relations[userId] === 'blocked') {
+    relations = { ...relations, [userId]: 'none' };
   }
   return fetchFriends();
 }
@@ -549,6 +734,7 @@ export async function fetchProfile(handle: string): Promise<ProfileData | null> 
       stats: { posts: ownPosts.length, friends: 0, likes: 0 },
       posts: ownPosts,
       friends: [],
+      settings: settingsFor(person.id),
     };
   }
 
@@ -557,19 +743,48 @@ export async function fetchProfile(handle: string): Promise<ProfileData | null> 
   if (!user) return null;
 
   const person = toPerson(user);
+  const settings = settingsFor(user.id);
+  const isSelf = user.id === currentUser.id;
+  const isFriend = relationOf(user.id) === 'friend';
+
+  // Закрытый профиль: посты и друзья видны только друзьям и владельцу.
+  if (settings.isPrivate && !isSelf && !isFriend) {
+    return {
+      person,
+      stats: { posts: 0, friends: 0, likes: 0 },
+      posts: [],
+      friends: [],
+      settings,
+      locked: true,
+    };
+  }
+
   const ownPosts = posts
     .filter((post) => post.authorId === user.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map(clonePost);
 
-  const friends = user.id === currentUser.id
+  const friends = isSelf
     ? peopleByIds(friendIds())
     : USERS
         .filter((other) => other.id !== user.id && relationOf(other.id) === 'friend')
         .slice(0, 6)
         .map(toPerson);
 
-  return { person, stats: statsFor(user.id), posts: ownPosts, friends };
+  return { person, stats: statsFor(user.id), posts: ownPosts, friends, settings };
+}
+
+function applySettings(userId: string, update: ProfileUpdate): void {
+  if (update.isPrivate === undefined && !update.style) return;
+  const previous = settingsFor(userId);
+  profileSettings = {
+    ...profileSettings,
+    [userId]: {
+      isPrivate: update.isPrivate ?? previous.isPrivate,
+      style: update.style ? { ...update.style } : previous.style,
+    },
+  };
+  persistSettings();
 }
 
 export async function updateProfile(update: ProfileUpdate): Promise<SocialUser> {
@@ -580,6 +795,8 @@ export async function updateProfile(update: ProfileUpdate): Promise<SocialUser> 
       bio: update.bio.trim(),
     });
     currentUser = remember(fromUserOut(user));
+    // Приватность и оформление API пока не хранит — держим локально.
+    applySettings(currentUser.id, update);
     return currentUser;
   }
 
@@ -597,6 +814,7 @@ export async function updateProfile(update: ProfileUpdate): Promise<SocialUser> 
   posts = posts.map((post) =>
     post.authorId === next.id ? { ...post, authorId: next.id } : post,
   );
+  applySettings(next.id, update);
 
   return next;
 }

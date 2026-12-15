@@ -8,13 +8,26 @@ interface AuthCardProps {
   lead?: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** Дополнительный модификатор: например, уход карточки при входе. */
+  className?: string;
 }
 
-export function AuthCard({ corner, eyebrow, title, lead, children, footer }: AuthCardProps) {
+export function AuthCard({
+  corner,
+  eyebrow,
+  title,
+  lead,
+  children,
+  footer,
+  className,
+}: AuthCardProps) {
   const titleId = useId();
 
   return (
-    <section className="auth-card" aria-labelledby={titleId}>
+    <section
+      className={['auth-card', className].filter(Boolean).join(' ')}
+      aria-labelledby={titleId}
+    >
       {corner && <div className="auth-card__corner">{corner}</div>}
 
       <header className="auth-card__head">

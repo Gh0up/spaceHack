@@ -3,8 +3,10 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 
 from app.config import settings
+from app.database import engine
 from app.routers import auth as auth_router
 from app.routers import users as users_router
 from app.routers.posts import router as posts_router, feed_router
@@ -30,4 +32,10 @@ app.include_router(feed_router, prefix=settings.api_v1_prefix)
 
 @app.get("/health", tags=["system"])
 async def health() -> dict:
-    return {"status": "ok"}
+    """Проверка стенда с телефона: отвечает ли API и жива ли база."""
+    try:
+        async with engine.connect() as connection:
+            await connection.execute(text("SELECT 1"))
+    except Exception:
+        return {"status": "degraded", "db": "down"}
+    return {"status": "ok", "db": "ok"}

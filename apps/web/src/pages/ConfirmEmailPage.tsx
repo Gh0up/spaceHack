@@ -5,7 +5,6 @@ import { AuthCard } from '../components/AuthCard';
 import { AuthLayout } from '../components/AuthLayout';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
-import { IntroBackdrop } from '../components/IntroBackdrop';
 import { Notice } from '../components/Notice';
 import { confirmEmailToken } from '../logic/authStub';
 import './auth-form.css';
@@ -68,7 +67,6 @@ export function ConfirmEmailPage() {
 
   return (
     <>
-      <IntroBackdrop controls={false} />
       <AuthLayout>
         <AuthCard eyebrow={copy.eyebrow} title={copy.title} lead={copy.lead}>
           <div className="verify-result">

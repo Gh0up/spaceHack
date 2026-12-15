@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { IntroBackdrop } from './components/IntroBackdrop';
 import { TimeMachine } from './components/TimeMachine';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
@@ -10,6 +11,7 @@ import { RecoverPage } from './pages/RecoverPage';
 import { FeedPage } from './pages/FeedPage';
 import { FriendsPage } from './pages/FriendsPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { SettingsPage } from './pages/SettingsPage';
 import { CardStudioPage } from './pages/CardStudioPage';
 import { KitPage } from './pages/KitPage';
 import { LogicContractPage } from './pages/LogicContractPage';
@@ -42,8 +44,22 @@ function RouteEffects() {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
+  // Фон входа живёт здесь, а не на страницах: один <video> на всё приложение,
+  // поэтому переход между экранами не перезапускает и не «мигает» картинкой.
+  const showIntroControls = pathname === '/' || pathname === '/kit';
+  // Внутри приложения видео-фон выключен: плотные панели и экономия батареи.
+  const appRoute =
+    pathname === '/feed' ||
+    pathname === '/friends' ||
+    pathname === '/me' ||
+    pathname === '/cards' ||
+    pathname === '/settings' ||
+    pathname.startsWith('/profile/');
+
   return (
     <>
+      <IntroBackdrop controls={showIntroControls} video={!appRoute} />
       <RouteEffects />
       <Routes>
         <Route path="/" element={<LandingPage />} />
@@ -57,6 +73,7 @@ export default function App() {
         <Route path="/friends" element={<FriendsPage />} />
         <Route path="/cards" element={<CardStudioPage />} />
         <Route path="/me" element={<ProfilePage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/profile/:username" element={<ProfilePage />} />
         <Route path="/app" element={<Navigate to="/feed" replace />} />
 
@@ -64,7 +81,7 @@ export default function App() {
         <Route path="/logic-contract" element={<LogicContractPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <TimeMachine />
+      <TimeMachine active={pathname === '/'} />
     </>
   );
 }
