@@ -1,0 +1,78 @@
+/* Ввод 6-значного кода: отдельные ячейки, хорошо работает вставка. */
+
+.otp {
+  display: flex;
+  gap: clamp(6px, 1.8vw, 10px);
+  justify-content: space-between;
+  width: 100%;
+}
+
+.otp__cell {
+  width: 100%;
+  min-width: 0;
+  height: clamp(54px, 14vw, 62px);
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-wash);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(20px, 5.4vw, 24px);
+  font-weight: 500;
+  text-align: center;
+  caret-color: var(--color-cyan);
+  transition:
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-spring);
+}
+
+.otp__cell:hover:not(:disabled) {
+  border-color: var(--color-line-strong);
+}
+
+.otp__cell:focus {
+  outline: none;
+  border-color: rgba(99, 230, 255, 0.7);
+  background: rgba(10, 7, 30, 0.8);
+  box-shadow: 0 0 0 3px rgba(99, 230, 255, 0.14);
+}
+
+.otp__cell--filled {
+  border-color: rgba(139, 109, 255, 0.45);
+  background: rgba(139, 109, 255, 0.1);
+}
+
+.otp--invalid .otp__cell {
+  border-color: rgba(255, 116, 151, 0.55);
+  animation: otp-shake 320ms ease;
+}
+
+.otp--invalid .otp__cell:focus {
+  box-shadow: 0 0 0 3px rgba(255, 116, 151, 0.16);
+}
+
+.otp__cell:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@keyframes otp-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
+
+@media (max-width: 380px) {
+  .otp {
+    gap: 6px;
+  }
+
+  .otp__cell {
+    height: 52px;
+    border-radius: 12px;
+    font-size: 19px;
+  }
+}

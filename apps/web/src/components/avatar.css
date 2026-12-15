@@ -1,0 +1,51 @@
+/* Аватар: градиент + инициалы. Без фото и без размытий — дёшево. */
+
+.avatar {
+  --avatar-size: 40px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+.avatar::after {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  transform: rotate(-18deg) scaleY(0.42);
+  pointer-events: none;
+}
+
+.avatar__initials {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: calc(var(--avatar-size) * 0.36);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 6px rgba(4, 2, 20, 0.35);
+}
+
+.avatar--violet {
+  background: linear-gradient(150deg, #b39bff, #7a5cff 48%, #4c2f9c);
+}
+
+.avatar--blue {
+  background: linear-gradient(150deg, #9fc4ff, #4f7cff 52%, #274a9c);
+}
+
+.avatar--cyan {
+  background: linear-gradient(150deg, #b8f6ff, #4cd8f5 50%, #1d7f9c);
+}
+
+.avatar--orchid {
+  background: linear-gradient(150deg, #f0c6ff, #c07bff 50%, #6b3a9c);
+}

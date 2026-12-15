@@ -1,0 +1,17 @@
+/* Регистрация: превью имени и блок пароля. */
+
+.register__preview {
+  margin-top: -6px;
+  color: var(--color-ink-faint);
+  font-size: 12px;
+}
+
+.register__preview span {
+  color: var(--color-ink-dim);
+  font-weight: 600;
+}
+
+.register__password {
+  display: grid;
+  gap: 8px;
+}
