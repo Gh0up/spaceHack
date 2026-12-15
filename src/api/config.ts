@@ -8,6 +8,8 @@ export const API_URL = rawUrl.replace(/\/+$/, '');
 export const API_PREFIX = `/${rawPrefix.replace(/^\/+|\/+$/g, '')}`;
 
 export const API_TIMEOUT = 15000;
+/** Загрузка файлов (до 5 МБ) может быть дольше обычного запроса. */
+export const API_UPLOAD_TIMEOUT = 60000;
 
 /**
  * Бэкенд возвращает относительные пути к файлам (например /uploads/avatars/x.jpg,

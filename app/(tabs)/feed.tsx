@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
 import {
-    FlatList, View, Text, StyleSheet, RefreshControl, Pressable, ActivityIndicator, Alert,
+    FlatList, View, Text, StyleSheet, RefreshControl, Pressable, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getErrorMessage } from '../../src/api/errors';
+import { showAlert } from '../../src/utils/alert';
 import { useFeedStore } from '../../src/store/useFeedStore';
 import { colors } from '../../src/constants/colors';
 import { spacing } from '../../src/constants/spacing';
@@ -21,7 +22,7 @@ export default function FeedScreen() {
     useEffect(() => { fetchFeed(); }, [fetchFeed]);
 
     const confirmDelete = (post: Post) => {
-        Alert.alert('Удалить пост?', 'Это действие нельзя отменить.', [
+        showAlert('Удалить пост?', 'Это действие нельзя отменить.', [
             { text: 'Отмена', style: 'cancel' },
             {
                 text: 'Удалить',
@@ -30,7 +31,7 @@ export default function FeedScreen() {
                     try {
                         await deletePost(post.id);
                     } catch (e) {
-                        Alert.alert('Ошибка', getErrorMessage(e, 'Не удалось удалить пост'));
+                        showAlert('Ошибка', getErrorMessage(e, 'Не удалось удалить пост'));
                     }
                 },
             },

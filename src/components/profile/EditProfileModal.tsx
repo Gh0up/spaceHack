@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
   Modal, View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView,
+  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { resolveMediaUrl } from '../../api/config';
 import { usersApi } from '../../api/endpoints';
 import { getErrorMessage } from '../../api/errors';
+import { showAlert } from '../../utils/alert';
 import { colors } from '../../constants/colors';
 import { spacing } from '../../constants/spacing';
 import type { PickedImage, User, UserUpdatePayload } from '../../types';
@@ -33,10 +34,12 @@ export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUp
   }, [visible, user.id, user.display_name, user.bio]);
 
   const pickAvatar = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('Нет доступа к галерее');
-      return;
+    if (Platform.OS !== 'web') {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        showAlert('Нет доступа к галерее');
+        return;
+      }
     }
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -47,7 +50,12 @@ export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUp
     });
     const asset = res.canceled ? undefined : res.assets?.[0];
     if (asset) {
-      setAvatar({ uri: asset.uri, mimeType: asset.mimeType, fileName: asset.fileName });
+      setAvatar({
+        uri: asset.uri,
+        mimeType: asset.mimeType,
+        fileName: asset.fileName,
+        fileSize: asset.fileSize,
+      });
     }
   };
 
@@ -57,11 +65,11 @@ export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUp
 
     // Лимиты из app/schemas/user.py -> UserUpdate
     if (nextName.length > 100) {
-      Alert.alert('Ошибка', 'Имя не должно превышать 100 символов');
+      showAlert('Ошибка', 'Имя не должно превышать 100 символов');
       return;
     }
     if (nextBio.length > 500) {
-      Alert.alert('Ошибка', 'Био не должно превышать 500 символов');
+      showAlert('Ошибка', 'Био не должно превышать 500 символов');
       return;
     }
 
@@ -82,7 +90,7 @@ export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUp
       onUpdated(updated);
       onClose();
     } catch (e) {
-      Alert.alert('Ошибка', getErrorMessage(e, 'Не удалось сохранить'));
+      showAlert('Ошибка', getErrorMessage(e, 'Не удалось сохранить'));
     } finally {
       setBusy(false);
     }

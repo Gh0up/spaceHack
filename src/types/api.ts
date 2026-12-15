@@ -57,6 +57,7 @@ export interface PickedImage {
   uri: string;
   mimeType?: string | null;
   fileName?: string | null;
+  fileSize?: number | null;
 }
 
 // ── Ошибки FastAPI ────────────────────────────────────

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, ActivityIndicator,
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { resendConfirmation } from '../../api/endpoints';
 import { getErrorMessage } from '../../api/errors';
+import { showAlert } from '../../utils/alert';
 import { useAuthStore } from '../../store/useAuthStore';
 import { colors } from '../../constants/colors';
 import { spacing } from '../../constants/spacing';
@@ -32,23 +33,23 @@ export const ProfileScreen: React.FC = () => {
     setResending(true);
     try {
       const res = await resendConfirmation();
-      Alert.alert('Готово', res.message);
+      showAlert('Готово', res.message);
     } catch (e) {
-      Alert.alert('Ошибка', getErrorMessage(e, 'Не удалось отправить письмо'));
+      showAlert('Ошибка', getErrorMessage(e, 'Не удалось отправить письмо'));
     } finally {
       setResending(false);
     }
   };
 
   const onLogout = () => {
-    Alert.alert('Выход', 'Выйти из аккаунта?', [
+    showAlert('Выход', 'Выйти из аккаунта?', [
       { text: 'Отмена', style: 'cancel' },
       { text: 'Выйти', style: 'destructive', onPress: () => void logout() },
     ]);
   };
 
   const onLogoutAll = () => {
-    Alert.alert('Выход на всех устройствах', 'Завершить все сессии?', [
+    showAlert('Выход на всех устройствах', 'Завершить все сессии?', [
       { text: 'Отмена', style: 'cancel' },
       { text: 'Завершить', style: 'destructive', onPress: () => void logoutAll() },
     ]);
