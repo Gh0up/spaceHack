@@ -1,14 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal, View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
+import { resolveMediaUrl } from '../../api/config';
 import { usersApi } from '../../api/endpoints';
+import { getErrorMessage } from '../../api/errors';
 import { colors } from '../../constants/colors';
 import { spacing } from '../../constants/spacing';
-import type { User } from '../../types/user';
+import type { PickedImage, User, UserUpdatePayload } from '../../types';
 
 interface Props {
   visible: boolean;
@@ -18,38 +20,75 @@ interface Props {
 }
 
 export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUpdated }) => {
-  const [name, setName] = useState(user.displayName ?? user.name ?? '');
+  const [displayName, setDisplayName] = useState(user.display_name ?? '');
   const [bio, setBio] = useState(user.bio ?? '');
-  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [avatar, setAvatar] = useState<PickedImage | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!visible) return;
+    setDisplayName(user.display_name ?? '');
+    setBio(user.bio ?? '');
+    setAvatar(null);
+  }, [visible, user.id, user.display_name, user.bio]);
 
   const pickAvatar = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return Alert.alert('Нет доступа к галерее');
+    if (!perm.granted) {
+      Alert.alert('Нет доступа к галерее');
+      return;
+    }
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsMultipleSelection: false,
       quality: 0.7,
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
-    if (!res.canceled && res.assets?.[0]?.uri) setAvatarUri(res.assets[0].uri);
+    const asset = res.canceled ? undefined : res.assets?.[0];
+    if (asset) {
+      setAvatar({ uri: asset.uri, mimeType: asset.mimeType, fileName: asset.fileName });
+    }
   };
 
   const save = async () => {
+    const nextName = displayName.trim();
+    const nextBio = bio.trim();
+
+    // Лимиты из app/schemas/user.py -> UserUpdate
+    if (nextName.length > 100) {
+      Alert.alert('Ошибка', 'Имя не должно превышать 100 символов');
+      return;
+    }
+    if (nextBio.length > 500) {
+      Alert.alert('Ошибка', 'Био не должно превышать 500 символов');
+      return;
+    }
+
     setBusy(true);
     try {
-      const updated = await usersApi.updateMe({
-        name: name.trim(),
-        bio: bio.trim(),
-        avatarUri: avatarUri ?? undefined,
-      });
+      let updated = user;
+
+      // 1) Аватар: POST /users/me/avatar (multipart, поле "file")
+      if (avatar) updated = await usersApi.uploadAvatar(avatar);
+
+      // 2) Текстовые поля: PATCH /users/me (JSON: display_name, bio).
+      // UserUpdate игнорирует null, поэтому отправляем только изменённые поля.
+      const payload: UserUpdatePayload = {};
+      if (nextName !== (user.display_name ?? '')) payload.display_name = nextName;
+      if (nextBio !== (user.bio ?? '')) payload.bio = nextBio;
+      if (Object.keys(payload).length > 0) updated = await usersApi.updateMe(payload);
+
       onUpdated(updated);
       onClose();
-    } catch (e: any) {
-      Alert.alert('Ошибка', e?.detail ?? e?.message ?? 'Не удалось сохранить');
+    } catch (e) {
+      Alert.alert('Ошибка', getErrorMessage(e, 'Не удалось сохранить'));
     } finally {
       setBusy(false);
     }
   };
+
+  const avatarPreview = avatar?.uri ?? resolveMediaUrl(user.avatar_url);
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -64,8 +103,8 @@ export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUp
             </View>
 
             <TouchableOpacity style={s.avatarPicker} onPress={pickAvatar} disabled={busy}>
-              {avatarUri || user.avatarUrl ? (
-                <Image source={{ uri: avatarUri ?? user.avatarUrl }} style={s.avatar} contentFit="cover" />
+              {avatarPreview ? (
+                <Image source={{ uri: avatarPreview }} style={s.avatar} contentFit="cover" />
               ) : (
                 <Text style={s.avatarText}>+ Фото</Text>
               )}
@@ -75,9 +114,10 @@ export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUp
               style={s.input}
               placeholder="Имя"
               placeholderTextColor={colors.textMuted}
-              value={name}
-              onChangeText={setName}
+              value={displayName}
+              onChangeText={setDisplayName}
               editable={!busy}
+              maxLength={100}
             />
             <TextInput
               style={[s.input, { minHeight: 80, textAlignVertical: 'top' }]}
@@ -87,6 +127,7 @@ export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUp
               onChangeText={setBio}
               multiline
               editable={!busy}
+              maxLength={500}
             />
 
             <TouchableOpacity style={[s.saveBtn, busy && { opacity: 0.6 }]} onPress={save} disabled={busy}>

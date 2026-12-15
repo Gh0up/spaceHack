@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View, Text, Pressable, StyleSheet, ActivityIndicator,
   KeyboardAvoidingView, Platform, ScrollView,
@@ -11,15 +11,18 @@ import { spacing } from '../../src/constants/spacing';
 import { isEmail } from '../../src/utils/validation';
 
 export default function LoginScreen() {
-  const { login, isLoading, error } = useAuthStore();
+  const { login, isLoading, error, clearError } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
+
   const validate = () => {
     if (!email.trim() || !password) return 'Заполните все поля';
     if (!isEmail(email)) return 'Некорректный email';
-    if (password.length < 6) return 'Пароль минимум 6 символов';
     return null;
   };
 

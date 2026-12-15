@@ -1,71 +1,146 @@
 import { create } from 'zustand';
-import * as SecureStore from 'expo-secure-store';
-import { login as apiLogin, register as apiRegister, getMe } from '../api/endpoints';
-import type { User, ApiError } from '../types';
-
-const TOKEN_KEY = 'spacehack_token';
+import { setUnauthorizedHandler } from '../api/authEvents';
+import {
+  getMe,
+  login as apiLogin,
+  logout as apiLogout,
+  logoutAll as apiLogoutAll,
+  register as apiRegister,
+} from '../api/endpoints';
+import { getErrorMessage } from '../api/errors';
+import { tokenStorage } from '../api/tokens';
+import type { User } from '../types';
 
 interface AuthState {
-  token: string | null;
+  accessToken: string | null;
   user: User | null;
   isLoading: boolean;
   error: string | null;
-  setUser: (user: User) => void;        // ← добавить
+
+  setUser: (user: User) => void;
+  clearError: () => void;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, username: string, displayName?: string) => Promise<void>;
   logout: () => Promise<void>;
+  logoutAll: () => Promise<void>;
   restoreSession: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
-  token: null,
+export const useAuthStore = create<AuthState>((set) => ({
+  accessToken: null,
   user: null,
   isLoading: false,
   error: null,
 
   setUser: (user) => set({ user }),
+  clearError: () => set({ error: null }),
+
   async login(email, password) {
     set({ isLoading: true, error: null });
     try {
-      const res = await apiLogin(email, password);
-      await SecureStore.setItemAsync(TOKEN_KEY, res.accessToken);
-      set({ token: res.accessToken, user: res.user, isLoading: false });
-    } catch (e: any) {
-      const msg = (e as ApiError)?.detail ?? e?.message ?? 'Ошибка входа';
-      set({ isLoading: false, error: msg });
+      const tokens = await apiLogin({ email: email.trim().toLowerCase(), password });
+      await tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
+      const user = await getMe();
+      set({ accessToken: tokens.access_token, user, isLoading: false });
+    } catch (e) {
+      await tokenStorage.clear();
+      set({
+        accessToken: null,
+        user: null,
+        isLoading: false,
+        error: getErrorMessage(e, 'Не удалось войти'),
+      });
     }
   },
 
-  async register(email, password) {
+  async register(email, password, username, displayName) {
     set({ isLoading: true, error: null });
+    const normalizedEmail = email.trim().toLowerCase();
     try {
-      const res = await apiRegister(email, password);
-      await SecureStore.setItemAsync(TOKEN_KEY, res.accessToken);
-      set({ token: res.accessToken, user: res.user, isLoading: false });
-    } catch (e: any) {
-      const msg = (e as ApiError)?.detail ?? e?.message ?? 'Ошибка регистрации';
-      set({ isLoading: false, error: msg });
+      await apiRegister({
+        email: normalizedEmail,
+        password,
+        username: username.trim(),
+        ...(displayName?.trim() ? { display_name: displayName.trim() } : {}),
+      });
+
+      // POST /auth/register не возвращает токены — сразу выполняем вход.
+      const tokens = await apiLogin({ email: normalizedEmail, password });
+      await tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
+      const user = await getMe();
+      set({ accessToken: tokens.access_token, user, isLoading: false });
+    } catch (e) {
+      await tokenStorage.clear();
+      set({
+        accessToken: null,
+        user: null,
+        isLoading: false,
+        error: getErrorMessage(e, 'Не удалось зарегистрироваться'),
+      });
     }
   },
 
   async logout() {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
-    set({ token: null, user: null, error: null });
+    const refreshToken = await tokenStorage.getRefresh();
+    try {
+      if (refreshToken) await apiLogout(refreshToken);
+    } catch {
+      // Бэкенд может быть недоступен — локальную сессию всё равно сбрасываем.
+    }
+    await tokenStorage.clear();
+    set({ accessToken: null, user: null, error: null, isLoading: false });
+  },
+
+  async logoutAll() {
+    try {
+      await apiLogoutAll();
+    } catch {
+      // ignore
+    }
+    await tokenStorage.clear();
+    set({ accessToken: null, user: null, error: null, isLoading: false });
   },
 
   async restoreSession() {
     set({ isLoading: true });
     try {
-      const token = await SecureStore.getItemAsync(TOKEN_KEY);
-      if (!token) {
-        set({ isLoading: false });
+      const [access, refresh] = await Promise.all([
+        tokenStorage.getAccess(),
+        tokenStorage.getRefresh(),
+      ]);
+
+      if (!access && !refresh) {
+        set({ accessToken: null, user: null, isLoading: false });
         return;
       }
+
+      // Если access истёк — интерсептор обновит его по refresh-токену.
       const user = await getMe();
-      set({ token, user, isLoading: false });
+      const actualAccess = await tokenStorage.getAccess();
+      set({ accessToken: actualAccess, user, isLoading: false, error: null });
     } catch {
-      await SecureStore.deleteItemAsync(TOKEN_KEY);
-      set({ token: null, user: null, isLoading: false });
+      await tokenStorage.clear();
+      set({ accessToken: null, user: null, isLoading: false });
+    }
+  },
+
+  async refreshUser() {
+    try {
+      const user = await getMe();
+      set({ user });
+    } catch {
+      // ошибку обрабатывает интерсептор / restoreSession
     }
   },
 }));
+
+// Refresh-токен не сработал — сбрасываем сессию и показываем экран входа.
+setUnauthorizedHandler(() => {
+  useAuthStore.setState({
+    accessToken: null,
+    user: null,
+    isLoading: false,
+    error: 'Сессия истекла. Войдите снова.',
+  });
+});

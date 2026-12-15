@@ -6,7 +6,9 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { colors } from '../../constants/colors';
 import { spacing } from '../../constants/spacing';
+import { getErrorMessage } from '../../api/errors';
 import { useFeedStore } from '../../store/useFeedStore';
+import type { PickedImage } from '../../types';
 
 interface Props {
     visible: boolean;
@@ -16,7 +18,7 @@ interface Props {
 export function CreatePostModal({ visible, onClose }: Props) {
     const createPost = useFeedStore((s) => s.createPost);
     const [text, setText] = useState('');
-    const [imageUri, setImageUri] = useState<string | null>(null);
+    const [image, setImage] = useState<PickedImage | null>(null);
     const [busy, setBusy] = useState(false);
 
     const pickImage = async () => {
@@ -29,30 +31,33 @@ export function CreatePostModal({ visible, onClose }: Props) {
             mediaTypes: ['images'], // только 1 фото
             allowsMultipleSelection: false,
             quality: 0.7,
+            preferredAssetRepresentationMode:
+                ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
         });
-        if (!res.canceled && res.assets?.[0]?.uri) {
-            setImageUri(res.assets[0].uri);
+        const asset = res.canceled ? undefined : res.assets?.[0];
+        if (asset) {
+            setImage({ uri: asset.uri, mimeType: asset.mimeType, fileName: asset.fileName });
         }
     };
 
     const reset = () => {
         setText('');
-        setImageUri(null);
+        setImage(null);
         setBusy(false);
     };
 
     const submit = async () => {
-        if (!text.trim() && !imageUri) {
+        if (!text.trim() && !image) {
             Alert.alert('Пустой пост', 'Добавь текст или фото');
             return;
         }
         setBusy(true);
         try {
-            await createPost(text.trim(), imageUri ?? undefined);
+            await createPost(text.trim() || undefined, image ?? undefined);
             reset();
             onClose();
-        } catch (e: any) {
-            Alert.alert('Ошибка', e?.detail ?? e?.message ?? 'Не удалось опубликовать');
+        } catch (e) {
+            Alert.alert('Ошибка', getErrorMessage(e, 'Не удалось опубликовать'));
             setBusy(false);
         }
     };
@@ -85,12 +90,13 @@ export function CreatePostModal({ visible, onClose }: Props) {
                         value={text}
                         onChangeText={setText}
                         editable={!busy}
+                        maxLength={2000}
                     />
 
-                    {imageUri && (
+                    {image && (
                         <View style={s.previewWrap}>
-                            <RNImage source={{ uri: imageUri }} style={s.preview} />
-                            <Pressable style={s.removeBtn} onPress={() => setImageUri(null)} disabled={busy}>
+                            <RNImage source={{ uri: image.uri }} style={s.preview} />
+                            <Pressable style={s.removeBtn} onPress={() => setImage(null)} disabled={busy}>
                                 <Text style={s.removeText}>✕</Text>
                             </Pressable>
                         </View>

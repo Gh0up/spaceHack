@@ -1,119 +1,80 @@
 import type {
-  AuthResponse,
-  Card,
-  Comment,
-  FriendRequest,
-  GenerateCardPayload,
-  Paginated,
+  FeedResponse,
+  LoginPayload,
+  MessageResponse,
+  PickedImage,
   Post,
-  UpdateProfilePayload,
+  RegisterPayload,
+  RegisterResponse,
+  TokenPair,
   User,
+  UserPublic,
+  UserUpdatePayload,
 } from '../types';
 import { client } from './client';
+import { appendImageField } from './upload';
 
-// ── AUTH ──────────────────────────────────────────────
-export const register = (email: string, password: string) =>
-  client.post<AuthResponse>('/auth/register', { email, password }).then(r => r.data);
+// ── AUTH (app/routers/auth.py) ────────────────────────
+export const register = (payload: RegisterPayload) =>
+  client.post<RegisterResponse>('/auth/register', payload).then((r) => r.data);
 
-export const login = (email: string, password: string) =>
-  client.post<AuthResponse>('/auth/login', { email, password }).then(r => r.data);
+export const login = (payload: LoginPayload) =>
+  client.post<TokenPair>('/auth/login', payload).then((r) => r.data);
 
-export const getMe = () =>
-  client.get<User>('/users/me').then(r => r.data);
+export const refresh = (refresh_token: string) =>
+  client.post<TokenPair>('/auth/refresh', { refresh_token }).then((r) => r.data);
 
-// ── FEED ──────────────────────────────────────────────
-export const getFeed = (page = 1, limit = 20) =>
-  client.get<Paginated<Post>>('/posts', { params: { page, limit } }).then(r => r.data);
+export const logout = (refresh_token: string) =>
+  client.post<MessageResponse>('/auth/logout', { refresh_token }).then((r) => r.data);
 
-export const createPost = (text: string, imageUri?: string) => {
-  const form = new FormData();
-  form.append('text', text);
-  if (imageUri) {
-    const name = imageUri.split('/').pop() ?? 'photo.jpg';
-    form.append('image', {
-      uri: imageUri,
-      name,
-      type: 'image/jpeg',
-    } as any);
-  }
-  return client
-    .post<Post>('/posts', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-    .then(r => r.data);
-};
+export const logoutAll = () =>
+  client.post<MessageResponse>('/auth/logout-all').then((r) => r.data);
 
-export const likePost = (postId: string) =>
-  client.post<{ liked: boolean; likesCount: number }>(`/posts/${postId}/like`).then(r => r.data);
+export const confirmEmail = (token: string) =>
+  client
+    .get<MessageResponse>('/auth/confirm-email', { params: { token } })
+    .then((r) => r.data);
 
-export const unlikePost = (postId: string) =>
-  client.delete<{ liked: boolean; likesCount: number }>(`/posts/${postId}/like`).then(r => r.data);
+export const resendConfirmation = () =>
+  client.post<MessageResponse>('/auth/resend-confirmation').then((r) => r.data);
 
-// ── COMMENTS ──────────────────────────────────────────
-export const getComments = (postId: string) =>
-  client.get<Comment[]>(`/posts/${postId}/comments`).then(r => r.data);
+// ── USERS (app/routers/users.py) ──────────────────────
+export const getMe = () => client.get<User>('/users/me').then((r) => r.data);
 
-export const addComment = (postId: string, text: string) =>
-  client.post<Comment>(`/posts/${postId}/comments`, { text }).then(r => r.data);
-
-// ── FRIENDS ───────────────────────────────────────────
-export const getFriends = () =>
-  client.get<User[]>('/friends').then(r => r.data);
-
-export const sendFriendRequest = (userId: string) =>
-  client.post<FriendRequest>('/friends/requests', { toUserId: userId }).then(r => r.data);
-
-export const acceptFriendRequest = (id: string) =>
-  client.post<FriendRequest>(`/friends/requests/${id}/accept`).then(r => r.data);
-
-export const declineFriendRequest = (id: string) =>
-  client.post<FriendRequest>(`/friends/requests/${id}/decline`).then(r => r.data);
-
-// ── CARDS ─────────────────────────────────────────────
-export const generateCard = (payload: GenerateCardPayload) =>
-  client.post<Card>('/cards', payload).then(r => r.data);
-
-// ── USERS (profile) ───────────────────────────────────
 export const usersApi = {
-  getMe: () => client.get<User>('/users/me').then(r => r.data),
+  getMe: () => getMe(),
 
-  getUserById: (userId: string) =>
-    client.get<User>(`/users/${userId}`).then(r => r.data),
+  /** GET /users/{user_id} -> UserPublicOut (без email) */
+  getById: (userId: string) =>
+    client.get<UserPublic>(`/users/${userId}`).then((r) => r.data),
 
-  updateMe: (payload: UpdateProfilePayload) => {
+  /** PATCH /users/me — JSON-тело: display_name, bio */
+  updateMe: (payload: UserUpdatePayload) =>
+    client.patch<User>('/users/me', payload).then((r) => r.data),
+
+  /** POST /users/me/avatar — multipart, имя поля "file" */
+  uploadAvatar: async (image: PickedImage) => {
     const form = new FormData();
-    if (payload.name !== undefined) form.append('name', payload.name);
-    if (payload.bio !== undefined) form.append('bio', payload.bio);
-    if (payload.avatarUri) {
-      const filename = payload.avatarUri.split('/').pop() ?? 'avatar.jpg';
-      const match = /\.(\w+)$/.exec(filename);
-      const type = match ? `image/${match[1]}` : 'image/jpeg';
-      form.append('avatar', { uri: payload.avatarUri, name: filename, type } as any);
-    }
-    return client
-      .put<User>('/users/me', form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
-      .then(r => r.data);
+    await appendImageField(form, 'file', image);
+    return client.post<User>('/users/me/avatar', form).then((r) => r.data);
   },
 };
 
-export const friendsApi = {
-  sendRequest: (userId: string) =>
-    client.post(`/friends/requests`, { userId }).then(r => r.data),
+// ── POSTS / FEED (app/routers/posts.py) ───────────────
+/** GET /feed?limit&offset -> FeedOut */
+export const getFeed = (limit = 20, offset = 0) =>
+  client.get<FeedResponse>('/feed', { params: { limit, offset } }).then((r) => r.data);
 
-  getStatus: (userId: string) =>
-    client.get<{ status: 'none' | 'pending' | 'friends' | 'incoming' }>(
-      `/friends/status/${userId}`,
-    ).then(r => r.data),
-
-  // ── ДОБАВИТЬ ───────────────────────────────
-  list: () =>
-    client.get<User[]>('/friends').then(r => r.data),
-
-  requests: () =>
-    client.get<FriendRequest[]>('/friends/requests').then(r => r.data),
-
-  respond: (id: string, accept: boolean) =>
-    client.post(`/friends/requests/${id}/respond`, { accept }).then(r => r.data),
+/** POST /posts — multipart: text + file */
+export const createPost = async (text?: string, image?: PickedImage) => {
+  const form = new FormData();
+  if (text) form.append('text', text);
+  if (image) await appendImageField(form, 'file', image);
+  return client.post<Post>('/posts', form).then((r) => r.data);
 };
+
+export const getPost = (postId: string) =>
+  client.get<Post>(`/posts/${postId}`).then((r) => r.data);
+
+export const deletePost = (postId: string) =>
+  client.delete<void>(`/posts/${postId}`).then(() => undefined);

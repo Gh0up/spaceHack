@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View, Text, Pressable, StyleSheet, ActivityIndicator,
   KeyboardAvoidingView, Platform, ScrollView,
@@ -8,19 +8,26 @@ import { useAuthStore } from '../../src/store/useAuthStore';
 import { Input } from '../../src/components/common/Input';
 import { colors } from '../../src/constants/colors';
 import { spacing } from '../../src/constants/spacing';
-import { isEmail } from '../../src/utils/validation';
+import { isEmail, isPassword, isUsername } from '../../src/utils/validation';
 
 export default function RegisterScreen() {
-  const { register, isLoading, error } = useAuthStore();
+  const { register, isLoading, error, clearError } = useAuthStore();
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
+
   const validate = () => {
-    if (!email.trim() || !password || !confirm) return 'Заполните все поля';
+    if (!email.trim() || !username.trim() || !password || !confirm) return 'Заполните обязательные поля';
     if (!isEmail(email)) return 'Некорректный email';
-    if (password.length < 6) return 'Пароль минимум 6 символов';
+    if (!isUsername(username.trim())) return 'Юзернейм: 3–50 символов, только латиница, цифры и _';
+    if (!isPassword(password)) return 'Пароль от 8 до 128 символов';
     if (password !== confirm) return 'Пароли не совпадают';
     return null;
   };
@@ -29,7 +36,12 @@ export default function RegisterScreen() {
     const err = validate();
     setLocalError(err);
     if (err) return;
-    await register(email.trim().toLowerCase(), password);
+    await register(
+      email.trim().toLowerCase(),
+      password,
+      username.trim(),
+      displayName.trim() || undefined,
+    );
   };
 
   const shownError = localError ?? error;
@@ -45,6 +57,18 @@ export default function RegisterScreen() {
           keyboardType="email-address"
           value={email}
           onChangeText={(v) => { setEmail(v); setLocalError(null); }}
+        />
+        <Input
+          placeholder="Юзернейм (латиница, цифры, _)"
+          autoCapitalize="none"
+          value={username}
+          onChangeText={(v) => { setUsername(v); setLocalError(null); }}
+        />
+        <Input
+          placeholder="Имя (необязательно)"
+          value={displayName}
+          onChangeText={(v) => { setDisplayName(v); setLocalError(null); }}
+          maxLength={100}
         />
         <Input
           placeholder="Пароль"

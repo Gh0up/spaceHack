@@ -1,22 +1,41 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
-    FlatList, View, Text, StyleSheet, RefreshControl, Pressable, ActivityIndicator,
+    FlatList, View, Text, StyleSheet, RefreshControl, Pressable, ActivityIndicator, Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { getErrorMessage } from '../../src/api/errors';
 import { useFeedStore } from '../../src/store/useFeedStore';
 import { colors } from '../../src/constants/colors';
 import { spacing } from '../../src/constants/spacing';
 import { PostCard } from '../../src/components/feed/PostCard';
 import { CreatePostModal } from '../../src/components/feed/CreatePostModal';
-import { CommentsModal } from '../../src/components/comments/CommentsModal';
 import type { Post } from '../../src/types';
 
 export default function FeedScreen() {
-    const { posts, isLoading, error, hasMore, fetchFeed, loadMore, toggleLike } = useFeedStore();
-    const [createVisible, setCreateVisible] = useState(false);
-    const [commentsPost, setCommentsPost] = useState<Post | null>(null);
+    const {
+        posts, isLoading, isLoadingMore, error, hasMore,
+        fetchFeed, loadMore, deletePost,
+    } = useFeedStore();
+    const [createVisible, setCreateVisible] = React.useState(false);
 
-    useEffect(() => { fetchFeed(); }, []);
+    useEffect(() => { fetchFeed(); }, [fetchFeed]);
+
+    const confirmDelete = (post: Post) => {
+        Alert.alert('Удалить пост?', 'Это действие нельзя отменить.', [
+            { text: 'Отмена', style: 'cancel' },
+            {
+                text: 'Удалить',
+                style: 'destructive',
+                onPress: async () => {
+                    try {
+                        await deletePost(post.id);
+                    } catch (e) {
+                        Alert.alert('Ошибка', getErrorMessage(e, 'Не удалось удалить пост'));
+                    }
+                },
+            },
+        ]);
+    };
 
     const renderEmpty = () => {
         if (isLoading) {
@@ -53,16 +72,12 @@ export default function FeedScreen() {
                 onEndReachedThreshold={0.4}
                 ListEmptyComponent={renderEmpty}
                 ListFooterComponent={
-                    hasMore && posts.length > 0 ? (
+                    isLoadingMore ? (
                         <ActivityIndicator color={colors.primary} style={{ marginVertical: 16 }} />
                     ) : undefined
                 }
                 renderItem={({ item }) => (
-                    <PostCard
-                        post={item}
-                        onToggleLike={toggleLike}
-                        onOpenComments={setCommentsPost}
-                    />
+                    <PostCard post={item} onDelete={confirmDelete} />
                 )}
             />
 
@@ -71,7 +86,6 @@ export default function FeedScreen() {
             </Pressable>
 
             <CreatePostModal visible={createVisible} onClose={() => setCreateVisible(false)} />
-            <CommentsModal post={commentsPost} onClose={() => setCommentsPost(null)} />
         </View>
     );
 }

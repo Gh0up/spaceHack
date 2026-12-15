@@ -1,32 +1,74 @@
-import axios from 'axios';
-import * as SecureStore from 'expo-secure-store';
-import { API_URL, API_TIMEOUT } from './config';
-import type { ApiError } from '../types';
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import type { TokenPair } from '../types';
+import { notifyUnauthorized } from './authEvents';
+import { API_PREFIX, API_TIMEOUT, API_URL } from './config';
+import { normalizeApiError } from './errors';
+import { tokenStorage } from './tokens';
 
-const TOKEN_KEY = 'spacehack_token';
+type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
-export const tokenStorage = {
-  get: () => SecureStore.getItemAsync(TOKEN_KEY),
-  set: (t: string) => SecureStore.setItemAsync(TOKEN_KEY, t),
-  clear: () => SecureStore.deleteItemAsync(TOKEN_KEY),
-};
+export const client = axios.create({
+  baseURL: `${API_URL}${API_PREFIX}`,
+  timeout: API_TIMEOUT,
+});
 
-export const client = axios.create({ baseURL: API_URL, timeout: API_TIMEOUT });
+let refreshPromise: Promise<string> | null = null;
+
+/**
+ * Обновление access-токена по refresh-токену (POST /auth/refresh).
+ * Запрос идёт через «чистый» axios, чтобы не зациклить интерсепторы.
+ */
+async function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const refreshToken = await tokenStorage.getRefresh();
+      if (!refreshToken) throw new Error('Нет refresh-токена');
+
+      const { data } = await axios.post<TokenPair>(
+        `${API_URL}${API_PREFIX}/auth/refresh`,
+        { refresh_token: refreshToken },
+        { timeout: API_TIMEOUT },
+      );
+
+      await tokenStorage.setTokens(data.access_token, data.refresh_token);
+      return data.access_token;
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+
+  return refreshPromise;
+}
 
 client.interceptors.request.use(async (config) => {
-  const token = await tokenStorage.get();
+  const token = await tokenStorage.getAccess();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
 client.interceptors.response.use(
-  (r) => r,
-  (e) => {
-    const detail = e?.response?.data?.detail;
-    const message = typeof detail === 'string' ? detail : e.message || 'Network error';
-    return Promise.reject({
-      detail: message,
-      status: e?.response?.status,
-    } as ApiError);
+  (response) => response,
+  async (error: AxiosError) => {
+    const config = error.config as RetriableConfig | undefined;
+    const status = error.response?.status;
+    const url = config?.url ?? '';
+    const isAuthEndpoint =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/refresh');
+
+    if (status === 401 && config && !config._retry && !isAuthEndpoint) {
+      config._retry = true;
+      try {
+        const token = await refreshAccessToken();
+        config.headers.Authorization = `Bearer ${token}`;
+        return client(config);
+      } catch {
+        await tokenStorage.clear();
+        notifyUnauthorized();
+      }
+    }
+
+    return Promise.reject(normalizeApiError(error));
   },
 );

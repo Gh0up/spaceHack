@@ -1,112 +1,83 @@
 import { create } from 'zustand';
 import {
-  getFeed,
   createPost as apiCreatePost,
-  likePost,
-  unlikePost,
+  deletePost as apiDeletePost,
+  getFeed,
 } from '../api/endpoints';
-import type { Post, ApiError } from '../types';
+import { getErrorMessage } from '../api/errors';
+import type { PickedImage, Post } from '../types';
+
+const PAGE_SIZE = 20;
 
 export interface FeedState {
   posts: Post[];
-  page: number;
+  total: number;
   hasMore: boolean;
   isLoading: boolean;
+  isLoadingMore: boolean;
   error: string | null;
 
   fetchFeed: () => Promise<void>;
   loadMore: () => Promise<void>;
-  createPost: (text: string, imageUri?: string) => Promise<void>;
-  toggleLike: (postId: string) => Promise<void>;
-  updateCommentsCount: (postId: string, delta: number) => void;
+  createPost: (text?: string, image?: PickedImage) => Promise<Post>;
+  deletePost: (postId: string) => Promise<void>;
+  clearError: () => void;
 }
 
 export const useFeedStore = create<FeedState>((set, get) => ({
   posts: [],
-  page: 1,
-  hasMore: true,
+  total: 0,
+  hasMore: false,
   isLoading: false,
+  isLoadingMore: false,
   error: null,
+
+  clearError: () => set({ error: null }),
 
   async fetchFeed() {
     set({ isLoading: true, error: null });
     try {
-      const res = await getFeed(1, 20);
+      const res = await getFeed(PAGE_SIZE, 0);
       set({
         posts: res.items,
-        page: 1,
+        total: res.total,
         hasMore: res.items.length < res.total,
         isLoading: false,
       });
-    } catch (e: any) {
-      set({ isLoading: false, error: (e as ApiError)?.detail ?? e?.message ?? 'Ошибка загрузки' });
+    } catch (e) {
+      set({ isLoading: false, error: getErrorMessage(e, 'Не удалось загрузить ленту') });
     }
   },
 
   async loadMore() {
-    const { page, hasMore, isLoading } = get();
-    if (!hasMore || isLoading) return;
-    set({ isLoading: true });
+    const { posts, hasMore, isLoading, isLoadingMore } = get();
+    if (!hasMore || isLoading || isLoadingMore) return;
+
+    set({ isLoadingMore: true });
     try {
-      const res = await getFeed(page + 1, 20);
+      // Бэкенд пагинирует через limit/offset (GET /feed).
+      const res = await getFeed(PAGE_SIZE, posts.length);
       const merged = [...get().posts, ...res.items];
       set({
         posts: merged,
-        page: page + 1,
-        hasMore: merged.length < res.total,
-        isLoading: false,
+        total: res.total,
+        hasMore: res.items.length > 0 && merged.length < res.total,
+        isLoadingMore: false,
       });
-    } catch (e: any) {
-      set({ isLoading: false, error: (e as ApiError)?.detail ?? e?.message ?? 'Ошибка' });
+    } catch (e) {
+      set({ isLoadingMore: false, error: getErrorMessage(e, 'Не удалось загрузить ещё посты') });
     }
   },
 
-  async createPost(text, imageUri) {
-    // optimistic prepend
-    const created = await apiCreatePost(text, imageUri);
-    set({ posts: [created, ...get().posts] });
+  async createPost(text, image) {
+    const created = await apiCreatePost(text, image);
+    set({ posts: [created, ...get().posts], total: get().total + 1 });
+    return created;
   },
 
-  async toggleLike(postId) {
-    const prev = get().posts;
-    const target = prev.find((p) => p.id === postId);
-    if (!target) return;
-
-    // мгновенный оптимистичный UI
-    set({
-      posts: prev.map((p) =>
-        p.id === postId
-          ? {
-            ...p,
-            likedByMe: !p.likedByMe,
-            likesCount: p.likesCount + (p.likedByMe ? -1 : 1),
-          }
-          : p,
-      ),
-    });
-
-    try {
-      const res = target.likedByMe
-        ? await unlikePost(postId)
-        : await likePost(postId);
-      set({
-        posts: get().posts.map((p) =>
-          p.id === postId
-            ? { ...p, likedByMe: res.liked, likesCount: res.likesCount }
-            : p,
-        ),
-      });
-    } catch {
-      // откат при ошибке
-      set({ posts: prev });
-    }
-  },
-
-  updateCommentsCount(postId, delta) {
-    set({
-      posts: get().posts.map((p) =>
-        p.id === postId ? { ...p, commentsCount: p.commentsCount + delta } : p,
-      ),
-    });
+  async deletePost(postId) {
+    await apiDeletePost(postId);
+    const posts = get().posts.filter((post) => post.id !== postId);
+    set({ posts, total: Math.max(0, get().total - 1) });
   },
 }));

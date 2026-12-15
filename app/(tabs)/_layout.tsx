@@ -26,29 +26,11 @@ export default function MainTabs() {
         }}
       />
       <Tabs.Screen
-        name="friends"
-        options={{
-          title: 'Друзья',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="people-outline" color={iconColor(color)} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="profile"
         options={{
           title: 'Профиль',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person-outline" color={iconColor(color)} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="cards"
-        options={{
-          title: 'Карточки',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="albums-outline" color={iconColor(color)} size={size} />
           ),
         }}
       />

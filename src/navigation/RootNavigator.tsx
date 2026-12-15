@@ -5,18 +5,17 @@ import { useAuthStore } from '../store/useAuthStore';
 import { colors } from '../constants/colors';
 
 /**
- * RootNavigator — условный рендер AuthStack / MainTabs по наличию токена.
+ * RootNavigator — условный рендер AuthStack / MainTabs по наличию access-токена.
  * В Expo Router группы (auth) и (tabs) — это и есть AuthStack/MainTabs.
- * Здесь мы решаем, какую группу показать, и делаем restoreSession при старте.
  */
 export default function RootNavigator() {
-    const token = useAuthStore((s) => s.token);
+    const accessToken = useAuthStore((s) => s.accessToken);
     const isLoading = useAuthStore((s) => s.isLoading);
     const restoreSession = useAuthStore((s) => s.restoreSession);
 
     useEffect(() => {
         restoreSession();
-    }, []);
+    }, [restoreSession]);
 
     if (isLoading) {
         return (
@@ -26,14 +25,16 @@ export default function RootNavigator() {
         );
     }
 
-    // Условный рендер: токен есть → MainTabs, нет → AuthStack
     return (
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-            {token ? (
+            {accessToken ? (
                 <Stack.Screen name="(tabs)" />
             ) : (
                 <Stack.Screen name="(auth)" />
             )}
+            <Stack.Screen name="index" options={{ animation: 'none' }} />
+            <Stack.Screen name="confirm-email" />
+            <Stack.Screen name="user/[id]" />
         </Stack>
     );
 }

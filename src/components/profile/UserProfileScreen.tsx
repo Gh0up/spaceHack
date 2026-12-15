@@ -3,102 +3,84 @@ import {
     View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRoute, RouteProp } from '@react-navigation/native';
-import { usersApi, friendsApi } from '../../api/endpoints';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { usersApi } from '../../api/endpoints';
+import { getErrorMessage } from '../../api/errors';
 import { colors } from '../../constants/colors';
 import { spacing } from '../../constants/spacing';
-import type { User } from '../../types/user';
-import type { RootStackParamList } from '../../navigation/types';
+import type { UserPublic } from '../../types';
 import { ProfileHeader } from './ProfileHeader';
 
-type Route = RouteProp<RootStackParamList, 'UserProfile'>;
+interface Props {
+    userId: string;
+}
 
-export const UserProfileScreen: React.FC = () => {
-    const { params } = useRoute<Route>();
-    const [user, setUser] = useState<User | null>(null);
-    const [status, setStatus] = useState<'none' | 'pending' | 'friends' | 'incoming'>('none');
+/**
+ * Публичный профиль: GET /users/{user_id} -> UserPublicOut (без email).
+ * Бэкенд не реализует друзей/заявки, поэтому здесь только данные профиля.
+ */
+export const UserProfileScreen: React.FC<Props> = ({ userId }) => {
+    const router = useRouter();
+    const [user, setUser] = useState<UserPublic | null>(null);
     const [loading, setLoading] = useState(true);
-    const [sending, setSending] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        (async () => {
-            try {
-                const [u, s] = await Promise.all([
-                    usersApi.getUserById(params.userId),
-                    friendsApi.getStatus(params.userId),
-                ]);
-                setUser(u);
-                setStatus(s.status);
-            } finally {
-                setLoading(false);
-            }
-        })();
-    }, [params.userId]);
+        let active = true;
+        setLoading(true);
+        setError(null);
 
-    const onAddFriend = async () => {
-        setSending(true);
-        try {
-            await friendsApi.sendRequest(params.userId);
-            setStatus('pending');
-        } finally {
-            setSending(false);
-        }
-    };
+        usersApi
+            .getById(userId)
+            .then((data) => {
+                if (active) setUser(data);
+            })
+            .catch((e) => {
+                if (active) setError(getErrorMessage(e, 'Пользователь не найден'));
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
 
-    if (loading) {
-        return (
-            <SafeAreaView style={styles.center}>
-                <ActivityIndicator color={colors.primary} />
-            </SafeAreaView>
-        );
-    }
-    if (!user) {
-        return (
-            <SafeAreaView style={styles.center}>
-                <Text style={styles.error}>Пользователь не найден</Text>
-            </SafeAreaView>
-        );
-    }
+        return () => {
+            active = false;
+        };
+    }, [userId]);
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <ScrollView contentContainerStyle={styles.content}>
-                <ProfileHeader user={user} />
+            <View style={styles.topBar}>
+                <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+                    <Ionicons name="chevron-back" size={24} color={colors.text} />
+                </TouchableOpacity>
+                <Text style={styles.topTitle}>Профиль</Text>
+                <View style={styles.backBtn} />
+            </View>
 
-                {status === 'none' && (
-                    <TouchableOpacity style={styles.addBtn} onPress={onAddFriend} disabled={sending}>
-                        {sending
-                            ? <ActivityIndicator color="#fff" />
-                            : <Text style={styles.addText}>Добавить в друзья</Text>}
-                    </TouchableOpacity>
-                )}
-                {status === 'pending' && (
-                    <View style={styles.statusBtn}>
-                        <Text style={styles.statusText}>Заявка отправлена</Text>
-                    </View>
-                )}
-                {status === 'friends' && (
-                    <View style={styles.statusBtn}>
-                        <Text style={styles.statusText}>Вы друзья</Text>
-                    </View>
-                )}
-                {status === 'incoming' && (
-                    <View style={styles.statusBtn}>
-                        <Text style={styles.statusText}>Входящая заявка</Text>
-                    </View>
-                )}
-            </ScrollView>
+            {loading ? (
+                <View style={styles.center}>
+                    <ActivityIndicator color={colors.primary} />
+                </View>
+            ) : error || !user ? (
+                <View style={styles.center}>
+                    <Text style={styles.error}>{error ?? 'Пользователь не найден'}</Text>
+                </View>
+            ) : (
+                <ScrollView contentContainerStyle={styles.content}>
+                    <ProfileHeader user={user} />
+                </ScrollView>
+            )}
         </SafeAreaView>
     );
 };
 
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.bg },
+    topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+    backBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+    topTitle: { flex: 1, textAlign: 'center', color: colors.text, fontSize: 16, fontWeight: '600' },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
     content: { padding: spacing.lg },
     error: { color: colors.textMuted },
-    addBtn: { backgroundColor: colors.primary, padding: spacing.md, borderRadius: 12, alignItems: 'center' },
-    addText: { color: '#fff', fontWeight: '600' },
-    statusBtn: { backgroundColor: colors.surface, padding: spacing.md, borderRadius: 12, alignItems: 'center' },
-    statusText: { color: colors.textMuted, fontWeight: '600' },
 });

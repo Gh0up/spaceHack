@@ -1,4 +1,5 @@
-import { Placeholder } from '../../src/components/common/EmptyState';
-export default function ProfileScreen() {
-    return <Placeholder title="Профиль" />;
+import { ProfileScreen } from '../../src/components/profile/ProfileScreen';
+
+export default function ProfileRoute() {
+    return <ProfileScreen />;
 }

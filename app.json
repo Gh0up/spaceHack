@@ -1,30 +1,32 @@
 {
   "expo": {
-    "name": "spaceHack",
-    "slug": "spaceHack",
+    "name": "SpaceHack",
+    "slug": "spacehack",
+    "scheme": "spacehack",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B0B1A"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.spacehack.app"
     },
     "android": {
+      "package": "com.spacehack.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": [
-      "expo-secure-store",
-      "expo-router",
-      "expo-image"
-    ]
+    "plugins": ["expo-router", "expo-secure-store", "expo-image-picker"]
   }
 }
