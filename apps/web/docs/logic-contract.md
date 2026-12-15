@@ -29,6 +29,7 @@
 | `/login` | Вход | успех → `/feed`; «Зарегистрироваться?» → `/register` с почтой; «Восстановить?» → `/recover` |
 | `/register` | Регистрация | успех → `/verify`; «Войти» → `/login` |
 | `/verify` | Подтверждение почты | демо — 6 цифр; API — ссылка из письма |
+| `/confirm-email?token=` | Переход по ссылке из письма | успех → `/login` |
 | `/recover` | Восстановление | почта → код → новый пароль → успех → `/login` |
 
 ### Модули ТЗ
@@ -96,6 +97,7 @@
 | Вход | `loginWithEmail` | `POST /auth/login` + `GET /users/me` |
 | Регистрация | `registerAccount` | `POST /auth/register` |
 | Подтверждение | `confirmEmailToken` | `GET /auth/confirm-email?token=` |
+| Ссылка из письма | `confirmEmailToken` | тот же эндпоинт, экран `/confirm-email?token=` |
 | Выход | `logoutSession` | `POST /auth/logout` |
 | Лента | `fetchFeed` | `GET /feed` (+ `GET /users/me`, если есть сессия) |
 | Публикация | `createPost` | `POST /posts` (multipart) |

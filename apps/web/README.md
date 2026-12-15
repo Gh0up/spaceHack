@@ -48,6 +48,11 @@ cd backend && uvicorn app.main:app --reload
 cd apps/web && npm run dev
 ```
 
+Письмо со ссылкой подтверждения открывает `frontend_email_confirm_url` из
+`backend/app/config.py`; для локальной разработки укажите
+`FRONTEND_EMAIL_CONFIRM_URL=http://localhost:5173/confirm-email` — маршрут
+`/confirm-email` в вебе подтверждает почту в один клик.
+
 `VITE_API_URL` — только хост, без `/api/v1`: префикс подставляется из
 `VITE_API_PREFIX` (по умолчанию `/api/v1`, как `api_v1_prefix` в бэкенде).
 Файлы (`/uploads/...`) автоматически превращаются в абсолютные URL.
@@ -55,8 +60,9 @@ cd apps/web && npm run dev
 Что реально работает в режиме API:
 
 - регистрация (`display_name` = «Имя Фамилия»), вход, refresh, выход;
-- подтверждение почты по ссылке из письма — экран `/verify` принимает ссылку
-  целиком и достаёт `token` (6-значного кода в API нет);
+- подтверждение почты по ссылке из письма — `/confirm-email?token=…`
+  подтверждает в один клик, а экран `/verify` принимает ссылку вставкой
+  (6-значного кода в API нет);
 - лента `GET /feed`, публикация `POST /posts` (multipart, текст + одно фото),
   удаление своего поста;
 - свой профиль `GET/PATCH /users/me`, загрузка аватара `POST /users/me/avatar`;
