@@ -1,0 +1,117 @@
+/* Карточка авторизации: «стекло» поверх видео, лёгкая орбитальная подсветка. */
+
+.auth-card {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  padding: clamp(24px, 5.4vw, 40px);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--gradient-card);
+  box-shadow: var(--shadow-card);
+  /* Раньше здесь было backdrop-filter: blur(26px). Поверх играющего видео
+     это пересчитывало размытие каждый кадр и давало те самые лаги.
+     Тот же эффект «стекла» даёт плотный градиент + внутренняя подсветка. */
+  overflow: hidden;
+  animation: auth-card-in 620ms var(--ease-out) both;
+}
+
+/* мягкое свечение в правом верхнем углу карточки */
+.auth-card::before {
+  content: '';
+  position: absolute;
+  inset: -40% -40% auto auto;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(99, 230, 255, 0.18), transparent 68%);
+  pointer-events: none;
+}
+
+/* тонкая орбита по нижнему краю */
+.auth-card::after {
+  content: '';
+  position: absolute;
+  right: -30%;
+  bottom: -56%;
+  width: 130%;
+  height: 90%;
+  border-radius: 50%;
+  border: 1px solid rgba(168, 150, 255, 0.1);
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+.auth-card__corner {
+  position: relative;
+  z-index: 1;
+  margin: -6px 0 18px -6px;
+}
+
+.auth-card__head {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-card__eyebrow {
+  margin-bottom: 8px;
+  color: var(--color-cyan);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.auth-card__title {
+  font-family: var(--font-display);
+  font-size: clamp(23px, 4.6vw, 29px);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.auth-card__lead {
+  margin-top: 10px;
+  max-width: 42ch;
+  color: var(--color-ink-muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.auth-card__body {
+  position: relative;
+  z-index: 1;
+  margin-top: 26px;
+}
+
+.auth-card__footer {
+  position: relative;
+  z-index: 1;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+@keyframes auth-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* На мобильных «стекло» дорогое — включаем плотный фон. */
+@media (max-width: 640px) {
+  .auth-card {
+    background: var(--color-glass-strong);
+    border-radius: 24px;
+    padding: 24px 20px 26px;
+  }
+}

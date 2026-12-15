@@ -1,0 +1,150 @@
+# spaceHack
+
+MVP соцсети: мобильное приложение (React Native / Expo), веб-клиент и бэкенд на
+FastAPI. Без чатов, видео и аудио. Вход — по почте, подтверждение почты,
+уникальный вход — анимация «машина времени»: варп-поле, циферблат и прибытие.
+
+## Структура репозитория
+
+```
+spaceHack/
+├─ backend/        # FastAPI + PostgreSQL
+├─ apps/web/       # веб-клиент (React + Vite), демо и API-режим
+├─ src/            # Expo-приложение (iOS / Android)
+├─ app.json        # конфиг Expo
+├─ eas.json        # профили сборки EAS
+└─ README.md
+```
+
+- `backend/` — FastAPI: аккаунты, пользователи, посты и лента.
+- `apps/web/` — веб-версия: лендинг, вход, регистрация, подтверждение,
+  восстановление, лента, друзья, профиль, генератор карточек.
+- `src/` — мобильное приложение на Expo Router, тот же API.
+
+## Веб-версия
+
+```bash
+cd apps/web
+npm install
+npm run dev      # http://localhost:5173
+```
+
+Без настроек сайт работает в **демо-режиме**: данные живут в памяти вкладки,
+бэкенд не нужен. Демо-вход: `demo@spacehack.app` / `Space#2026`, код
+подтверждения `123456`.
+
+Чтобы включить настоящий API:
+
+```bash
+cd apps/web
+cp .env.example .env      # VITE_API_URL=http://localhost:8000
+npm run dev
+```
+
+Подробности и карта экранов: [`apps/web/README.md`](apps/web/README.md).
+Контракт для разработчика логики (что уже в API, а что нет):
+[`apps/web/docs/logic-contract.md`](apps/web/docs/logic-contract.md).
+
+### «Машина времени»
+
+Сцена входа — canvas-варп (звёзды, летящие из центра), туманность, циферблат
+с обратным отсчётом годов, планета и HUD. 4.6 секунды, скип по `Esc`, один раз
+за сессию, уважает `prefers-reduced-motion`. `?intro=on` — проиграть
+принудительно, `?intro=off` — сразу контент.
+
+Фон после интро — локально сгенерированные видео под шесть пропорций экрана
+(телефон, фолд, планшет, десктоп) и обратные версии. Скрипт:
+`apps/web/scripts/generate_intro_video.py`.
+
+## Мобильное приложение
+
+Требуется Node 22 и `npm install` в корне.
+
+```bash
+npm install
+npx expo start            # Expo Go / dev-сервер
+npx expo run:android      # dev-сборка на устройстве/эмуляторе
+npx expo run:ios          # только macOS + Xcode
+```
+
+Адрес API задаётся в `.env` (`EXPO_PUBLIC_API_URL`). Без него приложение
+показывает ошибки сети — демо-заглушек, в отличие от веба, здесь нет.
+
+### «Машина времени» в приложении
+
+Заставка (`src/screens/splash/TimeMachineSplash.tsx`) повторяет сценарий веба:
+разгон, прыжок с отсчётом года и вспышкой, прибытие с логотипом и шкалой
+этапов. 3 секунды, тап по экрану — пропуск, длительность задаёт
+`SPLASH_DURATION`, её же читает `app/index.tsx`. Всё на `react-native-reanimated`:
+варп-полосы, циферблат, туманность и ядро — обычные `View` без blur, canvas и
+видео, поэтому заставка одинаково дешёвая на iOS и Android. При включённом
+системном «Уменьшении движения» сразу показывается кадр прибытия.
+
+### Сборка APK для Android
+
+Нативные папки генерируются (Continuous Native Generation), руками их не
+правим. Локальная release-сборка:
+
+```bash
+npx expo prebuild --platform android --no-install
+cd android
+./gradlew assembleRelease
+```
+
+Готовый файл: `android/app/build/outputs/apk/release/app-release.apk`
+(собран 15.12.2026, ~99 МБ — универсальный APK под все ABI сразу).
+Debug-вариант — `./gradlew assembleDebug`. Для проверки хватает
+debug-подписи, для публикации нужен свой keystore в
+`android/gradle.properties`, но папки `android/` и `ios/` не хранятся в
+репозитории: они генерируются prebuild. Манифест собирается из `app.json`,
+камера и микрофон вырезаны (`tools:node="remove"`) — по ТЗ нет видео и
+аудио, из разрешений остаются интернет и чтение галереи для одного фото.
+
+### Сборка для iOS
+
+На Linux iOS не собрать. Варианты:
+
+```bash
+# облако EAS (нужен аккаунт expo.dev)
+bunx eas-cli build --platform ios --profile production
+bunx eas-cli submit --platform ios
+
+# или локально на macOS
+npx expo prebuild --platform ios
+npx expo run:ios --configuration Release
+```
+
+`eas.json` уже содержит профили `development` (dev-client),
+`preview` (внутренняя сборка, Android — APK) и `production`
+(Android — AAB, iOS — App Store).
+
+## Бэкенд
+
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Нужны PostgreSQL и переменные окружения из `backend/app/config.py`
+(`DATABASE_URL`, JWT-секреты, SMTP). Письмо подтверждения ведёт на
+`FRONTEND_EMAIL_CONFIRM_URL` (по умолчанию `http://localhost:3000/confirm-email`);
+для веба укажите `http://localhost:5173/confirm-email`. Что уже есть в API:
+
+```http
+POST /api/v1/auth/register | login | refresh | logout | logout-all
+GET  /api/v1/auth/confirm-email?token= | POST /api/v1/auth/resend-confirmation
+GET  /api/v1/users/me | PATCH /api/v1/users/me | POST /api/v1/users/me/avatar
+GET  /api/v1/users/{uuid}
+GET  /api/v1/feed | POST /api/v1/posts | GET /api/v1/posts/{id} | DELETE /api/v1/posts/{id}
+```
+
+Чего пока нет: друзей, лайков, комментариев, поиска людей, сброса пароля и
+6-значного кода подтверждения (сейчас — ссылка из письма). Список с
+предлагаемыми контрактами — в
+[`apps/web/docs/logic-contract.md`](apps/web/docs/logic-contract.md#4-что-нужно-добавить-в-api).
+
+## Команда
+
+- бэкенд и логика — `backend/` и Expo-приложение в корне;
+- дизайн и вёрстка — `apps/web`.
