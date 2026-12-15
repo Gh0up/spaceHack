@@ -43,3 +43,7 @@ yarn-error.*
 
 # logs
 *.log
+
+# python
+__pycache__/
+*.py[cod]
