@@ -32,6 +32,7 @@ export type IconName =
   | 'search'
   | 'logout'
   | 'download'
+  | 'trash'
   | 'close';
 
 interface IconProps {
@@ -199,6 +200,15 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="m6 6 12 12" />
       <path d="M18 6 6 18" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4.5 6.5h15" />
+      <path d="M9.5 6.5V4.8h5v1.7" />
+      <path d="m6.5 6.5.9 12.2a2 2 0 0 0 2 1.8h5.2a2 2 0 0 0 2-1.8l.9-12.2" />
+      <path d="M10.5 10.5v6" />
+      <path d="M13.5 10.5v6" />
     </>
   ),
 };

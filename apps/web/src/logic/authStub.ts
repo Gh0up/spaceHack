@@ -1,20 +1,24 @@
 /**
- * ⚠️ ЗАГЛУШКА ДИЗАЙН-ПРОТОТИПА — НЕ НАСТОЯЩАЯ ЛОГИКА.
+ * Аккаунт: демо-заглушка и мост к реальному FastAPI.
  *
- * Всю реальную логику делает разработчик логики (ветка `dl`:
- * Expo-приложение с API-клиентом, и `main`: FastAPI-бэкенд).
- * Здесь только имитация ответов, чтобы дизайнер мог показать все состояния:
- * ошибки, «почта не зарегистрирована», код подтверждения, таймеры.
+ * Демо-режим (по умолчанию) не требует сервера и проходит все сценарии
+ * дизайна: неизвестная почта, код 123456, восстановление пароля.
  *
- * Что заменить при интеграции:
- *  1. Каждую функцию ниже — на вызов соответствующего эндпоинта.
- *  2. Демо-почты и DEMO_CODE — убрать.
- *  3. Ветку `email_not_registered` — включить только если бэкенд реально
- *     умеет отличать «нет такой почты» от «неверный пароль».
- *  4. Хранение сессии (access_token / refresh_token) — на стороне логики.
- *
- * Полный контракт: apps/web/docs/logic-contract.md
+ * Режим API включается через `VITE_API_URL` и использует настоящие
+ * эндпоинты `/auth/register`, `/auth/login`, `/auth/confirm-email`.
+ * Где бэкенд расходится с ТЗ (6-значный код, сброс пароля) — смотри
+ * docs/logic-contract.md: интерфейс показывает честное состояние.
  */
+
+import {
+  apiConfirmEmail,
+  apiLogin,
+  apiLogout,
+  apiMe,
+  apiRegister,
+} from '../api/auth';
+import { ApiError } from '../api/client';
+import { isApiMode } from '../api/config';
 
 export const DEMO_CODE = '123456';
 export const DEMO_PASSWORD = 'Space#2026';
@@ -32,14 +36,16 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   { email: 'miroslav@spacehack.app', username: 'miroslav', displayName: 'Мирослав Федечкин', password: DEMO_PASSWORD },
 ];
 
-// «База» демо-режима: регистрация и сброс пароля живут до перезагрузки вкладки,
-// чтобы можно было пройти весь сценарий без бэкенда. При интеграции — удалить.
+// «База» демо-режима: регистрация и сброс пароля живут до перезагрузки вкладки.
 const accounts: DemoAccount[] = [...DEMO_ACCOUNTS];
 
 export type LoginResult =
   | { kind: 'ok'; email: string }
   | { kind: 'email_not_registered' }
-  | { kind: 'invalid_password' };
+  | { kind: 'invalid_password' }
+  /** API не различает «нет почты» и «неверный пароль» — оба дают 401. */
+  | { kind: 'invalid_credentials' }
+  | { kind: 'error'; message: string };
 
 export interface RegisterPayload {
   firstName: string;
@@ -52,11 +58,14 @@ export interface RegisterPayload {
 export type RegisterResult =
   | { kind: 'ok' }
   | { kind: 'email_taken' }
-  | { kind: 'username_taken' };
+  | { kind: 'username_taken' }
+  /** Бэкенд отдаёт один 409 на оба случая. */
+  | { kind: 'taken' }
+  | { kind: 'error'; message: string };
 
-export type CodeResult = 'ok' | 'invalid_code';
+export type CodeResult = 'ok' | 'invalid_code' | 'error';
 
-export type ResetRequestResult = 'sent' | 'email_not_registered';
+export type ResetRequestResult = 'sent' | 'email_not_registered' | 'unsupported';
 
 const latency = (ms = 600) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -65,17 +74,51 @@ const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const findAccount = (email: string) =>
   accounts.find((account) => account.email === normalizeEmail(email));
 
+const messageOf = (error: unknown): string => {
+  if (error instanceof ApiError) {
+    if (error.status === 0) return 'Сервер недоступен. Запустите бэкенд или включите демо-режим.';
+    return error.message;
+  }
+  return 'Не удалось выполнить запрос. Попробуйте ещё раз.';
+};
+
 export async function loginWithEmail(email: string, password: string): Promise<LoginResult> {
+  if (isApiMode) {
+    try {
+      await apiLogin(normalizeEmail(email), password);
+      await apiMe();
+      return { kind: 'ok', email: normalizeEmail(email) };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        return { kind: 'invalid_credentials' };
+      }
+      return { kind: 'error', message: messageOf(error) };
+    }
+  }
+
   await latency();
   const account = findAccount(email);
-  // В реальном API: POST /api/v1/auth/login → 401 «Invalid credentials».
-  // Различать причину 401 сейчас нельзя — см. docs/logic-contract.md.
   if (!account) return { kind: 'email_not_registered' };
   if (account.password !== password) return { kind: 'invalid_password' };
   return { kind: 'ok', email: normalizeEmail(email) };
 }
 
 export async function registerAccount(payload: RegisterPayload): Promise<RegisterResult> {
+  if (isApiMode) {
+    try {
+      await apiRegister({
+        email: normalizeEmail(payload.email),
+        password: payload.password,
+        username: payload.username.trim(),
+        displayName: [payload.firstName, payload.lastName].filter(Boolean).join(' ').trim(),
+      });
+      return { kind: 'ok' };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) return { kind: 'taken' };
+      return { kind: 'error', message: messageOf(error) };
+    }
+  }
+
   await latency(750);
   const email = normalizeEmail(payload.email);
   if (findAccount(email)) return { kind: 'email_taken' };
@@ -97,16 +140,42 @@ export async function confirmEmailCode(code: string): Promise<CodeResult> {
   return code === DEMO_CODE ? 'ok' : 'invalid_code';
 }
 
+/** Подтверждение по ссылке из письма — единственный способ в текущем API. */
+export async function confirmEmailToken(token: string): Promise<CodeResult> {
+  if (!isApiMode) return confirmEmailCode(token);
+  try {
+    await apiConfirmEmail(token.trim());
+    return 'ok';
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) return 'invalid_code';
+    return 'error';
+  }
+}
+
+/** Достаёт token из ссылки вида http://…/confirm-email?token=… или из голого токена. */
+export function extractConfirmToken(value: string): string {
+  const text = value.trim();
+  if (!text) return '';
+  try {
+    const url = new URL(text);
+    return url.searchParams.get('token') ?? '';
+  } catch {
+    return /^[\w-]{16,}$/.test(text) ? text : '';
+  }
+}
+
 export async function confirmRecoveryCode(code: string): Promise<CodeResult> {
   return confirmEmailCode(code);
 }
 
 export async function requestRecoveryCode(email: string): Promise<ResetRequestResult> {
+  if (isApiMode) return 'unsupported';
   await latency(650);
   return findAccount(email) ? 'sent' : 'email_not_registered';
 }
 
 export async function resetPassword(email: string, code: string, newPassword?: string): Promise<CodeResult> {
+  if (isApiMode) return 'error';
   await latency(500);
   if (code !== DEMO_CODE) return 'invalid_code';
 
@@ -115,7 +184,13 @@ export async function resetPassword(email: string, code: string, newPassword?: s
   return 'ok';
 }
 
-export async function resendEmailCode(_email: string): Promise<'sent'> {
+export async function resendEmailCode(_email: string): Promise<'sent' | 'unsupported'> {
+  if (isApiMode) return 'unsupported';
   await latency(400);
   return 'sent';
+}
+
+export async function logoutSession(): Promise<void> {
+  if (!isApiMode) return;
+  await apiLogout();
 }

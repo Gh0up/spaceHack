@@ -4,8 +4,10 @@ import { AppShell } from '../components/AppShell';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
+import { Notice } from '../components/Notice';
 import {
   fetchFriends,
+  friendsAvailable,
   getCurrentUser,
   respondToRequest,
   searchPeople,
@@ -145,6 +147,13 @@ export function FriendsPage() {
             Экипаж, заявки и поиск людей. Никаких чатов — только лента и карточки.
           </p>
         </header>
+
+        {!friendsAvailable && (
+          <Notice tone="info" icon="users" title="Друзья пока не подключены к API">
+            В бэкенде нет эндпоинтов друзей, заявок и поиска людей. Раздел остаётся
+            дизайн-макетом: списки появятся, когда API добавит /friends и /users/search.
+          </Notice>
+        )}
 
         <div className="friends__tabs" role="tablist" aria-label="Разделы друзей">
           {TABS.map((item) => {

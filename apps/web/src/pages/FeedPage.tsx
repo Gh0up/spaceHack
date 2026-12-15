@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { isApiMode } from '../api/config';
 import { AppShell } from '../components/AppShell';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
+import { Notice } from '../components/Notice';
 import { PostCard } from '../components/PostCard';
 import {
   createPost,
+  deletePost,
   fetchFeed,
   fetchFriends,
   getCurrentUser,
@@ -32,6 +35,7 @@ export function FeedPage() {
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [publishError, setPublishError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
 
   useEffect(() => {
@@ -96,6 +100,7 @@ export function FeedPage() {
     if ((!value && !photo) || publishing) return;
 
     setPublishing(true);
+    setPublishError(null);
     try {
       const post = await createPost({ text: value, ...(photo ? { image: photo } : {}) });
       setFeed((data) =>
@@ -108,8 +113,23 @@ export function FeedPage() {
       );
       setText('');
       setPhoto(null);
+    } catch (error) {
+      setPublishError(
+        error instanceof Error ? error.message : 'Не удалось опубликовать запись.',
+      );
     } finally {
       setPublishing(false);
+    }
+  };
+
+  const handleDelete = async (postId: string) => {
+    try {
+      await deletePost(postId);
+      setFeed((data) =>
+        data ? { ...data, posts: data.posts.filter((post) => post.id !== postId) } : data,
+      );
+    } catch {
+      setPublishError('Не удалось удалить запись.');
     }
   };
 
@@ -179,6 +199,12 @@ export function FeedPage() {
             </div>
           </form>
 
+          {publishError && (
+            <Notice tone="danger" icon="shield" title="Не получилось">
+              {publishError}
+            </Notice>
+          )}
+
           {!feed && (
             <div className="feed__skeleton" aria-hidden="true">
               {[0, 1, 2].map((index) => (
@@ -200,7 +226,17 @@ export function FeedPage() {
               if (!author) return null;
               return (
                 <li key={post.id}>
-                  <PostCard post={post} author={author} people={people} onOpenAuthor={openAuthor} />
+                  <PostCard
+                    post={post}
+                    author={author}
+                    people={people}
+                    onOpenAuthor={openAuthor}
+                    onDelete={
+                      post.authorId === current.id
+                        ? () => void handleDelete(post.id)
+                        : undefined
+                    }
+                  />
                 </li>
               );
             })}
@@ -245,8 +281,9 @@ export function FeedPage() {
           </section>
 
           <p className="feed__note">
-            Демо: посты, лайки и комментарии живут в памяти вкладки. Логика — в
-            <code> src/logic/socialStub.ts</code>.
+            {isApiMode
+              ? 'Режим API: посты, фото и профиль идут в FastAPI. Лайки, комментарии и друзья — локальные: эндпоинтов пока нет.'
+              : 'Демо: посты, лайки и комментарии живут в памяти вкладки. Логика — в src/logic/socialStub.ts.'}
           </p>
         </aside>
       </div>

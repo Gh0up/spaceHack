@@ -7,7 +7,14 @@ import { Icon } from '../components/Icon';
 import { IntroBackdrop } from '../components/IntroBackdrop';
 import { Notice } from '../components/Notice';
 import { OtpInput } from '../components/OtpInput';
-import { confirmEmailCode, resendEmailCode } from '../logic/authStub';
+import { TextField } from '../components/TextField';
+import {
+  confirmEmailCode,
+  confirmEmailToken,
+  extractConfirmToken,
+  resendEmailCode,
+} from '../logic/authStub';
+import { isApiMode } from '../api/config';
 import './auth-form.css';
 import './verify.css';
 
@@ -31,6 +38,7 @@ export function VerifyPage() {
   }, [state?.email]);
 
   const [code, setCode] = useState('');
+  const [link, setLink] = useState('');
   const [loading, setLoading] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,9 +75,40 @@ export function VerifyPage() {
     setError('Неверный код. Проверьте цифры и попробуйте ещё раз.');
   };
 
+  const verifyLink = async () => {
+    if (loading) return;
+    const token = extractConfirmToken(link);
+    if (!token) {
+      setError('В ссылке нет токена. Скопируйте её из письма целиком.');
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    const result = await confirmEmailToken(token);
+    setLoading(false);
+
+    if (result === 'ok') {
+      window.sessionStorage.removeItem(PENDING_EMAIL_KEY);
+      setVerified(true);
+      return;
+    }
+
+    if (result === 'error') {
+      setError('Сервер недоступен или ссылка уже использована.');
+      return;
+    }
+
+    setError('Ссылка не подошла: возможно, истекла или уже использована.');
+  };
+
   const resend = async () => {
     if (seconds > 0) return;
-    await resendEmailCode(email);
+    const result = await resendEmailCode(email);
+    if (result === 'unsupported') {
+      setError('В текущем API повторная отправка требует входа и пока недоступна.');
+      return;
+    }
     setResent(true);
     setSeconds(60);
     setError(null);
@@ -122,22 +161,65 @@ export function VerifyPage() {
           }
           eyebrow="подтверждение"
           title="Код из письма"
-          lead={`Мы отправили 6 цифр на ${email}. Введите их — по одной в каждую ячейку.`}
+          lead={
+            isApiMode
+              ? `Письмо отправлено на ${email}. Скопируйте из него ссылку подтверждения.`
+              : `Мы отправили 6 цифр на ${email}. Введите их — по одной в каждую ячейку.`
+          }
         >
           <div className="verify">
-            <OtpInput
-              label="Код подтверждения из письма"
-              value={code}
-              invalid={invalid}
-              autoFocus
-              disabled={loading}
-              onChange={(value) => {
-                setCode(value);
-                setInvalid(false);
-                setError(null);
-              }}
-              onComplete={(value) => void verify(value)}
-            />
+            {isApiMode ? (
+              <>
+                <TextField
+                  label="Ссылка из письма"
+                  type="url"
+                  placeholder="https://…/confirm-email?token=…"
+                  value={link}
+                  onChange={(event) => {
+                    setLink(event.target.value);
+                    setError(null);
+                  }}
+                  hint="Вставьте ссылку целиком — токен извлечём автоматически"
+                />
+                <Button
+                  type="button"
+                  wide
+                  size="lg"
+                  loading={loading}
+                  disabled={!link.trim()}
+                  onClick={() => void verifyLink()}
+                >
+                  Подтвердить почту
+                </Button>
+              </>
+            ) : (
+              <>
+                <OtpInput
+                  label="Код подтверждения из письма"
+                  value={code}
+                  invalid={invalid}
+                  autoFocus
+                  disabled={loading}
+                  onChange={(value) => {
+                    setCode(value);
+                    setInvalid(false);
+                    setError(null);
+                  }}
+                  onComplete={(value) => void verify(value)}
+                />
+
+                <Button
+                  type="button"
+                  wide
+                  size="lg"
+                  loading={loading}
+                  disabled={code.length < 6}
+                  onClick={() => void verify(code)}
+                >
+                  Подтвердить
+                </Button>
+              </>
+            )}
 
             {error && (
               <Notice tone="danger" icon="shield" title="Код не подошёл">
@@ -151,35 +233,38 @@ export function VerifyPage() {
               </Notice>
             )}
 
-            <Button
-              type="button"
-              wide
-              size="lg"
-              loading={loading}
-              disabled={code.length < 6}
-              onClick={() => void verify(code)}
-            >
-              Подтвердить
-            </Button>
-
-            <div className="verify__resend">
-              <span className="verify__resend-text">Не пришло письмо?</span>
-              <button
-                type="button"
-                className="verify__resend-button"
-                onClick={() => void resend()}
-                disabled={seconds > 0}
-              >
-                {seconds > 0 ? `Отправить ещё раз через ${seconds} с` : 'Отправить код ещё раз'}
-              </button>
-            </div>
+            {!isApiMode && (
+              <div className="verify__resend">
+                <span className="verify__resend-text">Не пришло письмо?</span>
+                <button
+                  type="button"
+                  className="verify__resend-button"
+                  onClick={() => void resend()}
+                  disabled={seconds > 0}
+                >
+                  {seconds > 0 ? `Отправить ещё раз через ${seconds} с` : 'Отправить код ещё раз'}
+                </button>
+              </div>
+            )}
 
             <p className="demo-note">
-              <span className="demo-note__key">демо</span>
-              <span>
-                Код подтверждения — <strong>123456</strong>. В реальном приложении сюда придёт
-                6-значный код из письма.
-              </span>
+              {isApiMode ? (
+                <>
+                  <span className="demo-note__key">api</span>
+                  <span>
+                    Бэкенд подтверждает почту ссылкой. При <code>smtp_dry_run</code> ссылка
+                    печатается в логах сервера.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="demo-note__key">демо</span>
+                  <span>
+                    Код подтверждения — <strong>123456</strong>. В реальном приложении сюда
+                    придёт 6-значный код из письма.
+                  </span>
+                </>
+              )}
             </p>
           </div>
         </AuthCard>

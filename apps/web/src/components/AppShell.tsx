@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { isApiMode } from '../api/config';
+import { tokenStore } from '../api/tokens';
 import type { IconName } from './Icon';
 import { Icon } from './Icon';
 import { Brand } from './Brand';
 import { Avatar } from './Avatar';
 import { getCurrentUser } from '../logic/socialStub';
+import { logoutSession } from '../logic/authStub';
 import './app-shell.css';
 
 /**
@@ -40,6 +43,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const active = activeKey(pathname);
   const user = getCurrentUser();
 
+  if (isApiMode && !tokenStore.hasSession()) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const logout = async () => {
+    await logoutSession();
+    navigate('/');
+  };
+
   return (
     <div className="app">
       <div className="app__sky" aria-hidden="true" />
@@ -70,7 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               className="app__logout"
-              onClick={() => navigate('/')}
+              onClick={() => void logout()}
               title="Выйти"
               aria-label="Выйти"
             >

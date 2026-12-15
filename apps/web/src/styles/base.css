@@ -157,6 +157,24 @@ a {
   box-shadow: 0 0 10px rgba(100, 230, 176, 0.7);
 }
 
+.badge__dot--live {
+  background: var(--color-cyan);
+  box-shadow: 0 0 10px rgba(99, 230, 255, 0.7);
+}
+
+.badge--button {
+  font-family: inherit;
+  cursor: pointer;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    background var(--dur-fast) ease;
+}
+
+.badge--button:hover {
+  color: var(--color-ink);
+  border-color: var(--color-line-strong);
+  background: rgba(20, 14, 48, 0.66);
+}
+
 /* ---------- Пояснительные надписи прототипа ---------- */
 
 .demo-note {

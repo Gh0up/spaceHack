@@ -2,7 +2,7 @@ import type { SocialUser } from '../logic/socialTypes';
 import './avatar.css';
 
 interface AvatarProps {
-  user: Pick<SocialUser, 'name' | 'username' | 'tint'>;
+  user: Pick<SocialUser, 'name' | 'username' | 'tint' | 'avatarUrl'>;
   size?: number;
   className?: string;
 }
@@ -15,7 +15,7 @@ const initialsOf = (name: string): string =>
     .map((word) => word[0]?.toUpperCase() ?? '')
     .join('');
 
-/** Аватар без фотографий: градиент по оттенку пользователя + инициалы. */
+/** Аватар: фото из API либо градиент по оттенку пользователя + инициалы. */
 export function Avatar({ user, size = 40, className }: AvatarProps) {
   return (
     <span
@@ -23,7 +23,11 @@ export function Avatar({ user, size = 40, className }: AvatarProps) {
       style={{ ['--avatar-size' as string]: `${size}px` }}
       aria-hidden="true"
     >
-      <span className="avatar__initials">{initialsOf(user.name)}</span>
+      {user.avatarUrl ? (
+        <img className="avatar__image" src={user.avatarUrl} alt="" loading="lazy" decoding="async" />
+      ) : (
+        <span className="avatar__initials">{initialsOf(user.name)}</span>
+      )}
     </span>
   );
 }

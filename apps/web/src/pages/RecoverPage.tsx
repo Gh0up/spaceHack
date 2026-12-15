@@ -11,6 +11,7 @@ import { PasswordMeter, PasswordRules } from '../components/PasswordMeter';
 import { TextField } from '../components/TextField';
 import { analyzePassword, isEmail } from '../logic/passwordRules';
 import { confirmRecoveryCode, requestRecoveryCode, resetPassword } from '../logic/authStub';
+import { isApiMode } from '../api/config';
 import './auth-form.css';
 import './recover.css';
 
@@ -66,6 +67,11 @@ export function RecoverPage() {
 
     if (result === 'email_not_registered') {
       setUnknownEmail(true);
+      return;
+    }
+
+    if (result === 'unsupported') {
+      setError('В текущем API восстановление пароля ещё не реализовано: нет эндпоинтов сброса.');
       return;
     }
 
@@ -228,8 +234,17 @@ export function RecoverPage() {
               </Button>
 
               <p className="demo-note">
-                <span className="demo-note__key">демо</span>
-                <span>Код восстановления — 123456. Письма не отправляются.</span>
+                {isApiMode ? (
+                  <>
+                    <span className="demo-note__key">api</span>
+                    <span>Сброс пароля появится вместе с эндпоинтами восстановления в API.</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="demo-note__key">демо</span>
+                    <span>Код восстановления — 123456. Письма не отправляются.</span>
+                  </>
+                )}
               </p>
             </form>
           )}

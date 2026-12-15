@@ -12,9 +12,11 @@ interface PostCardProps {
   /** Авторы комментариев (по id), чтобы не тянуть хранилище в разметку. */
   people: Record<string, SocialUser>;
   onOpenAuthor?: (username: string) => void;
+  /** Удаление доступно только автору; родитель решает, показывать ли кнопку. */
+  onDelete?: () => void;
 }
 
-export function PostCard({ post, author, people, onOpenAuthor }: PostCardProps) {
+export function PostCard({ post, author, people, onOpenAuthor, onDelete }: PostCardProps) {
   const [liked, setLiked] = useState(post.liked);
   const [likes, setLikes] = useState(post.likes);
   const [likePending, setLikePending] = useState(false);
@@ -23,6 +25,7 @@ export function PostCard({ post, author, people, onOpenAuthor }: PostCardProps) 
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const handleLike = async () => {
     if (likePending) return;
@@ -91,6 +94,40 @@ export function PostCard({ post, author, people, onOpenAuthor }: PostCardProps) 
             <time dateTime={post.createdAt}>{formatRelative(post.createdAt)}</time>
           </p>
         </div>
+
+        {onDelete && (
+          confirming ? (
+            <span className="post__confirm">
+              <button
+                type="button"
+                className="post__confirm-yes"
+                onClick={() => {
+                  setConfirming(false);
+                  onDelete();
+                }}
+              >
+                Удалить
+              </button>
+              <button
+                type="button"
+                className="post__confirm-no"
+                onClick={() => setConfirming(false)}
+              >
+                Отмена
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="post__delete"
+              onClick={() => setConfirming(true)}
+              aria-label="Удалить запись"
+              title="Удалить запись"
+            >
+              <Icon name="trash" size={15} />
+            </button>
+          )
+        )}
       </header>
 
       <p className="post__text">{post.text}</p>

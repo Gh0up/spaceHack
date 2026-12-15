@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
 import { Avatar } from '../components/Avatar';
@@ -8,13 +8,17 @@ import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
 import { PostCard } from '../components/PostCard';
 import {
+  deletePost,
   fetchProfile,
+  friendsAvailable,
   getCurrentUser,
   respondToRequest,
   sendRequest,
   updateProfile,
+  uploadAvatar,
   userById,
 } from '../logic/socialStub';
+import { isApiMode } from '../api/config';
 import type { ProfileData, SocialUser } from '../logic/socialTypes';
 import { plural } from '../lib/format';
 import './profile.css';
@@ -31,6 +35,8 @@ export function ProfilePage() {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
 
   const [form, setForm] = useState({ name: current.name, bio: current.bio, location: current.location });
 
@@ -101,6 +107,37 @@ export function ProfilePage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleAvatar = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || avatarBusy) return;
+
+    if (!file.type.startsWith('image/')) {
+      setAvatarError('Нужен файл изображения.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setAvatarError('Файл больше 5 МБ.');
+      return;
+    }
+
+    setAvatarError(null);
+    setAvatarBusy(true);
+    try {
+      await uploadAvatar(file);
+      await reload();
+    } catch {
+      setAvatarError('Не удалось загрузить аватар.');
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleDeletePost = async (postId: string) => {
+    await deletePost(postId);
+    await reload();
   };
 
   const people: Record<string, SocialUser> = {};
@@ -179,12 +216,12 @@ export function ProfilePage() {
                   </Button>
                 )}
 
-                {!isOwn && profile.person.relation === 'friend' && (
+                {friendsAvailable && !isOwn && profile.person.relation === 'friend' && (
                   <span className="profile-cover__status">
                     <Icon name="check" size={15} /> В друзьях
                   </span>
                 )}
-                {!isOwn && profile.person.relation === 'incoming' && (
+                {friendsAvailable && !isOwn && profile.person.relation === 'incoming' && (
                   <>
                     <Button size="sm" onClick={() => void handleRelation(true)} disabled={busy}>
                       Принять заявку
@@ -199,10 +236,10 @@ export function ProfilePage() {
                     </Button>
                   </>
                 )}
-                {!isOwn && profile.person.relation === 'outgoing' && (
+                {friendsAvailable && !isOwn && profile.person.relation === 'outgoing' && (
                   <span className="profile-cover__status">Заявка отправлена</span>
                 )}
-                {!isOwn && profile.person.relation === 'none' && (
+                {friendsAvailable && !isOwn && profile.person.relation === 'none' && (
                   <Button size="sm" icon="plus" iconSide="left" onClick={() => void handleAdd()} disabled={busy}>
                     Добавить в друзья
                   </Button>
@@ -221,6 +258,29 @@ export function ProfilePage() {
             {editing && isOwn && (
               <form className="profile-edit" onSubmit={handleSave}>
                 <h2 className="profile-edit__title">Редактирование профиля</h2>
+
+                <div className="profile-edit__avatar">
+                  <Avatar user={profile.person} size={64} />
+                  <div className="profile-edit__avatar-meta">
+                    <label className="profile-edit__attach">
+                      <input
+                        className="visually-hidden"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAvatar}
+                      />
+                      <Icon name="image" size={15} />
+                      {avatarBusy ? 'Загружаем…' : 'Заменить аватар'}
+                    </label>
+                    <span className="profile-edit__avatar-hint">
+                      {isApiMode
+                        ? 'JPG или PNG до 5 МБ — загрузится в API.'
+                        : 'Демо: фото живёт до перезагрузки вкладки.'}
+                    </span>
+                    {avatarError && <span className="profile-edit__avatar-error">{avatarError}</span>}
+                  </div>
+                </div>
+
                 <div className="profile-edit__row">
                   <TextField
                     label="Имя"
@@ -278,7 +338,16 @@ export function ProfilePage() {
                   <ul className="profile__list">
                     {profile.posts.map((post) => (
                       <li key={post.id}>
-                        <PostCard post={post} author={profile.person} people={people} />
+                        <PostCard
+                          post={post}
+                          author={profile.person}
+                          people={people}
+                          onDelete={
+                            isOwn && post.authorId === current.id
+                              ? () => void handleDeletePost(post.id)
+                              : undefined
+                          }
+                        />
                       </li>
                     ))}
                   </ul>
@@ -302,13 +371,19 @@ export function ProfilePage() {
                     </li>
                   ))}
                   {profile.friends.length === 0 && (
-                    <li className="profile__ghost">Пока никого.</li>
+                    <li className="profile__ghost">
+                      {friendsAvailable
+                        ? 'Пока никого.'
+                        : 'В API ещё нет друзей — модуль появится позже.'}
+                    </li>
                   )}
                 </ul>
-                <Link className="profile__friends-link" to="/friends">
-                  Все друзья и заявки
-                  <Icon name="arrow-right" size={15} />
-                </Link>
+                {friendsAvailable && (
+                  <Link className="profile__friends-link" to="/friends">
+                    Все друзья и заявки
+                    <Icon name="arrow-right" size={15} />
+                  </Link>
+                )}
               </aside>
             </div>
           </>

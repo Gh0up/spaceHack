@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { API_CONFIGURED, isApiMode, setApiMode } from '../api/config';
 import { Brand } from '../components/Brand';
 import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/Icon';
@@ -21,10 +22,22 @@ export function LandingPage() {
 
       <header className="landing__bar">
         <Brand />
-        <span className="badge">
-          <span className="badge__dot" />
-          демо · MVP
-        </span>
+        {API_CONFIGURED ? (
+          <button
+            type="button"
+            className="badge badge--button"
+            onClick={() => setApiMode(!isApiMode)}
+            title="Переключить демо-режим и живой FastAPI"
+          >
+            <span className={isApiMode ? 'badge__dot badge__dot--live' : 'badge__dot'} />
+            {isApiMode ? 'API · FastAPI' : 'демо · MVP'}
+          </button>
+        ) : (
+          <span className="badge">
+            <span className="badge__dot" />
+            демо · MVP
+          </span>
+        )}
       </header>
 
       <main className="landing__main">

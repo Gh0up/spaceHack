@@ -9,6 +9,7 @@ import { PasswordMeter, PasswordRules } from '../components/PasswordMeter';
 import { TextField } from '../components/TextField';
 import { analyzePassword, isEmail, isUsername } from '../logic/passwordRules';
 import { registerAccount } from '../logic/authStub';
+import { isApiMode } from '../api/config';
 import './auth-form.css';
 import './register.css';
 
@@ -99,6 +100,16 @@ export function RegisterPage() {
 
     if (result.kind === 'email_taken') {
       setServerError('Эта почта уже занята. Войдите или восстановите пароль.');
+      return;
+    }
+
+    if (result.kind === 'taken') {
+      setServerError('Почта или логин уже заняты. Попробуйте войти или сменить логин.');
+      return;
+    }
+
+    if (result.kind === 'error') {
+      setServerError(result.message);
       return;
     }
 
@@ -217,8 +228,9 @@ export function RegisterPage() {
             </Button>
 
             <p className="auth-form__note">
-              Нажимая «Создать аккаунт», вы соглашаетесь с правилами прототипа. Это демо: письмо
-              не отправляется, код подтверждения — 123456.
+              {isApiMode
+                ? 'Аккаунт создаётся в FastAPI. Подтверждение почты — по ссылке из письма: вставьте её на следующем шаге.'
+                : 'Нажимая «Создать аккаунт», вы соглашаетесь с правилами прототипа. Это демо: письмо не отправляется, код подтверждения — 123456.'}
             </p>
           </form>
         </AuthCard>

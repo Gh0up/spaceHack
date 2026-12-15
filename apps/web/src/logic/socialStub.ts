@@ -1,12 +1,18 @@
 /**
- * ДЕМО-ЗАГЛУШКА социальной части (лента, друзья, профиль).
+ * Социальная часть: демо-заглушка + мост к реальному API.
  *
- * ВАЖНО: это витрина дизайна, а не логика. Все данные живут в памяти вкладки:
- * после перезагрузки страницы посты и заявки возвращаются к исходным.
- * При интеграции каждая функция ниже заменяется вызовом API — контракт
- * «событие → эндпоинт» описан в docs/logic-contract.md.
+ * Демо-режим хранит всё в памяти вкладки. В режиме API используются
+ * работающие эндпоинты бэкенда (`/feed`, `/posts`, `/users`), а лайки,
+ * комментарии и друзья остаются локальными: этих модулей в API пока нет.
+ * Контракт и список пробелов — в docs/logic-contract.md.
  */
 
+import { apiMe, apiUpdateMe, apiUploadAvatar } from '../api/auth';
+import { dataUrlToBlob } from '../api/client';
+import { isApiMode, resolveMediaUrl } from '../api/config';
+import { apiCreatePost, apiDeletePost, apiFeed, apiGetUser } from '../api/social';
+import { tokenStore } from '../api/tokens';
+import type { PostOut, UserOut, UserPublicOut } from '../api/types';
 import type {
   Comment,
   FeedData,
@@ -17,7 +23,11 @@ import type {
   ProfileData,
   ProfileUpdate,
   SocialUser,
+  UserTint,
 } from './socialTypes';
+
+/** Друзья/лайки/комментарии ещё не реализованы в API. */
+export const friendsAvailable = !isApiMode;
 
 const CURRENT_USER_ID = 'u-duchkoff';
 
@@ -192,6 +202,70 @@ let currentUser: SocialUser =
   USERS.find((user) => user.id === CURRENT_USER_ID) ?? USERS[0];
 let sequence = 100;
 
+// ── Переходники API → дизайн-типы ─────────────────────
+const TINTS: UserTint[] = ['violet', 'blue', 'cyan', 'orchid'];
+
+const hashOf = (value: string): number => {
+  let result = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    result = (result * 31 + value.charCodeAt(index)) >>> 0;
+  }
+  return result;
+};
+
+const tintFor = (id: string): UserTint => TINTS[hashOf(id) % TINTS.length];
+
+const fromUserOut = (user: UserOut | UserPublicOut): SocialUser => ({
+  id: user.id,
+  username: user.username,
+  name: user.display_name?.trim() || user.username,
+  bio: user.bio ?? '',
+  location: '',
+  tint: tintFor(user.id),
+  ...(user.avatar_url ? { avatarUrl: resolveMediaUrl(user.avatar_url) } : {}),
+});
+
+const fromAuthor = (post: PostOut): SocialUser => ({
+  id: post.author_id,
+  username: post.author_username ?? 'spacehacker',
+  name: post.author_display_name?.trim() || post.author_username || 'Пользователь',
+  bio: '',
+  location: '',
+  tint: tintFor(post.author_id),
+  ...(post.author_avatar_url ? { avatarUrl: resolveMediaUrl(post.author_avatar_url) } : {}),
+});
+
+/** Пользователи, встреченные в ленте: по ним открывается профиль. */
+const seenUsers = new Map<string, SocialUser>();
+
+const remember = (user: SocialUser): SocialUser => {
+  seenUsers.set(user.id, user);
+  return user;
+};
+
+const cachedSocialUser = (): SocialUser | null => {
+  const raw = tokenStore.readUser<UserOut>();
+  return raw ? fromUserOut(raw) : null;
+};
+
+const apiPostToPost = (post: PostOut): Post => {
+  remember(fromAuthor(post));
+  return {
+    id: post.id,
+    authorId: post.author_id,
+    text: post.text ?? '',
+    ...(post.image_url ? { image: resolveMediaUrl(post.image_url) } : {}),
+    createdAt: post.created_at,
+    likes: 0,
+    liked: false,
+    comments: [],
+  };
+};
+
+// Лайки/комментарии в режиме API живут до перезагрузки страницы.
+const localLikes = new Map<string, { likes: number; liked: boolean }>();
+const localComments = new Map<string, Comment[]>();
+
 const delay = (ms = 240) => new Promise<void>((resolve) => {
   window.setTimeout(resolve, ms);
 });
@@ -202,24 +276,37 @@ const clonePost = (post: Post): Post => ({
 });
 
 export const userById = (id: string): SocialUser | undefined =>
-  USERS.find((user) => user.id === id);
+  isApiMode ? seenUsers.get(id) : USERS.find((user) => user.id === id);
 
 export const userByUsername = (username: string): SocialUser | undefined =>
-  USERS.find((user) => user.username === username);
+  isApiMode
+    ? Array.from(seenUsers.values()).find((user) => user.username === username)
+    : USERS.find((user) => user.username === username);
 
 export function getCurrentUser(): SocialUser {
+  if (isApiMode) {
+    return remember(cachedSocialUser() ?? {
+      id: 'guest',
+      username: 'guest',
+      name: 'Гость',
+      bio: '',
+      location: '',
+      tint: 'violet',
+    });
+  }
   return currentUser;
 }
 
 export function relationOf(id: string): Person['relation'] {
-  if (id === currentUser.id) return 'self';
+  if (id === getCurrentUser().id) return 'self';
+  if (isApiMode) return 'none';
   return relations[id] ?? 'none';
 }
 
 const toPerson = (user: SocialUser): Person => ({
   ...user,
   relation: relationOf(user.id),
-  mutualFriends: user.id === currentUser.id ? 0 : ((user.id.length * 3) % 7) + 2,
+  mutualFriends: user.id === getCurrentUser().id ? 0 : ((user.id.length * 3) % 7) + 2,
 });
 
 const peopleByIds = (ids: string[]): Person[] =>
@@ -242,13 +329,36 @@ function statsFor(userId: string): ProfileData['stats'] {
   const own = posts.filter((post) => post.authorId === userId);
   return {
     posts: own.length,
-    friends: userId === currentUser.id ? friendIds().length : 0,
+    friends: userId === getCurrentUser().id ? friendIds().length : 0,
     likes: own.reduce((sum, post) => sum + post.likes, 0),
   };
 }
 
 /** Лента: свежие сверху, с авторами одним словарём. */
 export async function fetchFeed(): Promise<FeedData> {
+  if (isApiMode) {
+    const feed = await apiFeed();
+    const authors: Record<string, SocialUser> = {};
+    const items = feed.items.map((post) => {
+      const mapped = apiPostToPost(post);
+      const author = seenUsers.get(post.author_id);
+      if (author) authors[author.id] = author;
+      return mapped;
+    });
+
+    // Обновляем кэш текущего пользователя, если сессия ещё жива.
+    if (tokenStore.hasSession()) {
+      try {
+        const me = await apiMe();
+        currentUser = remember(fromUserOut(me));
+      } catch {
+        // публичная лента доступна и без сессии
+      }
+    }
+
+    return { posts: items, authors };
+  }
+
   await delay(320);
   const authors: Record<string, SocialUser> = {};
   posts.forEach((post) => {
@@ -266,6 +376,13 @@ export async function fetchFeed(): Promise<FeedData> {
 }
 
 export async function createPost(input: NewPostInput): Promise<Post> {
+  if (isApiMode) {
+    const image = input.image ? dataUrlToBlob(input.image) : undefined;
+    const created = await apiCreatePost(input.text.trim(), image);
+    const post = apiPostToPost(created);
+    return post;
+  }
+
   await delay(420);
   sequence += 1;
   const post: Post = {
@@ -282,7 +399,29 @@ export async function createPost(input: NewPostInput): Promise<Post> {
   return clonePost(post);
 }
 
+export async function deletePost(postId: string): Promise<void> {
+  if (isApiMode) {
+    await apiDeletePost(postId);
+    localLikes.delete(postId);
+    localComments.delete(postId);
+    return;
+  }
+
+  await delay(200);
+  posts = posts.filter((post) => post.id !== postId);
+}
+
 export async function toggleLike(postId: string): Promise<Pick<Post, 'likes' | 'liked'>> {
+  if (isApiMode) {
+    const current = localLikes.get(postId) ?? { likes: 0, liked: false };
+    const next = {
+      liked: !current.liked,
+      likes: current.likes + (current.liked ? -1 : 1),
+    };
+    localLikes.set(postId, next);
+    return next;
+  }
+
   await delay(160);
   const post = posts.find((item) => item.id === postId);
   if (!post) throw new Error('Пост не найден');
@@ -293,6 +432,18 @@ export async function toggleLike(postId: string): Promise<Pick<Post, 'likes' | '
 }
 
 export async function addComment(postId: string, text: string): Promise<Comment> {
+  if (isApiMode) {
+    sequence += 1;
+    const comment: Comment = {
+      id: `local-c-${sequence}`,
+      authorId: getCurrentUser().id,
+      text: text.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    localComments.set(postId, [...(localComments.get(postId) ?? []), comment]);
+    return comment;
+  }
+
   await delay(280);
   const post = posts.find((item) => item.id === postId);
   if (!post) throw new Error('Пост не найден');
@@ -309,6 +460,8 @@ export async function addComment(postId: string, text: string): Promise<Comment>
 }
 
 export async function fetchFriends(): Promise<FriendsData> {
+  if (isApiMode) return { friends: [], incoming: [], suggested: [] };
+
   await delay(280);
   const friends = peopleByIds(friendIds());
   const incoming = peopleByIds(incomingIds());
@@ -320,6 +473,7 @@ export async function fetchFriends(): Promise<FriendsData> {
 }
 
 export async function respondToRequest(userId: string, accept: boolean): Promise<FriendsData> {
+  if (isApiMode) return fetchFriends();
   await delay(300);
   if (relations[userId] === 'incoming') {
     relations = { ...relations, [userId]: accept ? 'friend' : 'none' };
@@ -328,6 +482,7 @@ export async function respondToRequest(userId: string, accept: boolean): Promise
 }
 
 export async function sendRequest(userId: string): Promise<FriendsData> {
+  if (isApiMode) return fetchFriends();
   await delay(300);
   if (relationOf(userId) === 'none') {
     relations = { ...relations, [userId]: 'outgoing' };
@@ -336,6 +491,7 @@ export async function sendRequest(userId: string): Promise<FriendsData> {
 }
 
 export async function searchPeople(query: string): Promise<Person[]> {
+  if (isApiMode) return [];
   await delay(180);
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
@@ -350,9 +506,54 @@ export async function searchPeople(query: string): Promise<Person[]> {
     .map(toPerson);
 }
 
-export async function fetchProfile(username: string): Promise<ProfileData | null> {
+const isUuid = (value: string): boolean =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
+/** В API профиль открывается по UUID, в демо — по username. */
+export async function fetchProfile(handle: string): Promise<ProfileData | null> {
+  if (isApiMode) {
+    const me = getCurrentUser();
+    let person =
+      handle === me.username || handle === me.id ? me : seenUsers.get(handle);
+
+    let feedItems: Post[] = [];
+    try {
+      // Лента нужна и для постов, и чтобы найти автора по username.
+      const feed = await apiFeed(100);
+      feedItems = feed.items.map(apiPostToPost);
+
+      if (!person && !isUuid(handle)) {
+        const match = feed.items.find((item) => item.author_username === handle);
+        person = match ? fromAuthor(match) : undefined;
+      }
+    } catch {
+      return null;
+    }
+
+    if (!person && isUuid(handle)) {
+      try {
+        person = remember(fromUserOut(await apiGetUser(handle)));
+      } catch {
+        return null;
+      }
+    }
+
+    if (!person) return null;
+
+    const ownPosts = feedItems
+      .filter((post) => post.authorId === person.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+    return {
+      person: toPerson(person),
+      stats: { posts: ownPosts.length, friends: 0, likes: 0 },
+      posts: ownPosts,
+      friends: [],
+    };
+  }
+
   await delay(300);
-  const user = userByUsername(username);
+  const user = userByUsername(handle);
   if (!user) return null;
 
   const person = toPerson(user);
@@ -372,6 +573,16 @@ export async function fetchProfile(username: string): Promise<ProfileData | null
 }
 
 export async function updateProfile(update: ProfileUpdate): Promise<SocialUser> {
+  if (isApiMode) {
+    const me = getCurrentUser();
+    const user = await apiUpdateMe({
+      displayName: update.name.trim() || me.name,
+      bio: update.bio.trim(),
+    });
+    currentUser = remember(fromUserOut(user));
+    return currentUser;
+  }
+
   await delay(360);
   const next: SocialUser = {
     ...currentUser,
@@ -387,5 +598,22 @@ export async function updateProfile(update: ProfileUpdate): Promise<SocialUser> 
     post.authorId === next.id ? { ...post, authorId: next.id } : post,
   );
 
+  return next;
+}
+
+/** Загрузка аватара: в API — multipart, в демо — локальный object URL. */
+export async function uploadAvatar(file: File): Promise<SocialUser> {
+  if (isApiMode) {
+    const user = await apiUploadAvatar(file);
+    currentUser = remember(fromUserOut(user));
+    return currentUser;
+  }
+
+  await delay(280);
+  const url = URL.createObjectURL(file);
+  const next: SocialUser = { ...currentUser, avatarUrl: url };
+  currentUser = next;
+  const index = USERS.findIndex((user) => user.id === next.id);
+  if (index >= 0) USERS[index] = next;
   return next;
 }

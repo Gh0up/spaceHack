@@ -15,6 +15,8 @@ export interface SocialUser {
   bio: string;
   location: string;
   tint: UserTint;
+  /** Аватар из API; в демо-режиме обычно отсутствует. */
+  avatarUrl?: string;
 }
 
 export type Relation = 'self' | 'friend' | 'incoming' | 'outgoing' | 'none';

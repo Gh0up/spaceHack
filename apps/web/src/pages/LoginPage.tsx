@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
 import { IntroBackdrop } from '../components/IntroBackdrop';
+import { isApiMode } from '../api/config';
 import { isEmail } from '../logic/passwordRules';
 import { loginWithEmail } from '../logic/authStub';
 import './auth-form.css';
@@ -58,6 +59,16 @@ export function LoginPage() {
 
     if (result.kind === 'email_not_registered') {
       setUnknownEmail(true);
+      return;
+    }
+
+    if (result.kind === 'invalid_credentials') {
+      setFeedback('Неверная почта или пароль. Проверьте данные или создайте аккаунт.');
+      return;
+    }
+
+    if (result.kind === 'error') {
+      setFeedback(result.message);
       return;
     }
 
@@ -141,11 +152,23 @@ export function LoginPage() {
           </form>
 
           <p className="demo-note">
-            <span className="demo-note__key">демо</span>
-            <span>
-              demo@spacehack.app / Space#2026 — вход без бэкенда. Логика подменена заглушкой
-              в <code>src/logic/authStub.ts</code>.
-            </span>
+            {isApiMode ? (
+              <>
+                <span className="demo-note__key">api</span>
+                <span>
+                  Вход идёт в FastAPI. Нужен запущенный бэкенд и подтверждённая почта —
+                  демо-аккаунты работают только в демо-режиме.
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="demo-note__key">демо</span>
+                <span>
+                  demo@spacehack.app / Space#2026 — вход без бэкенда. Логика подменена
+                  заглушкой в <code>src/logic/authStub.ts</code>.
+                </span>
+              </>
+            )}
           </p>
         </AuthCard>
       </AuthLayout>
