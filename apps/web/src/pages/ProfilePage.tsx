@@ -331,8 +331,12 @@ export function ProfilePage() {
                   <h1 className="profile-cover__name">{profile.person.name}</h1>
                   <p className="profile-cover__handle">
                     @{profile.person.username}
-                    <span className="profile-cover__dot" aria-hidden="true">·</span>
-                    {profile.person.location}
+                    {profile.person.location && (
+                      <>
+                        <span className="profile-cover__dot" aria-hidden="true">·</span>
+                        {profile.person.location}
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -373,7 +377,7 @@ export function ProfilePage() {
                     {editing ? 'Свернуть' : 'Редактировать профиль'}
                   </Button>
                 )}
-                {isOwn && (
+                {isOwn && !isApiMode && (
                   <Button
                     variant="quiet"
                     size="sm"
@@ -387,7 +391,7 @@ export function ProfilePage() {
                     Безопасность
                   </Button>
                 )}
-                {isOwn && activePrivate && (
+                {isOwn && !isApiMode && activePrivate && (
                   <span className="profile-cover__privacy">
                     <Icon name="lock" size={13} /> закрытый профиль
                   </span>
@@ -456,7 +460,7 @@ export function ProfilePage() {
                     </label>
                     <span className="profile-edit__avatar-hint">
                       {isApiMode
-                        ? 'JPG или PNG до 5 МБ — загрузится в API.'
+                        ? 'JPEG, PNG или WebP до 5 МБ; другие форматы конвертируются автоматически.'
                         : 'Демо: фото живёт до перезагрузки вкладки.'}
                     </span>
                     {avatarError && <span className="profile-edit__avatar-error">{avatarError}</span>}
@@ -468,44 +472,49 @@ export function ProfilePage() {
                     label="Имя"
                     value={form.name}
                     onChange={(event) => setForm({ ...form, name: event.target.value })}
-                    maxLength={60}
+                    maxLength={100}
                     required
                   />
-                  <label className="profile-edit__select-field" htmlFor="profile-city">
-                    <span className="profile-edit__label">Город</span>
-                    <select
-                      id="profile-city"
-                      className="profile-edit__select"
-                      value={form.location}
-                      onChange={(event) => setForm({ ...form, location: event.target.value })}
-                    >
-                      <option value="">Не указан</option>
-                      {CITIES.map((city) => (
-                        <option key={city} value={city}>{city}</option>
-                      ))}
-                    </select>
-                  </label>
+                  {!isApiMode && (
+                    <label className="profile-edit__select-field" htmlFor="profile-city">
+                      <span className="profile-edit__label">Город</span>
+                      <select
+                        id="profile-city"
+                        className="profile-edit__select"
+                        value={form.location}
+                        onChange={(event) => setForm({ ...form, location: event.target.value })}
+                      >
+                        <option value="">Не указан</option>
+                        {CITIES.map((city) => (
+                          <option key={city} value={city}>{city}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
 
                 <label className="profile-edit__label" htmlFor="profile-bio">
                   О себе
-                  <span className="profile-edit__count">{form.bio.length} / 160</span>
+                  <span className="profile-edit__count">{form.bio.length} / 500</span>
                 </label>
                 <textarea
                   id="profile-bio"
                   className="profile-edit__bio"
                   value={form.bio}
-                  onChange={(event) => setForm({ ...form, bio: event.target.value.slice(0, 160) })}
+                  onChange={(event) => setForm({ ...form, bio: event.target.value.slice(0, 500) })}
                   rows={3}
-                  maxLength={160}
+                  maxLength={500}
                   placeholder="Пара строк о себе"
                 />
 
-                <p className="profile-edit__hint">
-                  Закрытый профиль, пароль и двухфакторная защита — в разделе «Безопасность»
-                  рядом с кнопкой редактирования.
-                </p>
+                {!isApiMode && (
+                  <p className="profile-edit__hint">
+                    Закрытый профиль, пароль и двухфакторная защита — в разделе «Безопасность»
+                    рядом с кнопкой редактирования.
+                  </p>
+                )}
 
+                {!isApiMode && (
                 <section className="profile-edit__section">
                   <h3 className="profile-edit__subtitle">Оформление обложки</h3>
 
@@ -701,6 +710,7 @@ export function ProfilePage() {
                     </button>
                   </div>
                 </section>
+                )}
 
                 <div className="profile-edit__actions">
                   <Button type="submit" size="sm" loading={busy}>
@@ -805,11 +815,7 @@ export function ProfilePage() {
                     </li>
                   ))}
                   {profile.friends.length === 0 && (
-                    <li className="profile__ghost">
-                      {friendsAvailable
-                        ? 'Пока никого.'
-                        : 'В API ещё нет друзей — модуль появится позже.'}
-                    </li>
+                    <li className="profile__ghost">Пока никого.</li>
                   )}
                 </ul>
                 {friendsAvailable && (
@@ -824,7 +830,7 @@ export function ProfilePage() {
           </>
         )}
 
-        {securityOpen && isOwn && (
+        {!isApiMode && securityOpen && isOwn && (
           <div
             className="security"
             role="dialog"
@@ -902,8 +908,8 @@ export function ProfilePage() {
                   </span>
                 </button>
                 <p className="security__hint">
-                  Демо: переключатель запоминается в этом браузере. API пока не умеет
-                  двухфакторный вход.
+                  Демо: переключатель запоминается в этом браузере. Двухфакторная
+                  защита не входит в MVP.
                 </p>
               </section>
 

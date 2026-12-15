@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
 import { isApiMode } from '../api/config';
-import { logoutSession } from '../logic/authStub';
+import { changePassword, logoutSession } from '../logic/authStub';
 import { PASSWORD_MAX, PASSWORD_MIN, analyzePassword } from '../logic/passwordRules';
 import { fetchProfile, getCurrentUser, updateProfile } from '../logic/socialStub';
 import './settings.css';
@@ -101,7 +101,7 @@ export function SettingsPage() {
     }
   };
 
-  const handlePassword = (event: FormEvent<HTMLFormElement>) => {
+  const handlePassword = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (password.next !== password.repeat) {
       setPasswordResult({ error: 'Новый пароль и подтверждение не совпадают.' });
@@ -117,8 +117,28 @@ export function SettingsPage() {
       setPasswordResult({ error: 'Введите текущий пароль.' });
       return;
     }
-    setPasswordResult({ done: true });
-    setPassword({ current: '', next: '', repeat: '' });
+
+    setBusy(true);
+    try {
+      const result = await changePassword(password.current, password.next);
+      if (result === 'ok') {
+        setPasswordResult({ done: true });
+        setPassword({ current: '', next: '', repeat: '' });
+        if (isApiMode) {
+          await logoutSession();
+          navigate('/login');
+        }
+        return;
+      }
+      setPasswordResult({
+        error:
+          result === 'invalid_code'
+            ? 'Текущий пароль неверный.'
+            : 'Не удалось сменить пароль. Попробуйте ещё раз.',
+      });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const logout = async () => {
@@ -147,6 +167,7 @@ export function SettingsPage() {
             </div>
           </div>
 
+          {!isApiMode && (
           <button
             type="button"
             role="switch"
@@ -170,7 +191,9 @@ export function SettingsPage() {
               </span>
             </span>
           </button>
+          )}
 
+          {!isApiMode && (
           <button
             type="button"
             role="switch"
@@ -193,6 +216,7 @@ export function SettingsPage() {
               </span>
             </span>
           </button>
+          )}
 
           <form className="settings__form" onSubmit={handlePassword}>
             <h3 className="settings__form-title">Смена пароля</h3>
@@ -233,8 +257,9 @@ export function SettingsPage() {
             )}
             {passwordResult.done && (
               <p className="settings__done" role="status">
-                Пароль обновлён в демо-режиме. Настоящий API смену пароля пока не
-                поддерживает.
+                {isApiMode
+                  ? 'Пароль обновлён. Войдите снова с новым паролем.'
+                  : 'Пароль обновлён в демо-режиме.'}
               </p>
             )}
             <Button type="submit" size="sm" disabled={busy}>
@@ -335,8 +360,7 @@ export function SettingsPage() {
           </Button>
           {isApiMode && (
             <p className="settings__note">
-              API хранит имя и био. Приватность, тема и двухфакторка — локально, до
-              появления эндпоинтов.
+              Профиль, друзья, лайки, комментарии и карточки синхронизируются с API.
             </p>
           )}
         </section>

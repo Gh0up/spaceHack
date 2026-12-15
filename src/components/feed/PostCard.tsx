@@ -1,9 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { resolveMediaUrl } from '../../api/config';
+import { setLike } from '../../api/endpoints';
+import { getErrorMessage } from '../../api/errors';
+import { showAlert } from '../../utils/alert';
+import { CommentsModal } from '../comments/CommentsModal';
 import { colors } from '../../constants/colors';
 import { spacing } from '../../constants/spacing';
 import { formatDate } from '../../utils/formatDate';
@@ -22,9 +26,33 @@ export function PostCard({ post, onDelete }: Props) {
     const image = resolveMediaUrl(post.image_url);
     const isOwn = !!currentUserId && currentUserId === post.author_id;
 
+    const [liked, setLiked] = useState(post.liked_by_me);
+    const [likes, setLikes] = useState(post.likes_count);
+    const [likeBusy, setLikeBusy] = useState(false);
+    const [commentsCount, setCommentsCount] = useState(post.comments_count);
+    const [commentsVisible, setCommentsVisible] = useState(false);
+
+    const toggleLike = async () => {
+        if (likeBusy) return;
+        const nextLiked = !liked;
+        setLiked(nextLiked);
+        setLikes((value) => Math.max(0, value + (nextLiked ? 1 : -1)));
+        setLikeBusy(true);
+        try {
+            const state = await setLike(post.id, nextLiked);
+            setLiked(state.liked);
+            setLikes(state.likes_count);
+        } catch (e) {
+            setLiked(!nextLiked);
+            setLikes((value) => Math.max(0, value + (nextLiked ? -1 : 1)));
+            showAlert('Ошибка', getErrorMessage(e, 'Не удалось поставить лайк'));
+        } finally {
+            setLikeBusy(false);
+        }
+    };
+
     const openProfile = () => {
         if (!post.author_id) return;
-        // Динамический маршрут app/user/[id].tsx
         router.push(`/user/${post.author_id}`);
     };
 
@@ -65,6 +93,30 @@ export function PostCard({ post, onDelete }: Props) {
                     transition={200}
                 />
             )}
+
+            <View style={s.actions}>
+                <Pressable onPress={() => void toggleLike()} style={s.actionBtn} disabled={likeBusy}>
+                    <Ionicons
+                        name={liked ? 'heart' : 'heart-outline'}
+                        size={20}
+                        color={liked ? colors.danger : colors.textMuted}
+                    />
+                    <Text style={[s.actionText, liked && { color: colors.danger }]}>{likes}</Text>
+                </Pressable>
+
+                <Pressable onPress={() => setCommentsVisible(true)} style={s.actionBtn}>
+                    <Ionicons name="chatbubble-outline" size={20} color={colors.textMuted} />
+                    <Text style={s.actionText}>{commentsCount}</Text>
+                </Pressable>
+            </View>
+
+            <CommentsModal
+                postId={post.id}
+                postAuthorId={post.author_id}
+                visible={commentsVisible}
+                onClose={() => setCommentsVisible(false)}
+                onTotalChange={setCommentsCount}
+            />
         </View>
     );
 }
@@ -81,4 +133,7 @@ const s = StyleSheet.create({
     deleteBtn: { padding: 6, marginLeft: spacing.sm },
     text: { color: colors.text, fontSize: 15, lineHeight: 21, marginBottom: spacing.sm },
     image: { width: '100%', aspectRatio: 4 / 3, borderRadius: 10, marginTop: spacing.sm, backgroundColor: colors.border },
+    actions: { flexDirection: 'row', gap: spacing.xl, marginTop: spacing.md },
+    actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    actionText: { color: colors.textMuted, fontSize: 14 },
 });

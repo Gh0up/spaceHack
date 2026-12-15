@@ -11,11 +11,14 @@
  */
 
 import {
+  apiChangePassword,
   apiConfirmEmail,
+  apiForgotPassword,
   apiLogin,
   apiLogout,
   apiMe,
   apiRegister,
+  apiResetPassword,
 } from '../api/auth';
 import { ApiError } from '../api/client';
 import { isApiMode } from '../api/config';
@@ -165,22 +168,64 @@ export function extractConfirmToken(value: string): string {
 }
 
 export async function confirmRecoveryCode(code: string): Promise<CodeResult> {
+  if (isApiMode) return /^\d{6}$/.test(code.trim()) ? 'ok' : 'invalid_code';
   return confirmEmailCode(code);
 }
 
 export async function requestRecoveryCode(email: string): Promise<ResetRequestResult> {
-  if (isApiMode) return 'unsupported';
+  if (isApiMode) {
+    try {
+      await apiForgotPassword(normalizeEmail(email));
+      return 'sent';
+    } catch {
+      return 'unsupported';
+    }
+  }
   await latency(650);
   return findAccount(email) ? 'sent' : 'email_not_registered';
 }
 
-export async function resetPassword(email: string, code: string, newPassword?: string): Promise<CodeResult> {
-  if (isApiMode) return 'error';
+export async function resetPassword(
+  email: string,
+  code: string,
+  newPassword?: string,
+): Promise<CodeResult> {
+  if (isApiMode) {
+    if (!newPassword) return 'error';
+    try {
+      await apiResetPassword(normalizeEmail(email), code.trim(), newPassword);
+      return 'ok';
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400) return 'invalid_code';
+      return 'error';
+    }
+  }
   await latency(500);
   if (code !== DEMO_CODE) return 'invalid_code';
 
   const account = findAccount(email);
   if (account && newPassword) account.password = newPassword;
+  return 'ok';
+}
+
+/** Смена пароля из настроек/безопасности. */
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<CodeResult> {
+  if (isApiMode) {
+    try {
+      await apiChangePassword(currentPassword, newPassword);
+      return 'ok';
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400) return 'invalid_code';
+      return 'error';
+    }
+  }
+  await latency(350);
+  const account = accounts.find((item) => item.password === currentPassword);
+  if (!account) return 'invalid_code';
+  account.password = newPassword;
   return 'ok';
 }
 

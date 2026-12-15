@@ -15,7 +15,14 @@ import { Icon } from '../components/Icon';
 import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
 import { isApiMode } from '../api/config';
-import { createPost, getCurrentUser } from '../logic/socialStub';
+import type { CardOut } from '../api/types';
+import {
+  createPost,
+  createSavedCard,
+  deleteSavedCard,
+  fetchCards,
+  getCurrentUser,
+} from '../logic/socialStub';
 import {
   CARD_ACCENTS,
   CARD_TEMPLATES,
@@ -28,6 +35,7 @@ import {
   type PhotoMode,
 } from '../logic/cardTemplates';
 import { cardFormatLabel, drawCard } from '../logic/cardImage';
+import { formatRelative } from '../lib/format';
 import type { Post } from '../logic/socialTypes';
 import './card-studio.css';
 
@@ -154,6 +162,10 @@ export function CardStudioPage() {
   const [fontsReady, setFontsReady] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [savingCard, setSavingCard] = useState(false);
+  const [savedCards, setSavedCards] = useState<CardOut[]>([]);
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [cardNotice, setCardNotice] = useState<string | null>(null);
   const [published, setPublished] = useState<Post | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [flash, setFlash] = useState(0);
@@ -363,6 +375,59 @@ export function CardStudioPage() {
     }, 'image/jpeg', 0.92);
   };
 
+  useEffect(() => {
+    if (!isApiMode) return;
+    let alive = true;
+    void fetchCards()
+      .then((cards) => {
+        if (alive) setSavedCards(cards);
+      })
+      .catch(() => {
+        // галерея не критична для работы студии
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const backendTemplate = (): 'cosmic' | 'retro' | 'minimal' => {
+    const id = design.template.id;
+    if (id === 'dawn') return 'retro';
+    if (id === 'plain' || id === 'reef') return 'minimal';
+    return 'cosmic';
+  };
+
+  const saveToCards = async () => {
+    if (!isApiMode || savingCard) return;
+    setSavingCard(true);
+    setCardError(null);
+    setCardNotice(null);
+    try {
+      const card = await createSavedCard({
+        title: name.trim() || current.name,
+        subtitle: quote.trim() || undefined,
+        template: backendTemplate(),
+      });
+      if (card) {
+        setSavedCards((list) => [card, ...list]);
+        setCardNotice('Карточка сохранена в API и появилась в «Моих карточках».');
+      }
+    } catch (error) {
+      setCardError(error instanceof Error ? error.message : 'Не удалось сохранить карточку.');
+    } finally {
+      setSavingCard(false);
+    }
+  };
+
+  const removeSavedCard = async (cardId: string) => {
+    try {
+      await deleteSavedCard(cardId);
+      setSavedCards((list) => list.filter((card) => card.id !== cardId));
+    } catch (error) {
+      setCardError(error instanceof Error ? error.message : 'Не удалось удалить карточку.');
+    }
+  };
+
   const size = cardFormatLabel(design.format);
   const layoutHint = LAYOUTS.find((item) => item.key === design.layout)?.hint ?? '';
   const photoModeHint = PHOTO_MODES.find((item) => item.key === design.photoMode)?.hint ?? '';
@@ -422,6 +487,18 @@ export function CardStudioPage() {
 
           <div className="studio__head-actions">
             {primary}
+            {isApiMode && (
+              <Button
+                size="lg"
+                variant="ghost"
+                icon="cards"
+                onClick={() => void saveToCards()}
+                loading={savingCard}
+                disabled={savingCard}
+              >
+                Сохранить карточку
+              </Button>
+            )}
             {secondary}
           </div>
         </header>
@@ -474,6 +551,50 @@ export function CardStudioPage() {
               <Notice tone="danger" title="Не выложилось">
                 {publishError}
               </Notice>
+            )}
+
+            {cardError && (
+              <Notice tone="danger" title="Карточка не сохранилась">
+                {cardError}
+              </Notice>
+            )}
+
+            {cardNotice && <Notice tone="success">{cardNotice}</Notice>}
+
+            {isApiMode && (
+              <section className="studio__saved">
+                <div className="studio__saved-head">
+                  <h2 className="studio__saved-title">Мои карточки</h2>
+                  <span className="studio__saved-count">{savedCards.length}</span>
+                </div>
+                {savedCards.length === 0 ? (
+                  <p className="studio__saved-empty">
+                    Сохранённые карточки появятся здесь и будут доступны с любого устройства.
+                  </p>
+                ) : (
+                  <ul className="studio__saved-list">
+                    {savedCards.map((card) => (
+                      <li className="studio__saved-item" key={card.id}>
+                        <img className="studio__saved-image" src={card.image_url} alt="" />
+                        <div className="studio__saved-meta">
+                          <span className="studio__saved-name">{card.title}</span>
+                          <span className="studio__saved-hint">
+                            {card.template} · {formatRelative(card.created_at)}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="studio__saved-remove"
+                          onClick={() => void removeSavedCard(card.id)}
+                          aria-label="Удалить карточку"
+                        >
+                          <Icon name="trash" size={15} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             )}
           </div>
 

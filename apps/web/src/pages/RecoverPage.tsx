@@ -70,7 +70,7 @@ export function RecoverPage() {
     }
 
     if (result === 'unsupported') {
-      setError('В текущем API восстановление пароля ещё не реализовано: нет эндпоинтов сброса.');
+      setError('Не удалось отправить код. Проверьте соединение и попробуйте снова.');
       return;
     }
 
@@ -111,7 +111,7 @@ export function RecoverPage() {
     setLoading(false);
 
     if (result === 'ok') setStep('done');
-    else setError('Код устарел. Запросите новый.');
+    else setError('Код не подошёл или устарел. Запросите новый.');
   };
 
   const corner =
@@ -234,7 +234,7 @@ export function RecoverPage() {
                 {isApiMode ? (
                   <>
                     <span className="demo-note__key">api</span>
-                    <span>Сброс пароля появится вместе с эндпоинтами восстановления в API.</span>
+                    <span>Код придёт на почту. При SMTP_DRY_RUN он печатается в логе бэкенда. После сброса старые сессии завершаются.</span>
                   </>
                 ) : (
                   <>
@@ -294,7 +294,7 @@ export function RecoverPage() {
                   setError(null);
                 }}
                 onBlur={() => setError(analysis.baseValid ? null : 'Пароль не соответствует требованиям')}
-                hint="8–22 символа, буквы, цифры и спецсимволы"
+                hint="8–128 символов (как в API); желательно буквы, цифры и спецсимволы"
               />
               <PasswordMeter analysis={analysis} visible={password.length > 0} />
               <PasswordRules rules={analysis.rules} visible={password.length > 0 && !analysis.baseValid} />

@@ -66,7 +66,6 @@
 - загрузка аватара в профиле (демо — object URL, API — multipart);
 - заявки в друзья: принять/скрыть, отправка заявки, поиск по имени/username;
 - пустые состояния ленты, поиска и друзей;
-- баннеры «модуль ещё не в API» для друзей и лайков;
 - почта для `/verify` запоминается в `sessionStorage` (`spacehack.pendingEmail`);
 - приложение закрыто без сессии: в режиме API `/feed`, `/friends`, `/me`
   редиректят на `/login`.
@@ -106,30 +105,27 @@
 | Подтверждение | `confirmEmailToken` | `GET /auth/confirm-email?token=` |
 | Ссылка из письма | `confirmEmailToken` | тот же эндпоинт, экран `/confirm-email?token=` |
 | Выход | `logoutSession` | `POST /auth/logout` |
-| Лента | `fetchFeed` | `GET /feed` (+ `GET /users/me`, если есть сессия) |
+| Лента | `fetchFeed` | `GET /feed` |
 | Публикация | `createPost` | `POST /posts` (multipart) |
 | Удаление | `deletePost` | `DELETE /posts/{id}` |
-| Свой профиль | `fetchProfile(me)` | `GET /feed` + кэш `GET /users/me` |
+| Лайки | `toggleLike` | `POST/DELETE /posts/{id}/like` |
+| Комментарии | `fetchComments`, `addComment` | `GET/POST /posts/{id}/comments` |
+| Свой профиль | `fetchProfile(me)` | `GET /users/{id}/profile` + `GET /users/me` |
+| Чужой профиль | `fetchProfile(handle)` | `GET /users/{id}/profile` |
 | Правка профиля | `updateProfile` | `PATCH /users/me` |
 | Аватар | `uploadAvatar` | `POST /users/me/avatar` |
-| Чужой профиль | `fetchProfile(handle)` | `GET /feed` (поиск автора) / `GET /users/{uuid}` |
+| Друзья, заявки, поиск | `fetchFriends`, `respondToRequest`, `sendRequest`, `searchPeople` | `GET/POST /friends`, `/friends/requests`, `/friends/search` |
+| Карточки | `createSavedCard`, `fetchCards`, `deleteSavedCard` | `POST/GET /cards`, `DELETE /cards/{id}` |
+| Сброс пароля | `requestRecoveryCode`, `resetPassword` | `POST /auth/forgot-password`, `/auth/reset-password` |
 
-### Что осталось демо-онли
+### Вне MVP (демо-логика)
 
-| UI | Функция | Чего нет в API |
+| UI | Функция | Статус |
 | --- | --- | --- |
-| Друзья, заявки, поиск | `fetchFriends`, `respondToRequest`, `sendRequest`, `searchPeople` | роутеров `friends.py` и поиска людей нет (файл пустой) |
-| Лайки | `toggleLike` | `POST/DELETE /posts/{id}/like` |
-| Комментарии | `addComment` | `GET/POST /posts/{id}/comments` |
-| Репосты | `repostPost`, флаг `repostsAvailable` | `POST /posts/{id}/repost` |
-| Восстановление пароля | `requestRecoveryCode`, `resetPassword` | `/auth/password/*` |
-| Повтор письма до входа | `resendEmailCode` | `resend-confirmation` требует Bearer |
-| 6-значный код | `confirmEmailCode` | API подтверждает ссылкой |
-| Карточки | `drawCard`, `CardStudioPage` | API не нужен, canvas на клиенте; публикация идёт через `createPost` (JPEG из canvas) |
-
-Флаг `friendsAvailable` в `socialStub.ts` — единственная точка, которая
-переключает разделы друзей; когда API появится, достаточно убрать заглушки из
-этих функций и выставить флаг в `true`.
+| Репосты | `repostPost`, `repostsAvailable` | скрыто в API-режиме |
+| Блокировки | `blockUser`, `unblockUser`, `blocksAvailable` | скрыто в API-режиме |
+| Приватность/2FA/обложка | локальные настройки | демо, API не хранит |
+| 6-значный код подтверждения | `confirmEmailCode` | подтверждение почты остаётся ссылкой |
 
 ---
 
@@ -318,11 +314,11 @@ comments_count` — иначе счётчики останутся локаль�
 | Лента при открытии | mount | `fetchFeed` | `GET /feed` |
 | «Опубликовать» | submit | `createPost` | `POST /posts` (multipart) |
 | Удалить пост | click + подтверждение | `deletePost` | `DELETE /posts/{id}` |
-| Сердце | click | `toggleLike` | локально (эндпоинта нет) |
-| «Комментировать» | submit | `addComment` | локально (эндпоинта нет) |
-| Друзья при открытии | mount | `fetchFriends` | баннер «не подключено» |
-| «Принять» / «Скрыть» | click | `respondToRequest` | — |
-| «Добавить» | click | `sendRequest` | — |
+| Сердце | click | `toggleLike` | `POST/DELETE /posts/{id}/like` |
+| «Комментировать» | submit | `addComment` | `POST /posts/{id}/comments` |
+| Друзья при открытии | mount | `fetchFriends` | `GET /friends` + заявки |
+| «Принять» / «Скрыть» | click | `respondToRequest` | `POST /friends/requests/{id}/respond` |
+| «Добавить» | click | `sendRequest` | `POST /friends/requests` |
 | Поиск людей | ввод, debounce 260 мс | `searchPeople` | — |
 | Профиль при открытии | mount | `fetchProfile` | `GET /feed` + `GET /users/{uuid}` |
 | «Сохранить» в профиле | submit | `updateProfile` | `PATCH /users/me` |
@@ -423,7 +419,7 @@ API-сценарии (нужен запущенный бэкенд):
 2. Регистрация → письмо → вставить ссылку на `/verify` → подтверждено.
 3. Вход → лента с сервера; публикация с фото; удаление своего поста.
 4. `/me`: правка имени и био, загрузка аватара — значения приходят из API.
-5. `/friends`: баннер «Друзья пока не подключены к API», без фальшивых списков.
+5. `/friends`: друзья, заявки и поиск — данные из API.
 6. Выход → `/feed` редиректит на `/login`.
 
 Демо-состояние живёт в памяти вкладки: перезагрузка возвращает исходные данные.

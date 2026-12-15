@@ -154,16 +154,20 @@ alembic upgrade head
 
 ```http
 POST /api/v1/auth/register | login | refresh | logout | logout-all
+POST /api/v1/auth/forgot-password | reset-password | change-password
 GET  /api/v1/auth/confirm-email?token= | POST /api/v1/auth/resend-confirmation
 GET  /api/v1/users/me | PATCH /api/v1/users/me | POST /api/v1/users/me/avatar
-GET  /api/v1/users/{uuid}
+GET  /api/v1/users/{uuid} | GET /api/v1/users/{uuid}/profile
 GET  /api/v1/feed | POST /api/v1/posts | GET /api/v1/posts/{id} | DELETE /api/v1/posts/{id}
+POST/DELETE /api/v1/posts/{id}/like | GET/POST /api/v1/posts/{id}/comments
+GET/POST /api/v1/friends | /api/v1/friends/requests (+ accept/decline/cancel/respond/search)
+GET/POST /api/v1/cards | GET/DELETE /api/v1/cards/{id}
 ```
 
-Чего пока нет: друзей, лайков, комментариев, поиска людей, сброса пароля и
-6-значного кода подтверждения (сейчас — ссылка из письма). Список с
-предлагаемыми контрактами — в
-[`apps/web/docs/logic-contract.md`](apps/web/docs/logic-contract.md#4-что-нужно-добавить-в-api).
+Подключено к API: регистрация/вход, профиль, лента, друзья, лайки, комментарии,
+карточки, подтверждение почты и восстановление пароля. Вне MVP: репосты,
+блокировки, приватность профиля, 2FA и оформление обложки. Детали —
+[`apps/web/docs/logic-contract.md`](apps/web/docs/logic-contract.md).
 
 ## Команда
 

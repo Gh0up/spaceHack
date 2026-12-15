@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Comment, Post, SocialUser } from '../logic/socialTypes';
-import { addComment, toggleLike } from '../logic/socialStub';
+import { addComment, fetchComments, toggleLike, userById } from '../logic/socialStub';
 import { formatRelative, plural } from '../lib/format';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
@@ -39,6 +39,10 @@ export function PostCard({
   const [repostPending, setRepostPending] = useState(false);
 
   const [comments, setComments] = useState<Comment[]>(post.comments);
+  const [commentsCount, setCommentsCount] = useState(post.commentsCount ?? post.comments.length);
+  const [commentsLoaded, setCommentsLoaded] = useState(post.comments.length > 0);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsError, setCommentsError] = useState<string | null>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -55,7 +59,7 @@ export function PostCard({
     setLikes((value) => value + (nextLiked ? 1 : -1));
 
     try {
-      const result = await toggleLike(post.id);
+      const result = await toggleLike(post.id, liked);
       setLiked(result.liked);
       setLikes(result.likes);
     } catch {
@@ -63,6 +67,27 @@ export function PostCard({
       setLikes((value) => value + (nextLiked ? -1 : 1));
     } finally {
       setLikePending(false);
+    }
+  };
+
+  const openComments = async () => {
+    const opening = !commentsOpen;
+    setCommentsOpen(opening);
+    if (!opening || commentsLoaded) return;
+
+    setCommentsLoading(true);
+    setCommentsError(null);
+    try {
+      const list = await fetchComments(post.id);
+      setComments(list);
+      setCommentsCount(Math.max(list.length, post.commentsCount ?? 0));
+      setCommentsLoaded(true);
+    } catch (error) {
+      setCommentsError(
+        error instanceof Error ? error.message : 'Не удалось загрузить комментарии.',
+      );
+    } finally {
+      setCommentsLoading(false);
     }
   };
 
@@ -86,10 +111,13 @@ export function PostCard({
     try {
       const comment = await addComment(post.id, text);
       setComments((list) => [...list, comment]);
+      setCommentsCount((count) => count + 1);
       setDraft('');
       setCommentsOpen(true);
-    } catch {
-      // Демо-заглушка может не знать о посте из дизайн-кита — просто не добавляем.
+    } catch (error) {
+      setCommentsError(
+        error instanceof Error ? error.message : 'Не удалось отправить комментарий.',
+      );
     } finally {
       setSending(false);
     }
@@ -273,13 +301,13 @@ export function PostCard({
         <button
           type="button"
           className="post__action"
-          onClick={() => setCommentsOpen((open) => !open)}
+          onClick={() => void openComments()}
           aria-expanded={commentsOpen}
         >
           <Icon name="comment" size={17} />
           <span>
-            {comments.length > 0
-              ? `${comments.length} ${plural(comments.length, 'комментарий', 'комментария', 'комментариев')}`
+            {commentsCount > 0
+              ? `${commentsCount} ${plural(commentsCount, 'комментарий', 'комментария', 'комментариев')}`
               : 'Комментировать'}
           </span>
         </button>
@@ -301,10 +329,14 @@ export function PostCard({
 
       {commentsOpen && (
         <section className="post-comments" aria-label="Комментарии">
+          {commentsLoading && <p className="post-comments__empty">Загружаем комментарии…</p>}
+          {commentsError && (
+            <p className="post-comments__empty" role="alert">{commentsError}</p>
+          )}
           {comments.length > 0 && (
             <ul className="post-comments__list">
               {comments.map((comment) => {
-                const person = people[comment.authorId];
+                const person = people[comment.authorId] ?? userById(comment.authorId);
                 return (
                   <li className="post-comments__item" key={comment.id}>
                     <Avatar

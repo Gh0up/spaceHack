@@ -1,5 +1,13 @@
 import type {
+  Card,
+  CardListResponse,
+  CardTemplate,
+  Comment,
+  CommentListResponse,
   FeedResponse,
+  FriendRequest,
+  FriendshipStatusResponse,
+  LikeStateResponse,
   LoginPayload,
   MessageResponse,
   PickedImage,
@@ -8,6 +16,7 @@ import type {
   RegisterResponse,
   TokenPair,
   User,
+  UserProfileResponse,
   UserPublic,
   UserUpdatePayload,
 } from '../types';
@@ -49,6 +58,12 @@ export const usersApi = {
   getById: (userId: string) =>
     client.get<UserPublic>(`/users/${userId}`).then((r) => r.data),
 
+  /** GET /users/{user_id}/profile — профиль с постами, друзьями и статистикой */
+  getProfile: (userId: string, limit = 20) =>
+    client
+      .get<UserProfileResponse>(`/users/${userId}/profile`, { params: { limit } })
+      .then((r) => r.data),
+
   /** PATCH /users/me — JSON-тело: display_name, bio */
   updateMe: (payload: UserUpdatePayload) =>
     client.patch<User>('/users/me', payload).then((r) => r.data),
@@ -79,3 +94,84 @@ export const getPost = (postId: string) =>
 
 export const deletePost = (postId: string) =>
   client.delete<void>(`/posts/${postId}`).then(() => undefined);
+
+// ── ЛАЙКИ (app/routers/likes.py) ──────────────────────
+export const setLike = (postId: string, liked: boolean) =>
+  client
+    .request<LikeStateResponse>({
+      url: `/posts/${postId}/like`,
+      method: liked ? 'POST' : 'DELETE',
+    })
+    .then((r) => r.data);
+
+// ── КОММЕНТАРИИ (app/routers/comments.py) ─────────────
+export const getComments = (postId: string, limit = 100, offset = 0) =>
+  client
+    .get<CommentListResponse>(`/posts/${postId}/comments`, { params: { limit, offset } })
+    .then((r) => r.data);
+
+export const addComment = (postId: string, text: string) =>
+  client
+    .post<Comment>(`/posts/${postId}/comments`, { text })
+    .then((r) => r.data);
+
+export const deleteComment = (commentId: string) =>
+  client.delete<void>(`/comments/${commentId}`).then(() => undefined);
+
+// ── ДРУЗЬЯ (app/routers/friends.py) ───────────────────
+export const friendsApi = {
+  list: () => client.get<UserPublic[]>('/friends').then((r) => r.data),
+
+  search: (query: string, limit = 20) =>
+    client
+      .get<UserPublic[]>('/friends/search', { params: { q: query, limit } })
+      .then((r) => r.data),
+
+  incoming: () => client.get<FriendRequest[]>('/friends/requests').then((r) => r.data),
+
+  outgoing: () =>
+    client.get<FriendRequest[]>('/friends/requests/outgoing').then((r) => r.data),
+
+  send: (toUserId: string) =>
+    client
+      .post<FriendRequest>('/friends/requests', { to_user_id: toUserId })
+      .then((r) => r.data),
+
+  respond: (requestId: string, accept: boolean) =>
+    client
+      .post<FriendRequest>(`/friends/requests/${requestId}/respond`, { accept })
+      .then((r) => r.data),
+
+  cancel: (requestId: string) =>
+    client.delete<void>(`/friends/requests/${requestId}`).then(() => undefined),
+
+  remove: (userId: string) =>
+    client.delete<void>(`/friends/${userId}`).then(() => undefined),
+
+  status: (userId: string) =>
+    client
+      .get<FriendshipStatusResponse>(`/friends/status/${userId}`)
+      .then((r) => r.data),
+};
+
+// ── КАРТОЧКИ (app/routers/cards.py) ───────────────────
+export const cardsApi = {
+  list: (limit = 30, offset = 0) =>
+    client
+      .get<CardListResponse>('/cards', { params: { limit, offset } })
+      .then((r) => r.data),
+
+  create: (title: string, template: CardTemplate, subtitle?: string) =>
+    client
+      .post<Card>('/cards', {
+        title,
+        subtitle: subtitle ?? null,
+        template,
+      })
+      .then((r) => r.data),
+
+  get: (cardId: string) => client.get<Card>(`/cards/${cardId}`).then((r) => r.data),
+
+  remove: (cardId: string) =>
+    client.delete<void>(`/cards/${cardId}`).then(() => undefined),
+};

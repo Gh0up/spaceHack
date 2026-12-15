@@ -816,3 +816,110 @@
   font-size: 12px;
   line-height: 1.5;
 }
+
+.studio__saved {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid rgba(140, 170, 255, 0.18);
+  border-radius: 18px;
+  background: rgba(10, 12, 30, 0.55);
+}
+
+.studio__saved-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.studio__saved-title {
+  margin: 0;
+  color: var(--color-ink, #f2f2ff);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.studio__saved-count {
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(99, 230, 255, 0.14);
+  color: #63e6ff;
+  font-size: 12px;
+  text-align: center;
+}
+
+.studio__saved-empty {
+  margin: 0;
+  color: var(--color-ink-muted, rgba(190, 202, 240, 0.68));
+  font-size: 13px;
+}
+
+.studio__saved-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio__saved-item {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.studio__saved-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.studio__saved-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+}
+
+.studio__saved-name {
+  overflow: hidden;
+  color: var(--color-ink, #f2f2ff);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio__saved-hint {
+  color: var(--color-ink-muted, rgba(190, 202, 240, 0.6));
+  font-size: 11px;
+}
+
+.studio__saved-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(8, 8, 18, 0.66);
+  color: #f2f2ff;
+  cursor: pointer;
+  place-items: center;
+}
+
+.studio__saved-remove:hover {
+  background: rgba(255, 116, 151, 0.28);
+}
+

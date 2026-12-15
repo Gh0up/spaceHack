@@ -4,12 +4,11 @@ import { AppShell } from '../components/AppShell';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
-import { Notice } from '../components/Notice';
 import {
+  blocksAvailable,
   blockUser,
   cancelRequest,
   fetchFriends,
-  friendsAvailable,
   getCurrentUser,
   removeFriend,
   respondToRequest,
@@ -28,6 +27,8 @@ const TABS: { key: FriendTab; label: string }[] = [
   { key: 'blocked', label: 'Чёрный список' },
   { key: 'search', label: 'Поиск' },
 ];
+
+const VISIBLE_TABS = TABS.filter((item) => blocksAvailable || item.key !== 'blocked');
 
 const EMPTY: Record<Exclude<FriendTab, 'search'>, string> = {
   friends: 'Пока никого. Найдите людей во вкладке «Поиск».',
@@ -155,9 +156,11 @@ export function FriendsPage() {
         <Button size="sm" variant="ghost" onClick={() => void add(person)} disabled={busy}>
           Добавить
         </Button>
-        <button type="button" className="person-card__link" onClick={() => void block(person)} disabled={busy}>
-          Блокировать
-        </button>
+        {blocksAvailable && (
+          <button type="button" className="person-card__link" onClick={() => void block(person)} disabled={busy}>
+            Блокировать
+          </button>
+        )}
       </span>
     );
   };
@@ -224,16 +227,8 @@ export function FriendsPage() {
           </p>
         </header>
 
-        {!friendsAvailable && (
-          <Notice tone="info" icon="users" title="Друзья пока не подключены к API">
-            В бэкенде нет эндпоинтов друзей, заявок и поиска людей. Раздел работает
-            в демо-логике: списки живут в памяти вкладки и появятся в API, когда там
-            добавят /friends.
-          </Notice>
-        )}
-
         <div className="friends__tabs" role="tablist" aria-label="Разделы друзей">
-          {TABS.map((item) => (
+          {VISIBLE_TABS.map((item) => (
             <button
               key={item.key}
               type="button"

@@ -17,6 +17,8 @@ export interface SocialUser {
   tint: UserTint;
   /** Аватар из API; в демо-режиме обычно отсутствует. */
   avatarUrl?: string;
+  /** Статус почты из GET /users/me. */
+  emailConfirmed?: boolean;
 }
 
 export type Relation = 'self' | 'friend' | 'incoming' | 'outgoing' | 'none' | 'blocked';
@@ -24,6 +26,8 @@ export type Relation = 'self' | 'friend' | 'incoming' | 'outgoing' | 'none' | 'b
 export interface Person extends SocialUser {
   relation: Relation;
   mutualFriends: number;
+  /** id заявки в API — нужен для accept/decline/cancel. */
+  requestId?: string;
 }
 
 export interface Comment {
@@ -55,6 +59,8 @@ export interface Post {
   likes: number;
   liked: boolean;
   comments: Comment[];
+  /** Всего комментариев из API (сами комментарии грузятся при открытии). */
+  commentsCount?: number;
   /** Запись-репост: показываем исходник цитатой. */
   repostOf?: RepostSource;
   /** Сколько раз запись репостнули (демо-счётчик). */
@@ -129,7 +135,7 @@ export interface ProfileUpdate {
   name: string;
   bio: string;
   location: string;
-  /** Настройки применяются локально: в API этих полей пока нет. */
+  /** Настройки оформления/приватности: локальное демо, в API их нет. */
   isPrivate?: boolean;
   style?: ProfileStyle;
 }

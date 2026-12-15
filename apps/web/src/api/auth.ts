@@ -1,6 +1,7 @@
 /** Эндпоинты аккаунта: auth.py + users/me. */
 
 import { apiRequest } from './client';
+import { extensionFor, prepareImageForUpload } from './images';
 import { tokenStore } from './tokens';
 import type { MessageOut, RegisterOut, TokenPair, UserOut } from './types';
 
@@ -51,6 +52,36 @@ export async function apiResendConfirmation(): Promise<MessageOut> {
   return apiRequest<MessageOut>('/auth/resend-confirmation', { method: 'POST' });
 }
 
+export async function apiForgotPassword(email: string): Promise<MessageOut> {
+  return apiRequest<MessageOut>('/auth/forgot-password', {
+    method: 'POST',
+    auth: false,
+    json: { email },
+  });
+}
+
+export async function apiResetPassword(
+  email: string,
+  code: string,
+  newPassword: string,
+): Promise<MessageOut> {
+  return apiRequest<MessageOut>('/auth/reset-password', {
+    method: 'POST',
+    auth: false,
+    json: { email, code, new_password: newPassword },
+  });
+}
+
+export async function apiChangePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<MessageOut> {
+  return apiRequest<MessageOut>('/auth/change-password', {
+    method: 'POST',
+    json: { current_password: currentPassword, new_password: newPassword },
+  });
+}
+
 export async function apiLogout(): Promise<void> {
   const refresh = tokenStore.refresh();
   try {
@@ -81,9 +112,9 @@ export async function apiUpdateMe(update: {
 }
 
 export async function apiUploadAvatar(blob: Blob): Promise<UserOut> {
+  const prepared = await prepareImageForUpload(blob);
   const form = new FormData();
-  const extension = blob.type.includes('png') ? 'png' : 'jpg';
-  form.append('file', blob, `avatar.${extension}`);
+  form.append('file', prepared, `avatar.${extensionFor(prepared)}`);
   const user = await apiRequest<UserOut>('/users/me/avatar', { method: 'POST', form });
   tokenStore.saveUser(user);
   return user;

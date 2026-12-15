@@ -8,4 +8,7 @@ export interface Post {
   author_username: string | null;
   author_display_name: string | null;
   author_avatar_url: string | null;
+  likes_count: number;
+  comments_count: number;
+  liked_by_me: boolean;
 }
