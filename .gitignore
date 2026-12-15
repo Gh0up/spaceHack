@@ -20,6 +20,7 @@ expo-env.d.ts
 .metro-health-check*
 
 # debug
+*.log
 npm-debug.*
 yarn-debug.*
 yarn-error.*
@@ -42,3 +43,7 @@ yarn-error.*
 
 # logs
 *.log
+
+# python
+__pycache__/
+*.py[cod]

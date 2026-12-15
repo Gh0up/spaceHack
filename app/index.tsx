@@ -6,14 +6,14 @@ import { useAuthStore } from '../src/store/useAuthStore';
 export default function SplashRoute() {
   const router = useRouter();
   const accessToken = useAuthStore((s) => s.accessToken);
-  const isLoading = useAuthStore((s) => s.isLoading);
+  const isRestoring = useAuthStore((s) => s.isRestoring);
   const navigate = useCallback(() => {
     router.replace(accessToken ? '/(tabs)/feed' : '/(auth)/login');
   }, [accessToken, router]);
   const left = useRef(false);
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isRestoring) return;
 
     // Вошедшему пользователю заставка не нужна — сразу лента.
     if (accessToken) {
@@ -29,14 +29,14 @@ export default function SplashRoute() {
       navigate();
     }, SPLASH_DURATION + 200);
     return () => clearTimeout(timeout);
-  }, [isLoading, navigate]);
+  }, [accessToken, isRestoring, navigate, router]);
 
   if (accessToken) return null;
 
   return (
     <TimeMachineSplash
       onSkip={() => {
-        if (left.current || isLoading) return;
+        if (left.current || isRestoring) return;
         left.current = true;
         navigate();
       }}

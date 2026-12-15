@@ -15,6 +15,7 @@ interface AuthState {
   accessToken: string | null;
   user: User | null;
   isLoading: boolean;
+  isRestoring: boolean;
   error: string | null;
 
   setUser: (user: User) => void;
@@ -31,6 +32,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
   user: null,
   isLoading: false,
+  isRestoring: true,
   error: null,
 
   setUser: (user) => set({ user }),
@@ -103,7 +105,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   async restoreSession() {
-    set({ isLoading: true });
+    set({ isLoading: true, isRestoring: true });
     try {
       const [access, refresh] = await Promise.all([
         tokenStorage.getAccess(),
@@ -122,6 +124,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
       await tokenStorage.clear();
       set({ accessToken: null, user: null, isLoading: false });
+    } finally {
+      set({ isRestoring: false });
     }
   },
 
@@ -141,6 +145,7 @@ setUnauthorizedHandler(() => {
     accessToken: null,
     user: null,
     isLoading: false,
+    isRestoring: false,
     error: 'Сессия истекла. Войдите снова.',
   });
 });

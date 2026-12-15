@@ -12,6 +12,7 @@ import type {
   UserUpdatePayload,
 } from '../types';
 import { client } from './client';
+import { API_UPLOAD_TIMEOUT } from './config';
 import { appendImageField } from './upload';
 
 // ── AUTH (app/routers/auth.py) ────────────────────────
@@ -56,7 +57,7 @@ export const usersApi = {
   uploadAvatar: async (image: PickedImage) => {
     const form = new FormData();
     await appendImageField(form, 'file', image);
-    return client.post<User>('/users/me/avatar', form).then((r) => r.data);
+    return client.post<User>('/users/me/avatar', form, { timeout: API_UPLOAD_TIMEOUT }).then((r) => r.data);
   },
 };
 
@@ -70,7 +71,7 @@ export const createPost = async (text?: string, image?: PickedImage) => {
   const form = new FormData();
   if (text) form.append('text', text);
   if (image) await appendImageField(form, 'file', image);
-  return client.post<Post>('/posts', form).then((r) => r.data);
+  return client.post<Post>('/posts', form, { timeout: API_UPLOAD_TIMEOUT }).then((r) => r.data);
 };
 
 export const getPost = (postId: string) =>

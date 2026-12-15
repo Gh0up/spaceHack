@@ -6,6 +6,8 @@ const rawPrefix = process.env.EXPO_PUBLIC_API_PREFIX ?? '/api/v1';
 export const API_PREFIX = `/${rawPrefix.replace(/^\/+|\/+$/g, '')}`;
 
 export const API_TIMEOUT = 15000;
+/** Загрузка файлов (до 5 МБ) может быть дольше обычного запроса. */
+export const API_UPLOAD_TIMEOUT = 60000;
 
 /** Базовый адрес API с учётом сервера, выбранного на экране входа. */
 export function apiBaseUrl(): string {

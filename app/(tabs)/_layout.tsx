@@ -1,11 +1,19 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import TimeMachineSplash from '../../src/screens/splash/TimeMachineSplash';
+import { useAuthStore } from '../../src/store/useAuthStore';
 import { colors } from '../../src/constants/colors';
 
 const iconColor = (color: unknown) =>
   typeof color === 'string' ? color : colors.text;
 
 export default function MainTabs() {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const isRestoring = useAuthStore((s) => s.isRestoring);
+
+  if (isRestoring) return <TimeMachineSplash />;
+  if (!accessToken) return <Redirect href="/(auth)/login" />;
+
   return (
     <Tabs
       screenOptions={{

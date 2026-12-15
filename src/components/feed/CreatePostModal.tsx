@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import {
     Modal, View, Text, TextInput, Pressable, StyleSheet,
-    ActivityIndicator, Alert, Image as RNImage, KeyboardAvoidingView, Platform,
+    ActivityIndicator, Image as RNImage, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { colors } from '../../constants/colors';
 import { spacing } from '../../constants/spacing';
 import { getErrorMessage } from '../../api/errors';
+import { showAlert } from '../../utils/alert';
 import { useFeedStore } from '../../store/useFeedStore';
 import type { PickedImage } from '../../types';
 
@@ -22,10 +23,12 @@ export function CreatePostModal({ visible, onClose }: Props) {
     const [busy, setBusy] = useState(false);
 
     const pickImage = async () => {
-        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!perm.granted) {
-            Alert.alert('Нет доступа', 'Разреши доступ к галерее');
-            return;
+        if (Platform.OS !== 'web') {
+            const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+            if (!perm.granted) {
+                showAlert('Нет доступа', 'Разреши доступ к галерее');
+                return;
+            }
         }
         const res = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ['images'], // только 1 фото
@@ -36,7 +39,12 @@ export function CreatePostModal({ visible, onClose }: Props) {
         });
         const asset = res.canceled ? undefined : res.assets?.[0];
         if (asset) {
-            setImage({ uri: asset.uri, mimeType: asset.mimeType, fileName: asset.fileName });
+            setImage({
+                uri: asset.uri,
+                mimeType: asset.mimeType,
+                fileName: asset.fileName,
+                fileSize: asset.fileSize,
+            });
         }
     };
 
@@ -48,7 +56,7 @@ export function CreatePostModal({ visible, onClose }: Props) {
 
     const submit = async () => {
         if (!text.trim() && !image) {
-            Alert.alert('Пустой пост', 'Добавь текст или фото');
+            showAlert('Пустой пост', 'Добавь текст или фото');
             return;
         }
         setBusy(true);
@@ -57,7 +65,7 @@ export function CreatePostModal({ visible, onClose }: Props) {
             reset();
             onClose();
         } catch (e) {
-            Alert.alert('Ошибка', getErrorMessage(e, 'Не удалось опубликовать'));
+            showAlert('Ошибка', getErrorMessage(e, 'Не удалось опубликовать'));
             setBusy(false);
         }
     };
