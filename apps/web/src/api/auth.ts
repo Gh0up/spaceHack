@@ -1,6 +1,7 @@
 /** Эндпоинты аккаунта: auth.py + users/me. */
 
 import { apiRequest } from './client';
+import { extensionFor, prepareImageForUpload } from './images';
 import { tokenStore } from './tokens';
 import type { MessageOut, RegisterOut, TokenPair, UserOut } from './types';
 
@@ -81,9 +82,9 @@ export async function apiUpdateMe(update: {
 }
 
 export async function apiUploadAvatar(blob: Blob): Promise<UserOut> {
+  const prepared = await prepareImageForUpload(blob);
   const form = new FormData();
-  const extension = blob.type.includes('png') ? 'png' : 'jpg';
-  form.append('file', blob, `avatar.${extension}`);
+  form.append('file', prepared, `avatar.${extensionFor(prepared)}`);
   const user = await apiRequest<UserOut>('/users/me/avatar', { method: 'POST', form });
   tokenStore.saveUser(user);
   return user;

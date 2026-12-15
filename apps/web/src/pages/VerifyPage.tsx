@@ -160,7 +160,7 @@ export function VerifyPage() {
             </Button>
           }
           eyebrow="подтверждение"
-          title="Код из письма"
+          title={isApiMode ? 'Ссылка из письма' : 'Код из письма'}
           lead={
             isApiMode
               ? `Письмо отправлено на ${email}. Скопируйте из него ссылку подтверждения.`
@@ -222,7 +222,11 @@ export function VerifyPage() {
             )}
 
             {error && (
-              <Notice tone="danger" icon="shield" title="Код не подошёл">
+              <Notice
+                tone="danger"
+                icon="shield"
+                title={isApiMode ? 'Ссылка не подошла' : 'Код не подошёл'}
+              >
                 {error}
               </Notice>
             )}

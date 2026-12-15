@@ -20,7 +20,7 @@ import { plural } from '../lib/format';
 import './feed.css';
 
 const POST_LIMIT = 600;
-const PHOTO_LIMIT = 3 * 1024 * 1024;
+const PHOTO_LIMIT = 5 * 1024 * 1024;
 
 /**
  * Лента: текст + максимум одно фото, лайки и комментарии.
@@ -36,20 +36,37 @@ export function FeedPage() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [publishing, setPublishing] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    void fetchFeed().then((data) => {
-      if (alive) setFeed(data);
-    });
-    void fetchFriends().then((data) => {
-      if (alive) setCrew(data);
-    });
+    void fetchFeed()
+      .then((data) => {
+        if (alive) {
+          setLoadError(null);
+          setFeed(data);
+        }
+      })
+      .catch((error: unknown) => {
+        if (alive) {
+          setLoadError(
+            error instanceof Error ? error.message : 'Не удалось загрузить ленту.',
+          );
+        }
+      });
+    void fetchFriends()
+      .then((data) => {
+        if (alive) setCrew(data);
+      })
+      .catch(() => {
+        // демо-раздел друзей не должен ломать ленту
+      });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const openAuthor = (username: string) => {
     navigate(username === current.username ? '/me' : `/profile/${username}`);
@@ -82,7 +99,7 @@ export function FeedPage() {
       return;
     }
     if (file.size > PHOTO_LIMIT) {
-      setPhotoError('Фото больше 3 МБ — выберите файл поменьше.');
+      setPhotoError('Фото больше 5 МБ — выберите файл поменьше.');
       return;
     }
 
@@ -205,7 +222,22 @@ export function FeedPage() {
             </Notice>
           )}
 
-          {!feed && (
+          {loadError && (
+            <Notice
+              tone="danger"
+              icon="shield"
+              title="Лента не загрузилась"
+              action={
+                <Button variant="link" onClick={() => setReloadKey((value) => value + 1)}>
+                  Повторить →
+                </Button>
+              }
+            >
+              {loadError}
+            </Notice>
+          )}
+
+          {!feed && !loadError && (
             <div className="feed__skeleton" aria-hidden="true">
               {[0, 1, 2].map((index) => (
                 <div className="feed__skeleton-card" key={index} />
@@ -244,31 +276,32 @@ export function FeedPage() {
         </div>
 
         <aside className="feed__aside">
-          <section className="feed-card">
-            <h2 className="feed-card__title">Экипаж</h2>
-            <ul className="feed-card__people">
-              {(crew?.friends ?? []).slice(0, 4).map((friend) => (
-                <li key={friend.id}>
-                  <Link className="feed-person" to={`/profile/${friend.username}`}>
-                    <Avatar user={friend} size={34} />
-                    <span className="feed-person__meta">
-                      <span className="feed-person__name">{friend.name}</span>
-                      <span className="feed-person__sub">@{friend.username}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-              {!crew && <li className="feed-card__ghost">Загружаем экипаж…</li>}
-            </ul>
+          {!isApiMode && (
+            <section className="feed-card">
+              <h2 className="feed-card__title">Экипаж</h2>
+              <ul className="feed-card__people">
+                {(crew?.friends ?? []).slice(0, 4).map((friend) => (
+                  <li key={friend.id}>
+                    <Link className="feed-person" to={`/profile/${friend.username}`}>
+                      <Avatar user={friend} size={34} />
+                      <span className="feed-person__meta">
+                        <span className="feed-person__name">{friend.name}</span>
+                        <span className="feed-person__sub">@{friend.username}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+                {!crew && <li className="feed-card__ghost">Загружаем экипаж…</li>}
+              </ul>
 
-            <Link className="feed-card__link" to="/friends">
-              {crew && crew.incoming.length > 0
-                ? `${crew.incoming.length} ${plural(crew.incoming.length, 'заявка', 'заявки', 'заявок')} в друзья`
-                : 'Все друзья и поиск'}
-              <Icon name="arrow-right" size={15} />
-            </Link>
-          </section>
-
+              <Link className="feed-card__link" to="/friends">
+                {crew && crew.incoming.length > 0
+                  ? `${crew.incoming.length} ${plural(crew.incoming.length, 'заявка', 'заявки', 'заявок')} в друзья`
+                  : 'Все друзья и поиск'}
+                <Icon name="arrow-right" size={15} />
+              </Link>
+            </section>
+          )}
           <section className="feed-card feed-card--accent">
             <span className="feed-card__eyebrow">карточка дня</span>
             <p className="feed-card__text">

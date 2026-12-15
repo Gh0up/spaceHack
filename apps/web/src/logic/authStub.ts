@@ -110,7 +110,7 @@ export async function registerAccount(payload: RegisterPayload): Promise<Registe
         email: normalizeEmail(payload.email),
         password: payload.password,
         username: payload.username.trim(),
-        displayName: [payload.firstName, payload.lastName].filter(Boolean).join(' ').trim(),
+        displayName: [payload.firstName, payload.lastName].filter(Boolean).join(' ').trim().slice(0, 100),
       });
       return { kind: 'ok' };
     } catch (error) {

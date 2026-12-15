@@ -131,7 +131,11 @@ export function RegisterPage() {
           }
           eyebrow="регистрация"
           title="Собрать свой экипаж"
-          lead="Заполните профиль — и мы отправим на почту 6-значный код подтверждения."
+          lead={
+            isApiMode
+              ? 'Заполните профиль — и мы отправим на почту ссылку подтверждения.'
+              : 'Заполните профиль — и мы отправим на почту 6-значный код подтверждения.'
+          }
         >
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
             <div className="auth-form__row auth-form__row--split">
@@ -180,7 +184,11 @@ export function RegisterPage() {
               error={emailError}
               onChange={(event) => setEmail(event.target.value)}
               onBlur={() => markTouched('email')}
-              hint="На неё придёт 6-значный код подтверждения"
+              hint={
+                isApiMode
+                  ? 'На неё придёт ссылка подтверждения'
+                  : 'На неё придёт 6-значный код подтверждения'
+              }
             />
 
             <div className="register__password">
@@ -194,7 +202,8 @@ export function RegisterPage() {
                 error={passwordError}
                 onChange={(event) => setPassword(event.target.value)}
                 onBlur={() => markTouched('password')}
-                hint="8–22 символа, буквы, цифры и спецсимволы"
+                maxLength={128}
+                hint="8–128 символов (как в API); желательно буквы, цифры и спецсимволы"
               />
               <PasswordMeter analysis={analysis} visible={password.length > 0} />
               <PasswordRules rules={analysis.rules} visible={showPasswordFeedback && !analysis.baseValid} />
@@ -210,6 +219,7 @@ export function RegisterPage() {
               error={confirmError}
               onChange={(event) => setConfirm(event.target.value)}
               onBlur={() => markTouched('confirm')}
+              maxLength={128}
             />
 
             {serverError && (

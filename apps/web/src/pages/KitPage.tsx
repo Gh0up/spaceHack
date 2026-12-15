@@ -32,7 +32,7 @@ const typeScale = [
   { name: 'Display / Unbounded 500', sample: 'spaceHack', className: 'kit__type-display' },
   { name: 'H1 / Unbounded 500', sample: 'С возвращением', className: 'kit__type-h1' },
   { name: 'Body / Manrope 400', sample: 'Лента, друзья и карточки-воспоминания.', className: 'kit__type-body' },
-  { name: 'Caption / Manrope 500', sample: '8–22 символа, буквы, цифры и спецсимволы', className: 'kit__type-caption' },
+  { name: 'Caption / Manrope 500', sample: '8–128 символов, буквы, цифры и спецсимволы', className: 'kit__type-caption' },
 ];
 
 const bemExamples = [

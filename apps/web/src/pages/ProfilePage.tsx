@@ -12,6 +12,7 @@ import {
   fetchProfile,
   friendsAvailable,
   getCurrentUser,
+  resendConfirmationEmail,
   respondToRequest,
   sendRequest,
   updateProfile,
@@ -35,6 +36,9 @@ export function ProfilePage() {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmMessage, setConfirmMessage] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
 
@@ -98,14 +102,31 @@ export function ProfilePage() {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
+    setSaveError(null);
     try {
       await updateProfile(form);
       await reload();
       setEditing(false);
       setSaved(true);
       window.setTimeout(() => setSaved(false), 3200);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Не удалось сохранить профиль.');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    if (confirmBusy) return;
+    setConfirmBusy(true);
+    setSaveError(null);
+    try {
+      setConfirmMessage(await resendConfirmationEmail());
+      await reload();
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Не удалось отправить письмо.');
+    } finally {
+      setConfirmBusy(false);
     }
   };
 
@@ -128,16 +149,20 @@ export function ProfilePage() {
     try {
       await uploadAvatar(file);
       await reload();
-    } catch {
-      setAvatarError('Не удалось загрузить аватар.');
+    } catch (error) {
+      setAvatarError(error instanceof Error ? error.message : 'Не удалось загрузить аватар.');
     } finally {
       setAvatarBusy(false);
     }
   };
 
   const handleDeletePost = async (postId: string) => {
-    await deletePost(postId);
-    await reload();
+    try {
+      await deletePost(postId);
+      await reload();
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Не удалось удалить пост.');
+    }
   };
 
   const people: Record<string, SocialUser> = {};
@@ -160,10 +185,10 @@ export function ProfilePage() {
             <Icon name="users" size={28} />
             <h1 className="profile__missing-title">Такого профиля нет</h1>
             <p className="profile__missing-text">
-              Возможно, человек сменил username. Попробуйте найти его в друзьях.
+              Возможно, ссылка устарела. Откройте профиль автора из ленты.
             </p>
-            <Button icon="users" iconSide="left" onClick={() => navigate('/friends')}>
-              Перейти к поиску
+            <Button icon="feed" iconSide="left" onClick={() => navigate('/feed')}>
+              Вернуться в ленту
             </Button>
           </div>
         )}
@@ -180,8 +205,12 @@ export function ProfilePage() {
                   <h1 className="profile-cover__name">{profile.person.name}</h1>
                   <p className="profile-cover__handle">
                     @{profile.person.username}
-                    <span className="profile-cover__dot" aria-hidden="true">·</span>
-                    {profile.person.location}
+                    {profile.person.location && (
+                      <>
+                        <span className="profile-cover__dot" aria-hidden="true">·</span>
+                        {profile.person.location}
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -193,14 +222,18 @@ export function ProfilePage() {
                   <strong>{profile.stats.posts}</strong>
                   <span>{plural(profile.stats.posts, 'пост', 'поста', 'постов')}</span>
                 </li>
-                <li>
-                  <strong>{profile.stats.friends}</strong>
-                  <span>{plural(profile.stats.friends, 'друг', 'друга', 'друзей')}</span>
-                </li>
-                <li>
-                  <strong>{profile.stats.likes}</strong>
-                  <span>{plural(profile.stats.likes, 'лайк', 'лайка', 'лайков')}</span>
-                </li>
+                {!isApiMode && (
+                  <>
+                    <li>
+                      <strong>{profile.stats.friends}</strong>
+                      <span>{plural(profile.stats.friends, 'друг', 'друга', 'друзей')}</span>
+                    </li>
+                    <li>
+                      <strong>{profile.stats.likes}</strong>
+                      <span>{plural(profile.stats.likes, 'лайк', 'лайка', 'лайков')}</span>
+                    </li>
+                  </>
+                )}
               </ul>
 
               <div className="profile-cover__actions">
@@ -255,6 +288,38 @@ export function ProfilePage() {
               <Notice tone="success">Профиль обновлён. Изменения видны в ленте.</Notice>
             )}
 
+            {saveError && (
+              <Notice tone="danger" icon="shield" title="Не удалось выполнить действие">
+                {saveError}
+              </Notice>
+            )}
+
+            {confirmMessage && (
+              <Notice tone="success" icon="mail" title="Письмо отправлено">
+                {confirmMessage}
+              </Notice>
+            )}
+
+            {isOwn && isApiMode && profile.person.emailConfirmed === false && (
+              <Notice
+                tone="info"
+                icon="mail"
+                title="Почта не подтверждена"
+                action={
+                  <Button
+                    variant="link"
+                    onClick={() => void handleResendConfirmation()}
+                    disabled={confirmBusy}
+                  >
+                    {confirmBusy ? 'Отправляем…' : 'Отправить письмо ещё раз →'}
+                  </Button>
+                }
+              >
+                Вход это не блокирует. Подтвердите почту по ссылке из письма — статус
+                обновится после перехода по ссылке.
+              </Notice>
+            )}
+
             {editing && isOwn && (
               <form className="profile-edit" onSubmit={handleSave}>
                 <h2 className="profile-edit__title">Редактирование профиля</h2>
@@ -274,7 +339,7 @@ export function ProfilePage() {
                     </label>
                     <span className="profile-edit__avatar-hint">
                       {isApiMode
-                        ? 'JPG или PNG до 5 МБ — загрузится в API.'
+                        ? 'JPEG, PNG или WebP до 5 МБ. Другие форматы конвертируются автоматически.'
                         : 'Демо: фото живёт до перезагрузки вкладки.'}
                     </span>
                     {avatarError && <span className="profile-edit__avatar-error">{avatarError}</span>}
@@ -286,28 +351,30 @@ export function ProfilePage() {
                     label="Имя"
                     value={form.name}
                     onChange={(event) => setForm({ ...form, name: event.target.value })}
-                    maxLength={60}
+                    maxLength={100}
                     required
                   />
-                  <TextField
-                    label="Город"
-                    value={form.location}
-                    onChange={(event) => setForm({ ...form, location: event.target.value })}
-                    maxLength={40}
-                  />
+                  {!isApiMode && (
+                    <TextField
+                      label="Город"
+                      value={form.location}
+                      onChange={(event) => setForm({ ...form, location: event.target.value })}
+                      maxLength={40}
+                    />
+                  )}
                 </div>
 
                 <label className="profile-edit__label" htmlFor="profile-bio">
                   О себе
-                  <span className="profile-edit__count">{form.bio.length} / 160</span>
+                  <span className="profile-edit__count">{form.bio.length} / 500</span>
                 </label>
                 <textarea
                   id="profile-bio"
                   className="profile-edit__bio"
                   value={form.bio}
-                  onChange={(event) => setForm({ ...form, bio: event.target.value.slice(0, 160) })}
+                  onChange={(event) => setForm({ ...form, bio: event.target.value.slice(0, 500) })}
                   rows={3}
-                  maxLength={160}
+                  maxLength={500}
                   placeholder="Пара строк о себе"
                 />
 

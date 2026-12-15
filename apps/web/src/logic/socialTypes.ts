@@ -17,6 +17,8 @@ export interface SocialUser {
   tint: UserTint;
   /** Аватар из API; в демо-режиме обычно отсутствует. */
   avatarUrl?: string;
+  /** Только для своего профиля из GET /users/me. */
+  emailConfirmed?: boolean;
 }
 
 export type Relation = 'self' | 'friend' | 'incoming' | 'outgoing' | 'none';

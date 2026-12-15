@@ -37,12 +37,21 @@ function detailOf(payload: unknown): string {
   const data = payload as ApiErrorPayload | null;
   if (!data || !data.detail) return '';
   if (typeof data.detail === 'string') return data.detail;
-  return data.detail.map((item) => item.msg ?? '').filter(Boolean).join('; ');
+  return data.detail
+    .map((item) => {
+      const field = item.loc?.filter((part) => part !== 'body').join('.') ?? '';
+      const message = item.msg ?? '';
+      return field ? `${field}: ${message}` : message;
+    })
+    .filter(Boolean)
+    .join('; ');
 }
 
 async function send(path: string, options: RequestOptions): Promise<Response> {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
+  // Загрузка фото до 5 МБ может идти дольше обычного запроса.
+  const timeout = options.form ? 60_000 : TIMEOUT_MS;
+  const timer = window.setTimeout(() => controller.abort(), timeout);
   const headers = new Headers();
 
   if (options.auth !== false) {
@@ -113,7 +122,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     if (refreshed) {
       response = await send(path, { ...options, retry: false });
     } else {
-      tokenStore.clear();
+      tokenStore.clear(true);
     }
   }
 

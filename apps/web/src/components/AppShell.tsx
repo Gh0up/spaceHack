@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { isApiMode } from '../api/config';
-import { tokenStore } from '../api/tokens';
+import { SESSION_EXPIRED_EVENT, tokenStore } from '../api/tokens';
 import type { IconName } from './Icon';
 import { Icon } from './Icon';
 import { Brand } from './Brand';
@@ -42,6 +42,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const active = activeKey(pathname);
   const user = getCurrentUser();
+
+  useEffect(() => {
+    const onExpired = () => navigate('/login', { replace: true });
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, [navigate]);
 
   if (isApiMode && !tokenStore.hasSession()) {
     return <Navigate to="/login" replace />;

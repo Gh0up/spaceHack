@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { isApiMode } from './api/config';
+import { tokenStore } from './api/tokens';
 import { TimeMachine } from './components/TimeMachine';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
@@ -41,14 +43,20 @@ function RouteEffects() {
   return null;
 }
 
+/** В API-режиме со входом нельзя открыть экран логина/регистрации. */
+function GuestOnly({ children }: { children: ReactNode }) {
+  if (isApiMode && tokenStore.hasSession()) return <Navigate to="/feed" replace />;
+  return <>{children}</>;
+}
+
 export default function App() {
   return (
     <>
       <RouteEffects />
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
+        <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
         <Route path="/verify" element={<VerifyPage />} />
         <Route path="/confirm-email" element={<ConfirmEmailPage />} />
         <Route path="/recover" element={<RecoverPage />} />

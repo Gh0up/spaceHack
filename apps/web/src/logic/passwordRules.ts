@@ -5,16 +5,15 @@
  * показать чек-лист и шкалу сложности. Настоящая валидация обязана
  * дублироваться на бэкенде и быть источником истины (см. docs/logic-contract.md).
  *
- * Требования ТЗ:
- *  - длина 8–22 символа;
- *  - буквы;
- *  - цифры;
- *  - спецсимволы;
+ * Требования API (app/schemas/auth.py -> RegisterIn):
+ *  - длина 8–128 символов;
+ *  - буквы, цифры и спецсимволы — рекомендации для индикатора сложности.
  *  - «зелёный» уровень: от 12 символов, 2 спецсимвола, заглавные буквы и цифры.
  */
 
 export const PASSWORD_MIN = 8;
-export const PASSWORD_MAX = 22;
+/** app/schemas/auth.py -> RegisterIn: password = Field(min_length=8, max_length=128). */
+export const PASSWORD_MAX = 128;
 
 export const PASSWORD_GOOD_MIN = 12;
 export const PASSWORD_GOOD_SPECIALS = 2;
@@ -45,16 +44,17 @@ export function analyzePassword(value: string): PasswordAnalysis {
   const specials = value.match(SPECIALS) ?? [];
 
   const rules: PasswordRuleState[] = [
-    { id: 'length', label: `Длина ${PASSWORD_MIN}–${PASSWORD_MAX} символа`, met: value.length >= PASSWORD_MIN && value.length <= PASSWORD_MAX },
+    { id: 'length', label: `Длина ${PASSWORD_MIN}–${PASSWORD_MAX} символов`, met: value.length >= PASSWORD_MIN && value.length <= PASSWORD_MAX },
     { id: 'letters', label: 'Есть буквы', met: letters },
     { id: 'digits', label: 'Есть цифры', met: digits },
     { id: 'special', label: 'Есть спецсимволы', met: specials.length > 0 },
   ];
 
-  const baseValid = rules.every((rule) => rule.met);
+  // Бэкенд проверяет только длину; остальные пункты — рекомендации для надёжности.
+  const baseValid = rules[0].met;
 
   const good =
-    baseValid &&
+    rules.every((rule) => rule.met) &&
     value.length >= PASSWORD_GOOD_MIN &&
     specials.length >= PASSWORD_GOOD_SPECIALS &&
     UPPERCASE.test(value) &&

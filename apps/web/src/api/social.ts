@@ -1,6 +1,7 @@
 /** Эндпоинты ленты и профилей, которые уже есть в бэкенде. */
 
 import { apiRequest } from './client';
+import { extensionFor, prepareImageForUpload } from './images';
 import type { FeedOut, PostOut, UserPublicOut } from './types';
 
 export async function apiFeed(limit = 40, offset = 0): Promise<FeedOut> {
@@ -11,8 +12,8 @@ export async function apiCreatePost(text: string, image?: Blob): Promise<PostOut
   const form = new FormData();
   if (text) form.append('text', text);
   if (image) {
-    const extension = image.type.includes('png') ? 'png' : 'jpg';
-    form.append('file', image, `post.${extension}`);
+    const prepared = await prepareImageForUpload(image);
+    form.append('file', prepared, `post.${extensionFor(prepared)}`);
   }
   return apiRequest<PostOut>('/posts', { method: 'POST', form });
 }

@@ -35,7 +35,7 @@ const asideByRoute: Record<string, AsideCopy> = {
     items: [
       { icon: 'user', label: 'Имя видно другим, фамилия — по желанию' },
       { icon: 'at', label: 'Уникальный логин через @' },
-      { icon: 'mail', label: 'Подтверждение — 6-значный код' },
+      { icon: 'mail', label: 'Подтверждение почты после регистрации' },
     ],
   },
   '/verify': {

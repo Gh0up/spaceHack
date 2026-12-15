@@ -7,7 +7,7 @@
  * Контракт и список пробелов — в docs/logic-contract.md.
  */
 
-import { apiMe, apiUpdateMe, apiUploadAvatar } from '../api/auth';
+import { apiMe, apiResendConfirmation, apiUpdateMe, apiUploadAvatar } from '../api/auth';
 import { dataUrlToBlob } from '../api/client';
 import { isApiMode, resolveMediaUrl } from '../api/config';
 import { apiCreatePost, apiDeletePost, apiFeed, apiGetUser } from '../api/social';
@@ -222,6 +222,7 @@ const fromUserOut = (user: UserOut | UserPublicOut): SocialUser => ({
   bio: user.bio ?? '',
   location: '',
   tint: tintFor(user.id),
+  ...('email_confirmed' in user ? { emailConfirmed: user.email_confirmed } : {}),
   ...(user.avatar_url ? { avatarUrl: resolveMediaUrl(user.avatar_url) } : {}),
 });
 
@@ -237,9 +238,11 @@ const fromAuthor = (post: PostOut): SocialUser => ({
 
 /** Пользователи, встреченные в ленте: по ним открывается профиль. */
 const seenUsers = new Map<string, SocialUser>();
+const seenUsernames = new Map<string, SocialUser>();
 
 const remember = (user: SocialUser): SocialUser => {
   seenUsers.set(user.id, user);
+  seenUsernames.set(user.username, user);
   return user;
 };
 
@@ -280,7 +283,7 @@ export const userById = (id: string): SocialUser | undefined =>
 
 export const userByUsername = (username: string): SocialUser | undefined =>
   isApiMode
-    ? Array.from(seenUsers.values()).find((user) => user.username === username)
+    ? seenUsernames.get(username)
     : USERS.find((user) => user.username === username);
 
 export function getCurrentUser(): SocialUser {
@@ -512,9 +515,20 @@ const isUuid = (value: string): boolean =>
 /** В API профиль открывается по UUID, в демо — по username. */
 export async function fetchProfile(handle: string): Promise<ProfileData | null> {
   if (isApiMode) {
+    // Обновляем кэш своего профиля: статус почты и аватар могли измениться.
+    if (tokenStore.hasSession()) {
+      try {
+        currentUser = remember(fromUserOut(await apiMe()));
+      } catch {
+        // публичный профиль доступен и без сессии
+      }
+    }
+
     const me = getCurrentUser();
     let person =
-      handle === me.username || handle === me.id ? me : seenUsers.get(handle);
+      handle === me.username || handle === me.id
+        ? me
+        : seenUsers.get(handle) ?? seenUsernames.get(handle);
 
     let feedItems: Post[] = [];
     try {
@@ -524,7 +538,7 @@ export async function fetchProfile(handle: string): Promise<ProfileData | null> 
 
       if (!person && !isUuid(handle)) {
         const match = feed.items.find((item) => item.author_username === handle);
-        person = match ? fromAuthor(match) : undefined;
+        person = match ? remember(fromAuthor(match)) : undefined;
       }
     } catch {
       return null;
@@ -599,6 +613,16 @@ export async function updateProfile(update: ProfileUpdate): Promise<SocialUser> 
   );
 
   return next;
+}
+
+/** Повторное письмо подтверждения требует Bearer: POST /auth/resend-confirmation. */
+export async function resendConfirmationEmail(): Promise<string> {
+  if (!isApiMode) {
+    await delay(300);
+    return 'Демо: письмо не отправляется, код подтверждения — 123456.';
+  }
+  const result = await apiResendConfirmation();
+  return result.message;
 }
 
 /** Загрузка аватара: в API — multipart, в демо — локальный object URL. */
