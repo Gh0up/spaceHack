@@ -151,3 +151,36 @@ def test_respond_endpoint(client, make_user):
         json={"accept": False},
     )
     assert repeat.status_code == 400
+
+
+def test_public_profile_endpoint(client, make_user):
+    alice = make_user("profile_a")
+    bob = make_user("profile_b")
+
+    post = client.post(
+        f"{API}/posts", headers=bob["headers"], data={"text": "profile post"}
+    )
+    assert post.status_code == 201
+
+    anonymous = client.get(f"{API}/users/{bob['id']}/profile")
+    assert anonymous.status_code == 200
+    data = anonymous.json()
+    assert data["person"]["username"] == bob["username"]
+    assert data["relation"] == "none"
+    assert data["stats"]["posts"] >= 1
+    assert any(item["id"] == post.json()["id"] for item in data["posts"])
+
+    request_id = client.post(
+        f"{API}/friends/requests",
+        headers=alice["headers"],
+        json={"to_user_id": bob["id"]},
+    ).json()["id"]
+    client.post(f"{API}/friends/requests/{request_id}/accept", headers=bob["headers"])
+
+    as_friend = client.get(f"{API}/users/{bob['id']}/profile", headers=alice["headers"])
+    assert as_friend.status_code == 200
+    data = as_friend.json()
+    assert data["relation"] == "friend"
+    assert data["mutual_friends"] >= 0
+    assert any(item["id"] == alice["id"] for item in data["friends"])
+

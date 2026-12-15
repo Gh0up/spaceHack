@@ -4,6 +4,7 @@ from app.models.like import Like
 from app.models.comment import Comment
 from app.models.friendship import Friendship
 from app.models.card import Card
+from app.models.password_reset import PasswordResetToken
 
 __all__ = [
     "User",
@@ -14,4 +15,5 @@ __all__ = [
     "Comment",
     "Friendship",
     "Card",
+    "PasswordResetToken",
 ]

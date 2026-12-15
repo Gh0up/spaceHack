@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -7,13 +8,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.database import get_db
 from app.deps import get_current_user
+from app.models.password_reset import PasswordResetToken
 from app.models.user import EmailConfirmToken, RefreshToken, User
 from app.schemas.auth import (
+    ChangePasswordIn,
+    ForgotPasswordIn,
     LoginIn,
     MessageOut,
     RefreshIn,
     RegisterIn,
     RegisterOut,
+    ResetPasswordIn,
     TokenPair,
     UserOut,
 )
@@ -25,7 +30,7 @@ from app.security import (
     hash_refresh_token,
     verify_password,
 )
-from app.services.email import send_confirmation_email
+from app.services.email import send_confirmation_email, send_password_reset_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -133,3 +138,71 @@ async def resend_confirmation(user: User = Depends(get_current_user), db: AsyncS
     await db.commit()
     await send_confirmation_email(to=user.email, token=token)
     return MessageOut(message="Confirmation email sent")
+
+
+@router.post("/forgot-password", response_model=MessageOut)
+async def forgot_password(payload: ForgotPasswordIn, db: AsyncSession = Depends(get_db)):
+    email = payload.email.lower().strip()
+    user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+
+    if user is not None:
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        expires = datetime.now(timezone.utc) + timedelta(
+            minutes=settings.password_reset_code_expire_minutes
+        )
+        db.add(PasswordResetToken(user_id=user.id, code=code, expires_at=expires))
+        await db.commit()
+        await send_password_reset_email(to=user.email, code=code)
+
+    # Не раскрываем, зарегистрирована ли почта.
+    return MessageOut(message="Если почта зарегистрирована, код отправлен")
+
+
+@router.post("/reset-password", response_model=MessageOut)
+async def reset_password(payload: ResetPasswordIn, db: AsyncSession = Depends(get_db)):
+    email = payload.email.lower().strip()
+    user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired code")
+
+    token = (
+        await db.execute(
+            select(PasswordResetToken)
+            .where(
+                PasswordResetToken.user_id == user.id,
+                PasswordResetToken.code == payload.code,
+                PasswordResetToken.used.is_(False),
+            )
+            .order_by(PasswordResetToken.created_at.desc())
+        )
+    ).scalars().first()
+
+    if token is None or token.expires_at < datetime.now(timezone.utc):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired code")
+
+    token.used = True
+    user.password_hash = hash_password(payload.new_password)
+    await db.execute(
+        update(RefreshToken).where(RefreshToken.user_id == user.id).values(revoked=True)
+    )
+    await db.commit()
+    return MessageOut(message="Password updated")
+
+
+@router.post("/change-password", response_model=MessageOut)
+async def change_password(
+    payload: ChangePasswordIn,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect"
+        )
+
+    user.password_hash = hash_password(payload.new_password)
+    await db.execute(
+        update(RefreshToken).where(RefreshToken.user_id == user.id).values(revoked=True)
+    )
+    await db.commit()
+    return MessageOut(message="Password updated")

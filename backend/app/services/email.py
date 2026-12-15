@@ -41,3 +41,14 @@ async def send_confirmation_email(to: str, token: str) -> None:
     <p>Ссылка действует {settings.email_confirm_token_expire_hours} ч.</p>
     """
     await send_email(to=to, subject=subject, html=html, text=f"Confirm: {url}")
+
+
+async def send_password_reset_email(to: str, code: str) -> None:
+    subject = "Код восстановления пароля"
+    html = f"""
+    <p>Здравствуйте!</p>
+    <p>Код для сброса пароля: <strong>{code}</strong></p>
+    <p>Код действует {settings.password_reset_code_expire_minutes} мин.</p>
+    <p>Если вы не запрашивали сброс, просто проигнорируйте письмо.</p>
+    """
+    await send_email(to=to, subject=subject, html=html, text=f"Password reset code: {code}")

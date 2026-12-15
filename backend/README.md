@@ -23,10 +23,13 @@
 ```
 POST   /api/v1/auth/register            POST   /api/v1/auth/login
 POST   /api/v1/auth/refresh             POST   /api/v1/auth/logout | /auth/logout-all
-GET    /api/v1/auth/confirm-email       POST   /api/v1/auth/resend-confirmation
+POST   /api/v1/auth/confirm-email       POST   /api/v1/auth/resend-confirmation
+POST   /api/v1/auth/forgot-password     POST   /api/v1/auth/reset-password
+POST   /api/v1/auth/change-password
 
 GET    /api/v1/users/me                 PATCH  /api/v1/users/me
 POST   /api/v1/users/me/avatar          GET    /api/v1/users/{user_id}
+GET    /api/v1/users/{user_id}/profile
 
 GET    /api/v1/feed                     POST   /api/v1/posts
 GET    /api/v1/posts/{post_id}          DELETE /api/v1/posts/{post_id}
@@ -89,7 +92,7 @@ uvicorn на `http://localhost:8000`. В образ устанавливаютс
 - В посте текст + максимум одно фото; сервер принимает `image/jpeg`, `image/png`,
   `image/webp` до 5 МБ (`app/services/storage.py`).
 - Нет чатов, видео, аудио и пушей — по ТЗ.
-- Нет сброса пароля и 6-значного кода: подтверждение почты только ссылкой
+- Сброс пароля — по 6-значному коду из письма; подтверждение почты — по ссылке
   (`GET /auth/confirm-email?token=…`).
 - Карточки генерируются на сервере и лежат в `uploads/cards`, шаблоны:
   `cosmic`, `retro`, `minimal`.

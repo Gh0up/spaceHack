@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     smtp_dry_run: bool = True
 
     email_confirm_token_expire_hours: int = 24
+    password_reset_code_expire_minutes: int = 15
     frontend_email_confirm_url: str = "http://localhost:3000/confirm-email"
 
 

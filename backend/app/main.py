@@ -1,10 +1,13 @@
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.database import get_db
 from app.routers import auth as auth_router
 from app.routers import users as users_router
 from app.routers import cards as cards_router
@@ -37,5 +40,9 @@ app.include_router(friends_router.router, prefix=settings.api_v1_prefix)
 app.include_router(cards_router.router, prefix=settings.api_v1_prefix)
 
 @app.get("/health", tags=["system"])
-async def health() -> dict:
-    return {"status": "ok"}
+async def health(db: AsyncSession = Depends(get_db)) -> dict:
+    try:
+        await db.execute(text("SELECT 1"))
+        return {"status": "ok", "db": "up"}
+    except Exception:  # noqa: BLE001 - healthcheck не должен падать
+        return {"status": "degraded", "db": "down"}

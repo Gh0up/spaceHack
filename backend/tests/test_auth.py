@@ -106,6 +106,77 @@ def test_logout_all_revokes_every_session(client, make_user):
         assert reuse.status_code == 401
 
 
+def test_change_password(client, make_user):
+    user = make_user("change")
+
+    response = client.post(
+        f"{API}/auth/change-password",
+        headers=user["headers"],
+        json={"current_password": user["password"], "new_password": "NewPassword123"},
+    )
+    assert response.status_code == 200, response.text
+
+    old_login = client.post(
+        f"{API}/auth/login",
+        json={"email": user["email"], "password": user["password"]},
+    )
+    assert old_login.status_code == 401
+
+    new_login = client.post(
+        f"{API}/auth/login",
+        json={"email": user["email"], "password": "NewPassword123"},
+    )
+    assert new_login.status_code == 200
+
+    wrong_current = client.post(
+        f"{API}/auth/change-password",
+        headers=user["headers"],
+        json={"current_password": "nope", "new_password": "AnotherPass123"},
+    )
+    assert wrong_current.status_code == 400
+
+
+def test_password_reset_by_code(client, make_user, db_fetchval):
+    user = make_user("reset")
+
+    forgot = client.post(f"{API}/auth/forgot-password", json={"email": user["email"]})
+    assert forgot.status_code == 200, forgot.text
+
+    code = db_fetchval(
+        "SELECT code FROM password_reset_tokens "
+        "WHERE user_id = $1 AND used = false ORDER BY created_at DESC LIMIT 1",
+        uuid.UUID(user["id"]),
+    )
+    assert code
+
+    reset = client.post(
+        f"{API}/auth/reset-password",
+        json={"email": user["email"], "code": code, "new_password": "ResetPass123"},
+    )
+    assert reset.status_code == 200, reset.text
+
+    old_login = client.post(
+        f"{API}/auth/login",
+        json={"email": user["email"], "password": user["password"]},
+    )
+    assert old_login.status_code == 401
+
+    new_login = client.post(
+        f"{API}/auth/login",
+        json={"email": user["email"], "password": "ResetPass123"},
+    )
+    assert new_login.status_code == 200
+
+    reuse = client.post(
+        f"{API}/auth/reset-password",
+        json={"email": user["email"], "code": code, "new_password": "ResetPass456"},
+    )
+    assert reuse.status_code == 400
+
+    unknown = client.post(f"{API}/auth/forgot-password", json={"email": "nobody@example.com"})
+    assert unknown.status_code == 200
+
+
 def test_confirm_email_by_token_and_resend(client, make_user, db_fetchval):
     user = make_user("confirm")
     token = db_fetchval(
