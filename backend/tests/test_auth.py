@@ -1,0 +1,130 @@
+import uuid
+
+API = "/api/v1"
+
+
+def test_register_login_and_me(client, make_user):
+    user = make_user("me")
+
+    me = client.get(f"{API}/users/me", headers=user["headers"])
+    assert me.status_code == 200, me.text
+    body = me.json()
+    assert body["id"] == user["id"]
+    assert body["email"] == user["email"]
+    assert body["username"] == user["username"]
+    assert body["email_confirmed"] is False
+
+
+def test_register_conflicts(client, make_user):
+    user = make_user("conflict")
+
+    same_email = client.post(
+        f"{API}/auth/register",
+        json={
+            "email": user["email"],
+            "password": "TestPass123",
+            "username": f"other_{uuid.uuid4().hex[:8]}",
+        },
+    )
+    assert same_email.status_code == 409
+
+    same_username = client.post(
+        f"{API}/auth/register",
+        json={
+            "email": f"test-smoke-other-{uuid.uuid4().hex[:8]}@example.com",
+            "password": "TestPass123",
+            "username": user["username"],
+        },
+    )
+    assert same_username.status_code == 409
+
+
+def test_login_invalid_password(client, make_user):
+    user = make_user("badpass")
+    response = client.post(
+        f"{API}/auth/login",
+        json={"email": user["email"], "password": "WrongPass123"},
+    )
+    assert response.status_code == 401
+
+
+def test_profile_update_limits(client, make_user):
+    user = make_user("profile")
+
+    ok = client.patch(
+        f"{API}/users/me",
+        headers=user["headers"],
+        json={"display_name": "A" * 100, "bio": "b" * 500},
+    )
+    assert ok.status_code == 200, ok.text
+    assert len(ok.json()["display_name"]) == 100
+    assert len(ok.json()["bio"]) == 500
+
+    too_long = client.patch(
+        f"{API}/users/me",
+        headers=user["headers"],
+        json={"display_name": "A" * 101},
+    )
+    assert too_long.status_code == 422
+
+
+def test_refresh_rotation_and_logout(client, make_user):
+    user = make_user("refresh")
+
+    refreshed = client.post(
+        f"{API}/auth/refresh", json={"refresh_token": user["refresh_token"]}
+    )
+    assert refreshed.status_code == 200, refreshed.text
+    pair = refreshed.json()
+    assert pair["refresh_token"] != user["refresh_token"]
+
+    old_reuse = client.post(
+        f"{API}/auth/refresh", json={"refresh_token": user["refresh_token"]}
+    )
+    assert old_reuse.status_code == 401
+
+    logout = client.post(f"{API}/auth/logout", json={"refresh_token": pair["refresh_token"]})
+    assert logout.status_code == 200
+    after_logout = client.post(
+        f"{API}/auth/refresh", json={"refresh_token": pair["refresh_token"]}
+    )
+    assert after_logout.status_code == 401
+
+
+def test_logout_all_revokes_every_session(client, make_user):
+    user = make_user("logoutall")
+    second = client.post(
+        f"{API}/auth/login", json={"email": user["email"], "password": user["password"]}
+    )
+    assert second.status_code == 200
+
+    response = client.post(f"{API}/auth/logout-all", headers=user["headers"])
+    assert response.status_code == 200
+
+    for refresh_token in (user["refresh_token"], second.json()["refresh_token"]):
+        reuse = client.post(f"{API}/auth/refresh", json={"refresh_token": refresh_token})
+        assert reuse.status_code == 401
+
+
+def test_confirm_email_by_token_and_resend(client, make_user, db_fetchval):
+    user = make_user("confirm")
+    token = db_fetchval(
+        "SELECT t.token FROM email_confirm_tokens t "
+        "JOIN users u ON u.id = t.user_id "
+        "WHERE u.id = $1 AND t.used = false "
+        "ORDER BY t.created_at DESC LIMIT 1",
+        uuid.UUID(user["id"]),
+    )
+    assert token
+
+    confirmed = client.get(f"{API}/auth/confirm-email", params={"token": token})
+    assert confirmed.status_code == 200, confirmed.text
+
+    me = client.get(f"{API}/users/me", headers=user["headers"])
+    assert me.status_code == 200
+    assert me.json()["email_confirmed"] is True
+
+    resend = client.post(f"{API}/auth/resend-confirmation", headers=user["headers"])
+    assert resend.status_code == 200
+    assert "already confirmed" in resend.json()["message"].lower()
+

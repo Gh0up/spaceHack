@@ -16,5 +16,20 @@ services:
       timeout: 5s
       retries: 5
 
+  backend:
+    build: .
+    container_name: leanmvp_api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://app:app@db:5432/app
+      UPLOAD_DIR: /app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads
+
 volumes:
   pgdata:

@@ -20,6 +20,11 @@ class PostOut(BaseModel):
     author_display_name: str | None = None
     author_avatar_url: str | None = None
 
+    # счётчики из модулей лайков/комментариев
+    likes_count: int = 0
+    comments_count: int = 0
+    liked_by_me: bool = False
+
     model_config = {"from_attributes": True}
 
 

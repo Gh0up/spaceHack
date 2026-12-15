@@ -35,3 +35,26 @@ async def get_current_user(
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     return user
+
+
+async def get_optional_user(
+    creds: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> User | None:
+    """Пользователь, если передан валидный access-токен; иначе None (публичные ручки)."""
+    if creds is None:
+        return None
+    try:
+        payload = decode_token(creds.credentials)
+    except ValueError:
+        return None
+
+    if payload.get("type") != "access":
+        return None
+
+    try:
+        uid = UUID(str(payload.get("sub")))
+    except (TypeError, ValueError):
+        return None
+
+    return await db.get(User, uid)

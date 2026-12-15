@@ -28,3 +28,13 @@ def save_post_image(file_bytes: bytes, content_type: str) -> str:
     path = posts_dir / name
     path.write_bytes(file_bytes)
     return f"{settings.upload_url_prefix}/posts/{name}"
+
+
+def save_card_image(file_bytes: bytes, content_type: str = "image/jpeg") -> str:
+    ext = ALLOWED_IMAGE_TYPES.get(content_type, ".jpg")
+    cards_dir = Path(settings.upload_dir) / "cards"
+    cards_dir.mkdir(parents=True, exist_ok=True)
+    name = f"{uuid.uuid4().hex}{ext}"
+    path = cards_dir / name
+    path.write_bytes(file_bytes)
+    return f"{settings.upload_url_prefix}/cards/{name}"
