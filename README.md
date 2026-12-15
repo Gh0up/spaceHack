@@ -125,14 +125,32 @@ npx expo run:ios --configuration Release
 
 ```bash
 cd backend
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+
+export DATABASE_URL='postgresql+asyncpg://app:app@localhost:5432/app'
+export JWT_SECRET='dev-secret'
+alembic upgrade head
+./run_dev.sh          # 0.0.0.0:8000 — доступно с телефона в той же Wi-Fi
 ```
 
-Нужны PostgreSQL и переменные окружения из `backend/app/config.py`
-(`DATABASE_URL`, JWT-секреты, SMTP). Письмо подтверждения ведёт на
-`FRONTEND_EMAIL_CONFIRM_URL` (по умолчанию `http://localhost:3000/confirm-email`);
-для веба укажите `http://localhost:5173/confirm-email`. Что уже есть в API:
+`run_dev.sh` печатает IP компьютера и слушает всю локальную сеть. Письмо
+подтверждения ведёт на `FRONTEND_EMAIL_CONFIRM_URL` (по умолчанию
+`http://localhost:3000/confirm-email`); для веба укажите
+`http://localhost:5173/confirm-email`.
+
+### Тест с телефона в локальной сети
+
+1. PostgreSQL: `docker compose up -d db` (или свой сервер на 5432).
+2. API: `./run_dev.sh` и разрешите порт: `sudo ufw allow 8000/tcp`.
+3. Веб: `cd apps/web && npm run dev -- --host 0.0.0.0`, затем
+   `sudo ufw allow 5173/tcp`.
+4. На телефоне откройте `http://<IP-компьютера>:5173` (не `localhost`).
+5. В Android-приложении на экране входа откройте «Сервер для теста», введите
+   `<IP-компьютера>:8000` и нажмите «Проверить связь» — `/health` покажет,
+   отвечает ли API и база.
+
+Что уже есть в API:
 
 ```http
 POST /api/v1/auth/register | login | refresh | logout | logout-all

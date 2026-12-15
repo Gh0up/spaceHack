@@ -100,9 +100,16 @@ export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUp
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={s.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView
+        style={s.overlay}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <View style={s.sheet}>
-          <ScrollView contentContainerStyle={{ gap: spacing.md }}>
+          <ScrollView
+            contentContainerStyle={{ gap: spacing.md }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <View style={s.row}>
               <Text style={s.title}>Редактировать</Text>
               <TouchableOpacity onPress={onClose} disabled={busy}>
@@ -150,7 +157,7 @@ export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUp
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.xl },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.xl, maxHeight: '90%' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { color: colors.text, fontSize: 18, fontWeight: '700' },
   cancel: { color: colors.textMuted },

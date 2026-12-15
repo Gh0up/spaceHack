@@ -80,7 +80,7 @@ export function CreatePostModal({ visible, onClose }: Props) {
         <Modal visible={visible} animationType="slide" transparent onRequestClose={close}>
             <KeyboardAvoidingView
                 style={s.overlay}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             >
                 <View style={s.sheet}>
                     <View style={s.row}>
