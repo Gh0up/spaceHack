@@ -7,7 +7,7 @@
 
 | Модуль | Что реализовано |
 | --- | --- |
-| Регистрация (Email) | `POST /auth/register`, `POST /auth/login`, refresh/logout, подтверждение почты ссылкой |
+| Регистрация (Email) | `POST /auth/register`, `POST /auth/login`, refresh/logout, подтверждение почты 6-значным кодом (и ссылкой) |
 | Профиль | `GET/PATCH /users/me`, `POST /users/me/avatar`, публичный `GET /users/{id}` |
 | Лента | `GET /feed`, `POST /posts` (текст + одно фото), `GET/DELETE /posts/{id}` |
 | Друзья | заявки, принятие/отклонение/отмена, список друзей, статус, поиск людей |
@@ -23,7 +23,7 @@
 ```
 POST   /api/v1/auth/register            POST   /api/v1/auth/login
 POST   /api/v1/auth/refresh             POST   /api/v1/auth/logout | /auth/logout-all
-POST   /api/v1/auth/confirm-email       POST   /api/v1/auth/resend-confirmation
+POST   /api/v1/auth/confirm-email          POST   /api/v1/auth/resend-confirmation
 POST   /api/v1/auth/forgot-password     POST   /api/v1/auth/reset-password
 POST   /api/v1/auth/change-password
 
@@ -65,6 +65,26 @@ uvicorn app.main:app --reload
 Нужны PostgreSQL и `.env` (см. `.env` / `app/config.py`): `DATABASE_URL`, JWT-секреты,
 SMTP, `UPLOAD_DIR`, `FRONTEND_EMAIL_CONFIRM_URL`.
 
+## SMTP
+
+Письма идут через `aiosmtplib` (SMTP + STARTTLS). Для Gmail нужен «пароль
+приложения» Google (обычный пароль аккаунта не подойдёт) и включённая
+двухфакторная аутентификация:
+
+```
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your-account@gmail.com
+SMTP_PASSWORD=xxxx xxxx xxxx xxxx   # пробелы можно не убирать — но лучше без них
+SMTP_FROM="SpaceHack <your-account@gmail.com>"
+SMTP_TLS=true
+SMTP_DRY_RUN=false
+```
+
+`SMTP_DRY_RUN=true` — письма не отправляются, содержимое пишется в лог (этот режим
+используют интеграционные тесты). Если отправка не удалась, регистрация
+откатывается и API отвечает `502`, а код можно запросить повторно.
+
 ## Тесты
 
 ```bash
@@ -92,8 +112,12 @@ uvicorn на `http://localhost:8000`. В образ устанавливаютс
 - В посте текст + максимум одно фото; сервер принимает `image/jpeg`, `image/png`,
   `image/webp` до 5 МБ (`app/services/storage.py`).
 - Нет чатов, видео, аудио и пушей — по ТЗ.
-- Сброс пароля — по 6-значному коду из письма; подтверждение почты — по ссылке
-  (`GET /auth/confirm-email?token=…`).
+- Сброс пароля и подтверждение почты — по 6-значному коду из письма
+  (`POST /auth/confirm-email` с `{email, code}`); код действует 15 минут и
+  ограничен числом попыток. Письмо также содержит ссылку
+  (`GET /auth/confirm-email?token=…`) — для веб-фронтенда.
+- Письма отправляются реально по SMTP (Gmail, 587 + STARTTLS) через `aiosmtplib`
+  с повторами и таймаутом. Для тестов/офлайна можно включить `SMTP_DRY_RUN=true`.
 - Карточки генерируются на сервере и лежат в `uploads/cards`, шаблоны:
   `cosmic`, `retro`, `minimal`.
 - Публичные данные (лента, пост, профиль, лайкнувшие, комментарии, карточка) доступны без

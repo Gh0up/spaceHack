@@ -19,17 +19,24 @@ class Settings(BaseSettings):
     upload_dir: str = "./uploads"
     upload_url_prefix: str = "/uploads"
 
-    smtp_host: str = ""
+    # SMTP: по умолчанию Gmail (587 + STARTTLS). Логин/пароль — в .env.
+    smtp_host: str = "smtp.gmail.com"
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
-    smtp_from: str = "Lean MVP <noreply@example.com>"
+    smtp_from: str = "SpaceHack <spacehackregister@gmail.com>"
     smtp_tls: bool = True
-    smtp_dry_run: bool = True
+    smtp_dry_run: bool = False
+    smtp_timeout_seconds: int = 30
+    smtp_max_retries: int = 3
 
     email_confirm_token_expire_hours: int = 24
+    email_confirm_code_expire_minutes: int = 15
+    email_confirm_max_attempts: int = 5
+    email_confirm_resend_cooldown_seconds: int = 60
     password_reset_code_expire_minutes: int = 15
-    frontend_email_confirm_url: str = "http://localhost:3000/confirm-email"
+    password_reset_max_attempts: int = 5
+    frontend_email_confirm_url: str = "http://localhost:5173/confirm-email"
 
 
 @lru_cache

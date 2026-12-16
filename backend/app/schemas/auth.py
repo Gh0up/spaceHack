@@ -26,6 +26,19 @@ class RefreshIn(BaseModel):
     refresh_token: str
 
 
+class ConfirmEmailIn(BaseModel):
+    """Подтверждение почты 6-значным кодом из письма."""
+
+    email: EmailStr
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class ResendConfirmationIn(BaseModel):
+    """Повторная отправка кода: email нужен, если пользователь не авторизован."""
+
+    email: EmailStr | None = None
+
+
 class ForgotPasswordIn(BaseModel):
     email: EmailStr
 
@@ -55,7 +68,7 @@ class UserOut(BaseModel):
 
 class RegisterOut(BaseModel):
     user: UserOut
-    message: str = "Registered. Confirmation email sent."
+    message: str = "Registered. Confirmation code sent."
 
 
 class MessageOut(BaseModel):

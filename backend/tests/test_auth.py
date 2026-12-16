@@ -177,6 +177,84 @@ def test_password_reset_by_code(client, make_user, db_fetchval):
     assert unknown.status_code == 200
 
 
+def test_confirm_email_by_code(client, make_user, db_fetchval):
+    user = make_user("code")
+    code = db_fetchval(
+        "SELECT code FROM email_confirm_tokens "
+        "WHERE user_id = $1 AND used = false ORDER BY created_at DESC LIMIT 1",
+        uuid.UUID(user["id"]),
+    )
+    assert code and len(code) == 6 and code.isdigit()
+
+    wrong_code = "000000" if code != "000000" else "111111"
+    invalid = client.post(
+        f"{API}/auth/confirm-email",
+        json={"email": user["email"], "code": wrong_code},
+    )
+    assert invalid.status_code == 400
+    assert (
+        db_fetchval(
+            "SELECT attempts FROM email_confirm_tokens "
+            "WHERE user_id = $1 AND used = false ORDER BY created_at DESC LIMIT 1",
+            uuid.UUID(user["id"]),
+        )
+        == 1
+    )
+
+    confirmed = client.post(
+        f"{API}/auth/confirm-email",
+        json={"email": user["email"], "code": code},
+    )
+    assert confirmed.status_code == 200, confirmed.text
+
+    me = client.get(f"{API}/users/me", headers=user["headers"])
+    assert me.status_code == 200
+    assert me.json()["email_confirmed"] is True
+
+    again = client.post(
+        f"{API}/auth/confirm-email",
+        json={"email": user["email"], "code": code},
+    )
+    assert again.status_code == 200
+    assert "already confirmed" in again.json()["message"].lower()
+
+
+def test_confirm_email_rejects_malformed_code(client, make_user):
+    user = make_user("barcode")
+    response = client.post(
+        f"{API}/auth/confirm-email",
+        json={"email": user["email"], "code": "12ab"},
+    )
+    assert response.status_code == 422
+
+
+def test_resend_confirmation_by_email(client, make_user, db_execute):
+    user = make_user("resendmail")
+    # Снимаем кулдаун: предыдущее письмо считаем использованным.
+    db_execute(
+        "UPDATE email_confirm_tokens SET used = true WHERE user_id = $1",
+        uuid.UUID(user["id"]),
+    )
+
+    resent = client.post(f"{API}/auth/resend-confirmation", json={"email": user["email"]})
+    assert resent.status_code == 200, resent.text
+    assert "sent" in resent.json()["message"].lower()
+
+    unknown = client.post(
+        f"{API}/auth/resend-confirmation",
+        json={"email": "nobody-resend@example.com"},
+    )
+    assert unknown.status_code == 200
+    assert "если почта зарегистрирована" in unknown.json()["message"].lower()
+
+
+def test_resend_confirmation_rate_limited(client, make_user):
+    user = make_user("resendlimit")
+    response = client.post(f"{API}/auth/resend-confirmation", headers=user["headers"])
+    assert response.status_code == 429
+    assert "retry-after" in {key.lower() for key in response.headers}
+
+
 def test_confirm_email_by_token_and_resend(client, make_user, db_fetchval):
     user = make_user("confirm")
     token = db_fetchval(

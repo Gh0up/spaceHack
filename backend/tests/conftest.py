@@ -95,3 +95,18 @@ def db_fetchval():
 
     return _fetch
 
+
+@pytest.fixture()
+def db_execute():
+    def _execute(query: str, *args):
+        async def run():
+            conn = await asyncpg.connect(_asyncpg_url())
+            try:
+                return await conn.execute(query, *args)
+            finally:
+                await conn.close()
+
+        return asyncio.run(run())
+
+    return _execute
+

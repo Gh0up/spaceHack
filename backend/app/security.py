@@ -48,3 +48,8 @@ def hash_refresh_token(raw: str) -> str:
 
 def generate_email_confirm_token() -> str:
     return secrets.token_urlsafe(32)
+
+
+def generate_six_digit_code() -> str:
+    """Криптостойкий 6-значный код; ведущие нули сохраняются."""
+    return f"{secrets.randbelow(1_000_000):06d}"
