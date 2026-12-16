@@ -20,6 +20,7 @@ export function apiBaseUrl(): string {
  */
 export function resolveMediaUrl(url?: string | null): string | undefined {
   if (!url) return undefined;
-  if (/^https?:\/\//i.test(url)) return url;
+  // Абсолютные URL, локальные файлы (file://, content://) и data-URI не трогаем.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return url;
   return `${getServerUrl()}${url.startsWith('/') ? '' : '/'}${url}`;
 }

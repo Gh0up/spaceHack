@@ -1,170 +1,382 @@
-import React, { useEffect, useState } from 'react';
-import {
-  Modal, View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
-} from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
+import { useEffect, useState } from 'react';
+/* eslint-disable react-hooks/set-state-in-effect -- форма сбрасывается при открытии листа */
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { resolveMediaUrl } from '../../api/config';
+import * as ImagePicker from 'expo-image-picker';
+import { Ionicons } from '@expo/vector-icons';
+import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
+import { Chip } from '../ui/Chip';
+import { Field } from '../ui/Field';
+import { Notice } from '../ui/Notice';
+import { Range } from '../ui/Range';
+import { Sheet } from '../ui/Sheet';
 import { usersApi } from '../../api/endpoints';
 import { getErrorMessage } from '../../api/errors';
-import { showAlert } from '../../utils/alert';
-import { colors } from '../../constants/colors';
-import { spacing } from '../../constants/spacing';
-import type { PickedImage, User, UserUpdatePayload } from '../../types';
+import { useAuthStore } from '../../store/useAuthStore';
+import { usePrefsStore, type CoverPrefs } from '../../store/usePrefsStore';
+import { CITIES } from '../../logic/demoPeople';
+import {
+  CARD_ACCENTS,
+  CARD_PLANETS,
+  CARD_TEMPLATES,
+} from '../../logic/cardTemplates';
+import { fonts, palette, radius, spacing } from '../../theme/tokens';
 
 interface Props {
   visible: boolean;
-  user: User;
   onClose: () => void;
-  onUpdated: (u: User) => void;
+  onSaved?: () => void;
 }
 
-export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUpdated }) => {
-  const [displayName, setDisplayName] = useState(user.display_name ?? '');
-  const [bio, setBio] = useState(user.bio ?? '');
-  const [avatar, setAvatar] = useState<PickedImage | null>(null);
+/** Редактор профиля: имя, город, био, аватар и обложка (шаблон или своё фото). */
+export function EditProfileModal({ visible, onClose, onSaved }: Props) {
+  const user = useAuthStore((state) => state.user);
+  const isDemo = useAuthStore((state) => state.isDemo);
+  const setUser = useAuthStore((state) => state.setUser);
+  const savedCover = usePrefsStore((state) => state.cover);
+  const savedCity = usePrefsStore((state) => state.city);
+  const localAvatar = usePrefsStore((state) => state.localAvatar);
+  const patchCover = usePrefsStore((state) => state.patchCover);
+  const setCity = usePrefsStore((state) => state.setCity);
+  const setLocalAvatar = usePrefsStore((state) => state.setLocalAvatar);
+
+  const [name, setName] = useState('');
+  const [bio, setBio] = useState('');
+  const [city, setCityValue] = useState<string | null>(null);
+  const [cover, setCover] = useState<CoverPrefs>(savedCover);
+  const [cityOpen, setCityOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!visible) return;
-    setDisplayName(user.display_name ?? '');
-    setBio(user.bio ?? '');
-    setAvatar(null);
-  }, [visible, user.id, user.display_name, user.bio]);
+    setName(user?.display_name || user?.username || '');
+    setBio(user?.bio || '');
+    setCityValue(savedCity);
+    setCover(savedCover);
+    setCityOpen(false);
+    setError(null);
+  }, [visible, user, savedCity, savedCover]);
 
-  const pickAvatar = async () => {
-    if (Platform.OS !== 'web') {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
-        showAlert('Нет доступа к галерее');
-        return;
-      }
+  const patch = (update: Partial<CoverPrefs>) => setCover((previous) => ({ ...previous, ...update }));
+
+  const pickImage = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Нет доступа', 'Разрешите доступ к галерее в настройках телефона.');
+      return;
     }
-    const res = await ImagePicker.launchImageLibraryAsync({
+    const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsMultipleSelection: false,
-      quality: 0.7,
+      quality: 0.8,
       preferredAssetRepresentationMode:
         ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
-    const asset = res.canceled ? undefined : res.assets?.[0];
-    if (asset) {
-      setAvatar({
-        uri: asset.uri,
-        mimeType: asset.mimeType,
-        fileName: asset.fileName,
-        fileSize: asset.fileSize,
-      });
+    return result.canceled ? undefined : result.assets?.[0];
+  };
+
+  const changeAvatar = async () => {
+    const asset = await pickImage();
+    if (!asset) return;
+    setAvatarBusy(true);
+    setError(null);
+    try {
+      if (isDemo) {
+        setLocalAvatar(asset.uri);
+      } else {
+        const updated = await usersApi.uploadAvatar({
+          uri: asset.uri,
+          mimeType: asset.mimeType,
+          fileName: asset.fileName,
+          fileSize: asset.fileSize,
+        });
+        setUser(updated);
+      }
+    } catch (e) {
+      setError(getErrorMessage(e, 'Не удалось загрузить аватар.'));
+    } finally {
+      setAvatarBusy(false);
     }
   };
 
+  const changeCoverPhoto = async () => {
+    const asset = await pickImage();
+    if (!asset) return;
+    patch({ mode: 'photo', photoUri: asset.uri, zoom: 1, shift: 50 });
+  };
+
   const save = async () => {
-    const nextName = displayName.trim();
-    const nextBio = bio.trim();
-
-    // Лимиты из app/schemas/user.py -> UserUpdate
-    if (nextName.length > 100) {
-      showAlert('Ошибка', 'Имя не должно превышать 100 символов');
+    if (!name.trim()) {
+      setError('Имя не может быть пустым.');
       return;
     }
-    if (nextBio.length > 500) {
-      showAlert('Ошибка', 'Био не должно превышать 500 символов');
-      return;
-    }
-
     setBusy(true);
+    setError(null);
     try {
-      let updated = user;
-
-      // 1) Аватар: POST /users/me/avatar (multipart, поле "file")
-      if (avatar) updated = await usersApi.uploadAvatar(avatar);
-
-      // 2) Текстовые поля: PATCH /users/me (JSON: display_name, bio).
-      // UserUpdate игнорирует null, поэтому отправляем только изменённые поля.
-      const payload: UserUpdatePayload = {};
-      if (nextName !== (user.display_name ?? '')) payload.display_name = nextName;
-      if (nextBio !== (user.bio ?? '')) payload.bio = nextBio;
-      if (Object.keys(payload).length > 0) updated = await usersApi.updateMe(payload);
-
-      onUpdated(updated);
+      if (!isDemo) {
+        const updated = await usersApi.updateMe({
+          display_name: name.trim(),
+          bio: bio.trim() || null,
+        });
+        setUser(updated);
+      } else if (user) {
+        setUser({ ...user, display_name: name.trim(), bio: bio.trim() || null });
+      }
+      setCity(city);
+      patchCover(cover);
+      onSaved?.();
       onClose();
     } catch (e) {
-      showAlert('Ошибка', getErrorMessage(e, 'Не удалось сохранить'));
+      setError(getErrorMessage(e, 'Не удалось сохранить профиль.'));
     } finally {
       setBusy(false);
     }
   };
 
-  const avatarPreview = avatar?.uri ?? resolveMediaUrl(user.avatar_url);
-
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={s.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <View style={s.sheet}>
-          <ScrollView
-            contentContainerStyle={{ gap: spacing.md }}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <View style={s.row}>
-              <Text style={s.title}>Редактировать</Text>
-              <TouchableOpacity onPress={onClose} disabled={busy}>
-                <Text style={s.cancel}>Отмена</Text>
-              </TouchableOpacity>
-            </View>
-
-            <TouchableOpacity style={s.avatarPicker} onPress={pickAvatar} disabled={busy}>
-              {avatarPreview ? (
-                <Image source={{ uri: avatarPreview }} style={s.avatar} contentFit="cover" />
-              ) : (
-                <Text style={s.avatarText}>+ Фото</Text>
-              )}
-            </TouchableOpacity>
-
-            <TextInput
-              style={s.input}
-              placeholder="Имя"
-              placeholderTextColor={colors.textMuted}
-              value={displayName}
-              onChangeText={setDisplayName}
-              editable={!busy}
-              maxLength={100}
-            />
-            <TextInput
-              style={[s.input, { minHeight: 80, textAlignVertical: 'top' }]}
-              placeholder="Био"
-              placeholderTextColor={colors.textMuted}
-              value={bio}
-              onChangeText={setBio}
-              multiline
-              editable={!busy}
-              maxLength={500}
-            />
-
-            <TouchableOpacity style={[s.saveBtn, busy && { opacity: 0.6 }]} onPress={save} disabled={busy}>
-              {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.saveText}>Сохранить</Text>}
-            </TouchableOpacity>
-          </ScrollView>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Редактирование профиля"
+      subtitle="Имя, город, о себе и оформление обложки."
+    >
+      <View style={s.avatarRow}>
+        <Avatar
+          name={name || user?.username || 'Я'}
+          username={user?.username}
+          uri={localAvatar || user?.avatar_url}
+          size={64}
+        />
+        <View style={{ flex: 1, gap: 4 }}>
+          <Button
+            title={avatarBusy ? 'Загружаем…' : 'Заменить аватар'}
+            size="sm"
+            variant="ghost"
+            icon="image-outline"
+            onPress={() => void changeAvatar()}
+            loading={avatarBusy}
+          />
+          <Text style={s.hint}>
+            {isDemo ? 'Демо: фото останется на этом устройстве.' : 'JPG или PNG до 5 МБ.'}
+          </Text>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </View>
+
+      <Field label="Имя" value={name} onChangeText={setName} maxLength={60} placeholder="Как вас зовут" />
+
+      <View style={{ gap: 6 }}>
+        <Text style={s.label}>Город</Text>
+        <Pressable onPress={() => setCityOpen((value) => !value)} style={s.select}>
+          <Ionicons name="location-outline" size={16} color={palette.inkMuted} />
+          <Text style={s.selectText}>{city || 'Не указан'}</Text>
+          <Ionicons name={cityOpen ? 'chevron-up' : 'chevron-down'} size={15} color={palette.inkFaint} />
+        </Pressable>
+        {cityOpen ? (
+          <ScrollView style={s.cityList} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+            <View style={s.cityWrap}>
+              <Chip label="Не указан" active={!city} onPress={() => { setCityValue(null); setCityOpen(false); }} />
+              {CITIES.map((item) => (
+                <Chip
+                  key={item}
+                  label={item}
+                  active={city === item}
+                  onPress={() => { setCityValue(item); setCityOpen(false); }}
+                />
+              ))}
+            </View>
+          </ScrollView>
+        ) : null}
+      </View>
+
+      <Field
+        label="О себе"
+        value={bio}
+        onChangeText={(value) => setBio(value.slice(0, 160))}
+        multiline
+        maxLength={160}
+        right={`${bio.length} / 160`}
+        placeholder="Пара строк о себе"
+      />
+
+      <View style={s.section}>
+        <Text style={s.sectionTitle}>Оформление обложки</Text>
+
+        <View style={{ gap: 6 }}>
+          <Text style={s.label}>Источник</Text>
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <Chip label="Шаблон" active={cover.mode === 'template'} onPress={() => patch({ mode: 'template' })} />
+            <Chip
+              label={cover.photoUri ? 'Своё фото' : 'Загрузить фото'}
+              active={cover.mode === 'photo'}
+              onPress={() => {
+                if (cover.photoUri) patch({ mode: 'photo' });
+                else void changeCoverPhoto();
+              }}
+            />
+          </View>
+        </View>
+
+        {cover.mode === 'photo' && cover.photoUri ? (
+          <View style={{ gap: spacing.md }}>
+            <View style={s.cropFrame}>
+              <Image
+                source={{ uri: cover.photoUri }}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  transform: [
+                    { scale: cover.zoom },
+                    { translateY: ((cover.shift - 50) / 100) * 120 },
+                  ],
+                }}
+                contentFit="cover"
+              />
+            </View>
+            <Range
+              label={`Приближение · ${Math.round(cover.zoom * 100)}%`}
+              value={Math.round(cover.zoom * 100)}
+              min={100}
+              max={250}
+              step={5}
+              onChange={(value) => patch({ zoom: value / 100 })}
+            />
+            <Range
+              label="Сдвиг по вертикали"
+              value={cover.shift}
+              min={0}
+              max={100}
+              onChange={(value) => patch({ shift: value })}
+            />
+            <Pressable onPress={() => void changeCoverPhoto()}>
+              <Text style={s.link}>Выбрать другое фото</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        <View style={{ gap: 6 }}>
+          <Text style={s.label}>Шаблон</Text>
+          <View style={s.swatches}>
+            {CARD_TEMPLATES.map((item) => (
+              <Pressable
+                key={item.id}
+                onPress={() => patch({ templateId: item.id })}
+                accessibilityLabel={`Обложка «${item.name}»`}
+                style={[s.swatch, cover.templateId === item.id && s.swatchActive]}
+              >
+                <View style={{ flex: 1, backgroundColor: item.colors[0] }} />
+                <View style={{ flex: 1, backgroundColor: item.colors[1] }} />
+                <View style={{ flex: 1, backgroundColor: item.colors[2] }} />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        <View style={{ gap: 6 }}>
+          <Text style={s.label}>Акцент</Text>
+          <View style={s.accents}>
+            {CARD_ACCENTS.map((color) => (
+              <Pressable
+                key={color}
+                onPress={() => patch({ accent: color })}
+                style={[
+                  s.accent,
+                  { backgroundColor: color },
+                  cover.accent.toLowerCase() === color.toLowerCase() && s.accentActive,
+                ]}
+              />
+            ))}
+          </View>
+        </View>
+
+        <View style={{ gap: 6 }}>
+          <Text style={s.label}>Планета</Text>
+          <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+            {CARD_PLANETS.map((item) => (
+              <Chip
+                key={item.key}
+                label={item.label}
+                active={cover.planet === item.key}
+                onPress={() => patch({ planet: item.key })}
+              />
+            ))}
+          </View>
+        </View>
+
+        <View style={{ gap: 6 }}>
+          <Text style={s.label}>Высота обложки</Text>
+          <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+            <Chip label="Компакт" active={cover.size === 'compact'} onPress={() => patch({ size: 'compact' })} />
+            <Chip label="Обычная" active={cover.size === 'regular'} onPress={() => patch({ size: 'regular' })} />
+            <Chip label="Высокая" active={cover.size === 'tall'} onPress={() => patch({ size: 'tall' })} />
+          </View>
+        </View>
+      </View>
+
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+
+      <View style={s.actions}>
+        <Button title="Сохранить" size="sm" onPress={() => void save()} loading={busy} />
+        <Button title="Отмена" size="sm" variant="quiet" onPress={onClose} disabled={busy} />
+      </View>
+    </Sheet>
   );
-};
+}
 
 const s = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.xl, maxHeight: '90%' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { color: colors.text, fontSize: 18, fontWeight: '700' },
-  cancel: { color: colors.textMuted },
-  avatarPicker: { alignSelf: 'center', width: 88, height: 88, borderRadius: 44, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  avatar: { width: 88, height: 88 },
-  avatarText: { color: colors.primary, fontWeight: '600' },
-  input: { backgroundColor: colors.bg, color: colors.text, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
-  saveBtn: { backgroundColor: colors.primary, padding: 14, borderRadius: 12, alignItems: 'center' },
-  saveText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  avatarRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  hint: { color: palette.inkFaint, fontFamily: fonts.body, fontSize: 10.5, lineHeight: 15 },
+  label: { color: palette.inkDim, fontFamily: fonts.medium, fontSize: 12 },
+  select: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 46,
+    paddingHorizontal: 14,
+    borderRadius: radius.field,
+    borderWidth: 1,
+    borderColor: palette.line,
+    backgroundColor: 'rgba(7, 4, 28, 0.6)',
+  },
+  selectText: { flex: 1, color: palette.ink, fontFamily: fonts.body, fontSize: 14 },
+  cityList: { maxHeight: 190 },
+  cityWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingVertical: 4 },
+  section: {
+    gap: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: palette.line,
+  },
+  sectionTitle: {
+    color: palette.inkDim,
+    fontFamily: fonts.display,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  cropFrame: {
+    height: 132,
+    borderRadius: radius.field,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: palette.line,
+    backgroundColor: palette.deep,
+  },
+  link: { color: palette.cyan, fontFamily: fonts.medium, fontSize: 11.5 },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  swatch: {
+    width: 46,
+    height: 46,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  swatchActive: { borderColor: palette.cyan },
+  accents: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  accent: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: 'transparent' },
+  accentActive: { borderColor: '#FFFFFF' },
+  actions: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.sm },
 });

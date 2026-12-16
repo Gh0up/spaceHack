@@ -1,16 +1,27 @@
 import { useEffect, useState } from 'react';
 import {
-  View, Text, Pressable, StyleSheet, ActivityIndicator,
-  KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Link } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Sky } from '../../src/components/ui/Sky';
+import { Button } from '../../src/components/ui/Button';
+import { Field } from '../../src/components/ui/Field';
+import { Notice } from '../../src/components/ui/Notice';
 import { useAuthStore } from '../../src/store/useAuthStore';
-import { Input } from '../../src/components/common/Input';
-import { colors } from '../../src/constants/colors';
-import { spacing } from '../../src/constants/spacing';
 import { isEmail, isPassword, isUsername } from '../../src/utils/validation';
+import { fonts, palette, spacing } from '../../src/theme/tokens';
 
 export default function RegisterScreen() {
+  const insets = useSafeAreaInsets();
   const { register, isLoading, error, clearError } = useAuthStore();
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
@@ -47,64 +58,173 @@ export default function RegisterScreen() {
   const shownError = localError ?? error;
 
   return (
-    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
-        <Text style={s.title}>Регистрация</Text>
+    <View style={s.root}>
+      <Sky />
+      <KeyboardAvoidingView
+        style={s.root}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={[
+            s.scroll,
+            { paddingTop: insets.top + 38, paddingBottom: insets.bottom + 28 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={s.brand}>
+            <LinearGradient colors={['#E7DCFF', '#7A5CFF']} style={s.orb} />
+            <View style={s.orbit} />
+            <Text style={s.brandName}>spaceHack</Text>
+            <Text style={s.eyebrow}>новый экипаж</Text>
+          </View>
 
-        <Input
-          placeholder="Email"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={(v) => { setEmail(v); setLocalError(null); }}
-        />
-        <Input
-          placeholder="Юзернейм (латиница, цифры, _)"
-          autoCapitalize="none"
-          value={username}
-          onChangeText={(v) => { setUsername(v); setLocalError(null); }}
-        />
-        <Input
-          placeholder="Имя (необязательно)"
-          value={displayName}
-          onChangeText={(v) => { setDisplayName(v); setLocalError(null); }}
-          maxLength={100}
-        />
-        <Input
-          placeholder="Пароль"
-          secureTextEntry
-          value={password}
-          onChangeText={(v) => { setPassword(v); setLocalError(null); }}
-        />
-        <Input
-          placeholder="Повтори пароль"
-          secureTextEntry
-          value={confirm}
-          onChangeText={(v) => { setConfirm(v); setLocalError(null); }}
-        />
+          <Text style={s.title}>Занять место на орбите</Text>
+          <Text style={s.lead}>
+            Аккаунт нужен для ленты и карточек. Email подтверждать не обязательно — можно
+            сразу писать.
+          </Text>
 
-        {!!shownError && <Text style={s.error}>{shownError}</Text>}
+          <View style={s.form}>
+            <Field
+              label="Email"
+              placeholder="you@spacehack.app"
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              value={email}
+              onChangeText={(v) => {
+                setEmail(v);
+                setLocalError(null);
+              }}
+            />
+            <Field
+              label="Юзернейм"
+              placeholder="duchkoff"
+              autoCapitalize="none"
+              autoCorrect={false}
+              hint="Латиница, цифры и _, от 3 до 50 символов."
+              value={username}
+              onChangeText={(v) => {
+                setUsername(v);
+                setLocalError(null);
+              }}
+            />
+            <Field
+              label="Имя"
+              placeholder="Как подписывать записи (необязательно)"
+              maxLength={100}
+              value={displayName}
+              onChangeText={(v) => {
+                setDisplayName(v);
+                setLocalError(null);
+              }}
+            />
+            <Field
+              label="Пароль"
+              placeholder="••••••••"
+              secure
+              value={password}
+              onChangeText={(v) => {
+                setPassword(v);
+                setLocalError(null);
+              }}
+            />
+            <Field
+              label="Повторите пароль"
+              placeholder="••••••••"
+              secure
+              value={confirm}
+              onChangeText={(v) => {
+                setConfirm(v);
+                setLocalError(null);
+              }}
+              error={confirm && password !== confirm ? 'Пароли не совпадают.' : null}
+            />
 
-        <Pressable style={[s.btn, isLoading && { opacity: 0.6 }]} onPress={onSubmit} disabled={isLoading}>
-          {isLoading
-            ? <ActivityIndicator color="#fff" />
-            : <Text style={s.btnText}>Зарегистрироваться</Text>}
-        </Pressable>
+            {shownError ? <Notice tone="danger">{shownError}</Notice> : null}
 
-        <Link href="/(auth)/login" style={s.link}>
-          Уже есть аккаунт? Войти
-        </Link>
-      </ScrollView>
-    </KeyboardAvoidingView>
+            <Button
+              title="Зарегистрироваться"
+              onPress={() => void onSubmit()}
+              loading={isLoading}
+              wide
+            />
+
+            <Link href="/(auth)/login" asChild>
+              <Pressable style={s.loginLink}>
+                <Ionicons name="chevron-back" size={14} color={palette.cyan} />
+                <Text style={s.loginText}>Уже есть аккаунт? Войти</Text>
+              </Pressable>
+            </Link>
+          </View>
+
+          <Text style={s.footer}>
+            Регистрация идёт через выбранный сервер API. Тестовый сервер задаётся на экране
+            входа.
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  scroll: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.md },
-  title: { fontSize: 28, fontWeight: '700', color: colors.text, marginBottom: spacing.md },
-  error: { color: colors.danger, fontSize: 13 },
-  btn: { backgroundColor: colors.primary, padding: 16, borderRadius: 12, alignItems: 'center', marginTop: spacing.sm },
-  btnText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  link: { color: colors.primary, textAlign: 'center', marginTop: spacing.lg },
+  root: { flex: 1, backgroundColor: palette.void },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    gap: spacing.lg,
+  },
+  brand: { gap: 6, marginBottom: 6 },
+  orb: { width: 38, height: 38, borderRadius: 19, marginBottom: spacing.sm },
+  orbit: {
+    position: 'absolute',
+    left: -12,
+    top: 8,
+    width: 62,
+    height: 24,
+    borderRadius: 31,
+    borderWidth: 1.4,
+    borderColor: 'rgba(99, 230, 255, 0.7)',
+    transform: [{ rotate: '-17deg' }],
+  },
+  brandName: {
+    color: palette.ink,
+    fontFamily: fonts.display,
+    fontSize: 22,
+    letterSpacing: -0.6,
+  },
+  eyebrow: {
+    color: palette.cyan,
+    fontFamily: fonts.semibold,
+    fontSize: 9.5,
+    letterSpacing: 2.4,
+    textTransform: 'uppercase',
+  },
+  title: {
+    color: palette.ink,
+    fontFamily: fonts.display,
+    fontSize: 26,
+    lineHeight: 33,
+    letterSpacing: -0.6,
+  },
+  lead: { color: palette.inkMuted, fontFamily: fonts.body, fontSize: 13, lineHeight: 20, marginTop: -6 },
+  form: { gap: spacing.md, marginTop: 4 },
+  loginLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 6,
+  },
+  loginText: { color: palette.cyan, fontFamily: fonts.medium, fontSize: 12.5 },
+  footer: {
+    color: palette.inkFaint,
+    fontFamily: fonts.body,
+    fontSize: 10.5,
+    lineHeight: 16,
+    textAlign: 'center',
+  },
 });

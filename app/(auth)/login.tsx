@@ -1,18 +1,29 @@
 import { useEffect, useState } from 'react';
 import {
-  View, Text, Pressable, StyleSheet, ActivityIndicator,
-  KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Link } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Sky } from '../../src/components/ui/Sky';
+import { Button } from '../../src/components/ui/Button';
+import { Field } from '../../src/components/ui/Field';
+import { Notice } from '../../src/components/ui/Notice';
 import { useAuthStore } from '../../src/store/useAuthStore';
-import { Input } from '../../src/components/common/Input';
-import { colors } from '../../src/constants/colors';
-import { spacing } from '../../src/constants/spacing';
 import { isEmail } from '../../src/utils/validation';
 import { initServerUrl, pingServer, saveServerUrl } from '../../src/api/server';
+import { fonts, palette, radius, spacing } from '../../src/theme/tokens';
 
 export default function LoginScreen() {
-  const { login, isLoading, error, clearError } = useAuthStore();
+  const insets = useSafeAreaInsets();
+  const { login, isLoading, error, clearError, enterDemo } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
@@ -62,123 +73,242 @@ export default function LoginScreen() {
   };
 
   const shownError = localError ?? error;
+  const serverLabel = serverUrl.replace(/^https?:\/\//, '');
 
   return (
-    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
-        <Text style={s.title}>Вход</Text>
+    <View style={s.root}>
+      <Sky />
+      <KeyboardAvoidingView
+        style={s.root}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={[
+            s.scroll,
+            { paddingTop: insets.top + 38, paddingBottom: insets.bottom + 28 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={s.brand}>
+            <LinearGradient
+              colors={['#E7DCFF', '#7A5CFF']}
+              start={{ x: 0.2, y: 0 }}
+              end={{ x: 0.9, y: 1 }}
+              style={s.orb}
+            />
+            <View style={s.orbit} />
+            <Text style={s.brandName}>spaceHack</Text>
+            <Text style={s.eyebrow}>орбитальная сеть</Text>
+          </View>
 
-        <Input
-          placeholder="Email"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={(v) => { setEmail(v); setLocalError(null); }}
-        />
-        <Input
-          placeholder="Пароль"
-          secureTextEntry
-          value={password}
-          onChangeText={(v) => { setPassword(v); setLocalError(null); }}
-        />
-
-        {!!shownError && <Text style={s.error}>{shownError}</Text>}
-
-        <Pressable style={[s.btn, isLoading && { opacity: 0.6 }]} onPress={onSubmit} disabled={isLoading}>
-          {isLoading
-            ? <ActivityIndicator color="#fff" />
-            : <Text style={s.btnText}>Войти</Text>}
-        </Pressable>
-
-        <Link href="/(auth)/register" style={s.link}>
-          Нет аккаунта? Зарегистрироваться
-        </Link>
-
-        <Pressable style={s.serverToggle} onPress={() => setServerOpen((v) => !v)}>
-          <Text style={s.serverToggleText}>
-            Сервер для теста · {serverUrl.replace(/^https?:\/\//, '')}
+          <Text style={s.title}>С возвращением на орбиту</Text>
+          <Text style={s.lead}>
+            Лента экипажа, кадры и карточки-воспоминания. Один аккаунт — и вы в сети.
           </Text>
-          <Text style={s.serverChevron}>{serverOpen ? '▴' : '▾'}</Text>
-        </Pressable>
 
-        {serverOpen && (
-          <View style={s.serverPanel}>
-            <Text style={s.serverHint}>
-              IP компьютера и порт API. Телефон и компьютер — в одной Wi-Fi.
-            </Text>
-            <Input
-              placeholder="192.168.0.5:8000"
+          <View style={s.form}>
+            <Field
+              label="Email"
+              placeholder="duchkoff@spacehack.app"
               autoCapitalize="none"
               autoCorrect={false}
-              keyboardType="url"
-              value={serverUrl}
+              keyboardType="email-address"
+              value={email}
               onChangeText={(v) => {
-                setServerUrl(v);
-                setServerStatus(null);
+                setEmail(v);
+                setLocalError(null);
               }}
             />
-            <View style={s.serverActions}>
-              <Pressable
-                style={[s.serverBtn, serverBusy && { opacity: 0.6 }]}
-                onPress={checkServer}
-                disabled={serverBusy}
-              >
-                {serverBusy
-                  ? <ActivityIndicator color={colors.primary} size="small" />
-                  : <Text style={s.serverBtnText}>Проверить связь</Text>}
-              </Pressable>
+            <Field
+              label="Пароль"
+              placeholder="••••••••"
+              secure
+              value={password}
+              onChangeText={(v) => {
+                setPassword(v);
+                setLocalError(null);
+              }}
+            />
+
+            {shownError ? <Notice tone="danger">{shownError}</Notice> : null}
+
+            <Button title="Войти" onPress={() => void onSubmit()} loading={isLoading} wide />
+
+            <View style={s.demoRow}>
+              <View style={s.rule} />
+              <Text style={s.ruleText}>или</Text>
+              <View style={s.rule} />
             </View>
-            {!!serverStatus && (
-              <Text style={[s.serverStatus, serverStatus.ok ? s.serverStatusOk : s.serverStatusFail]}>
-                {serverStatus.text}
-              </Text>
-            )}
-            <Text style={s.serverHint}>API: {serverUrl.replace(/\/+$/, '')}/api/v1</Text>
+
+            <Pressable
+              onPress={enterDemo}
+              style={({ pressed }) => [s.demoBtn, pressed && { opacity: 0.8 }]}
+              accessibilityRole="button"
+              accessibilityHint="Открывает приложение с демо-записями без сервера"
+            >
+              <Ionicons name="planet-outline" size={18} color={palette.cyan} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={s.demoTitle}>Демо-режим</Text>
+                <Text style={s.demoHint}>Полное приложение без сервера: лента, друзья, карточки</Text>
+              </View>
+              <Ionicons name="arrow-forward" size={16} color={palette.inkMuted} />
+            </Pressable>
+
+            <Link href="/(auth)/register" asChild>
+              <Pressable style={s.registerLink}>
+                <Text style={s.registerText}>Нет аккаунта? Зарегистрироваться</Text>
+              </Pressable>
+            </Link>
           </View>
-        )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+
+          <Pressable style={s.serverToggle} onPress={() => setServerOpen((v) => !v)}>
+            <Ionicons name="server-outline" size={13} color={palette.inkMuted} />
+            <Text style={s.serverToggleText}>Сервер для теста · {serverLabel}</Text>
+            <Ionicons
+              name={serverOpen ? 'chevron-up' : 'chevron-down'}
+              size={13}
+              color={palette.inkMuted}
+            />
+          </Pressable>
+
+          {serverOpen ? (
+            <View style={s.serverPanel}>
+              <Text style={s.serverHint}>
+                IP компьютера и порт API. Телефон и компьютер — в одной Wi-Fi.
+              </Text>
+              <Field
+                placeholder="192.168.0.5:8000"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                value={serverUrl}
+                onChangeText={(v) => {
+                  setServerUrl(v);
+                  setServerStatus(null);
+                }}
+              />
+              <Button
+                title="Проверить связь"
+                size="sm"
+                variant="ghost"
+                icon="pulse-outline"
+                onPress={() => void checkServer()}
+                loading={serverBusy}
+              />
+              {serverStatus ? (
+                <Notice tone={serverStatus.ok ? 'success' : 'danger'}>
+                  {serverStatus.text}
+                </Notice>
+              ) : null}
+              <Text style={s.serverHint}>API: {serverUrl.replace(/\/+$/, '')}/api/v1</Text>
+            </View>
+          ) : null}
+
+          <Text style={s.footer}>
+            Демо-данные хранятся на устройстве. Для живой ленты укажите сервер и войдите
+            в аккаунт.
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  scroll: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.md },
-  title: { fontSize: 28, fontWeight: '700', color: colors.text, marginBottom: spacing.md },
-  error: { color: colors.danger, fontSize: 13 },
-  btn: { backgroundColor: colors.primary, padding: 16, borderRadius: 12, alignItems: 'center', marginTop: spacing.sm },
-  btnText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  link: { color: colors.primary, textAlign: 'center', marginTop: spacing.lg },
+  root: { flex: 1, backgroundColor: palette.void },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    gap: spacing.lg,
+  },
+  brand: { gap: 6, marginBottom: 6 },
+  orb: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    marginBottom: spacing.sm,
+  },
+  orbit: {
+    position: 'absolute',
+    left: -12,
+    top: 8,
+    width: 62,
+    height: 24,
+    borderRadius: 31,
+    borderWidth: 1.4,
+    borderColor: 'rgba(99, 230, 255, 0.7)',
+    transform: [{ rotate: '-17deg' }],
+  },
+  brandName: {
+    color: palette.ink,
+    fontFamily: fonts.display,
+    fontSize: 22,
+    letterSpacing: -0.6,
+  },
+  eyebrow: {
+    color: palette.cyan,
+    fontFamily: fonts.semibold,
+    fontSize: 9.5,
+    letterSpacing: 2.4,
+    textTransform: 'uppercase',
+  },
+  title: {
+    color: palette.ink,
+    fontFamily: fonts.display,
+    fontSize: 26,
+    lineHeight: 33,
+    letterSpacing: -0.6,
+  },
+  lead: { color: palette.inkMuted, fontFamily: fonts.body, fontSize: 13, lineHeight: 20, marginTop: -6 },
+  form: { gap: spacing.md, marginTop: 4 },
+  demoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginVertical: 2 },
+  rule: { flex: 1, height: 1, backgroundColor: palette.line },
+  ruleText: {
+    color: palette.inkFaint,
+    fontFamily: fonts.body,
+    fontSize: 11,
+    textTransform: 'uppercase',
+    letterSpacing: 1.4,
+  },
+  demoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md + 2,
+    borderRadius: radius.tile,
+    borderWidth: 1,
+    borderColor: palette.lineCyan,
+    backgroundColor: 'rgba(99, 230, 255, 0.07)',
+  },
+  demoTitle: { color: palette.ink, fontFamily: fonts.semibold, fontSize: 13.5 },
+  demoHint: { color: palette.inkMuted, fontFamily: fonts.body, fontSize: 11, lineHeight: 16 },
+  registerLink: { alignItems: 'center', paddingVertical: 6 },
+  registerText: { color: palette.cyan, fontFamily: fonts.medium, fontSize: 12.5 },
   serverToggle: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    marginTop: spacing.xl,
     paddingVertical: 8,
   },
-  serverToggleText: { color: colors.textMuted, fontSize: 12 },
-  serverChevron: { color: colors.textMuted, fontSize: 12 },
+  serverToggleText: { color: palette.inkMuted, fontFamily: fonts.body, fontSize: 12 },
   serverPanel: {
-    gap: spacing.sm,
+    gap: spacing.md,
     padding: spacing.md,
-    borderRadius: 16,
+    borderRadius: radius.tile,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: palette.line,
+    backgroundColor: 'rgba(18, 12, 46, 0.8)',
   },
-  serverHint: { color: colors.textMuted, fontSize: 11.5, lineHeight: 17 },
-  serverActions: { flexDirection: 'row', gap: 8 },
-  serverBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    alignItems: 'center',
+  serverHint: { color: palette.inkFaint, fontFamily: fonts.body, fontSize: 11, lineHeight: 16 },
+  footer: {
+    color: palette.inkFaint,
+    fontFamily: fonts.body,
+    fontSize: 10.5,
+    lineHeight: 16,
+    textAlign: 'center',
+    marginTop: spacing.sm,
   },
-  serverBtnText: { color: colors.primary, fontSize: 13, fontWeight: '600' },
-  serverStatus: { fontSize: 12, lineHeight: 17 },
-  serverStatusOk: { color: colors.success },
-  serverStatusFail: { color: colors.danger },
 });

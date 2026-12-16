@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0B0B1A"
+      "backgroundColor": "#07041C"
     },
     "ios": {
       "supportsTablet": true,
@@ -39,6 +39,15 @@
           "photosPermission": "Приложите одно фото к записи или аватар профиля.",
           "cameraPermission": false,
           "microphonePermission": false
+        }
+      ],
+      "expo-font",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Доступ к галерее нужен, чтобы сохранить карточку.",
+          "savePhotosPermission": "Разрешите сохранять карточки в галерею.",
+          "isAccessMediaLocationEnabled": false
         }
       ]
     ]

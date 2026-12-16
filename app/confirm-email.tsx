@@ -23,15 +23,11 @@ export default function ConfirmEmailScreen() {
   const isLoggedIn = useAuthStore((s) => !!s.accessToken);
   const refreshUser = useAuthStore((s) => s.refreshUser);
 
-  const [status, setStatus] = useState<Status>('loading');
-  const [message, setMessage] = useState('');
+  const [status, setStatus] = useState<Status>(token ? 'loading' : 'error');
+  const [message, setMessage] = useState(token ? '' : 'В ссылке отсутствует токен подтверждения');
 
   useEffect(() => {
-    if (!token) {
-      setStatus('error');
-      setMessage('В ссылке отсутствует токен подтверждения');
-      return;
-    }
+    if (!token) return;
 
     let active = true;
     confirmEmail(String(token))
