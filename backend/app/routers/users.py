@@ -109,7 +109,9 @@ async def upload_avatar(
 @router.get("/{user_id}/profile", response_model=UserProfileOut)
 async def get_user_profile(
     user_id: UUID,
-    limit: int = Query(default=20, ge=1, le=50),
+    # Профиль отдаёт столько же постов, сколько лента за один запрос (le=100),
+    # иначе клиент с limit=100 получает 422 и ошибочно считает профиль отсутствующим.
+    limit: int = Query(default=20, ge=1, le=100),
     friends_limit: int = Query(default=50, ge=0, le=100),
     viewer: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),

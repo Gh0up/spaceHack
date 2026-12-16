@@ -170,6 +170,20 @@ def test_public_profile_endpoint(client, make_user):
     assert data["stats"]["posts"] >= 1
     assert any(item["id"] == post.json()["id"] for item in data["posts"])
 
+    # Веб-клиент запрашивает профиль с limit=100 — бэкенд обязан это принимать.
+    full = client.get(f"{API}/users/{bob['id']}/profile?limit=100")
+    assert full.status_code == 200, full.text
+    assert full.json()["person"]["id"] == bob["id"]
+
+    too_big = client.get(f"{API}/users/{bob['id']}/profile?limit=101")
+    assert too_big.status_code == 422
+
+    # Свой профиль (как «Мой профиль» в вебе) — relation=self и те же посты.
+    own = client.get(f"{API}/users/{bob['id']}/profile?limit=100", headers=bob["headers"])
+    assert own.status_code == 200, own.text
+    assert own.json()["relation"] == "self"
+    assert any(item["id"] == post.json()["id"] for item in own.json()["posts"])
+
     request_id = client.post(
         f"{API}/friends/requests",
         headers=alice["headers"],
