@@ -9,7 +9,7 @@ FastAPI. Без чатов, видео и аудио. Вход — по почт
 ```
 spaceHack/
 ├─ backend/        # FastAPI + PostgreSQL
-├─ apps/web/       # веб-клиент (React + Vite), демо и API-режим
+├─ apps/web/       # веб-клиент (React + Vite) поверх живого FastAPI
 ├─ src/            # Expo-приложение (iOS / Android)
 ├─ app.json        # конфиг Expo
 ├─ eas.json        # профили сборки EAS
@@ -29,16 +29,23 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-Без настроек сайт работает в **демо-режиме**: данные живут в памяти вкладки,
-бэкенд не нужен. Демо-вход: `demo@spacehack.app` / `Space#2026`, код
-подтверждения `123456`.
+Сайт всегда работает с настоящим FastAPI: лента, посты, лайки, комментарии,
+друзья, профиль и карточки сохраняются в PostgreSQL. Демо-заглушек в интерфейсе
+нет — для работы нужен запущенный бэкенд.
 
-Чтобы включить настоящий API:
+Укажите адрес API (по умолчанию — `http://localhost:8000` в dev-режиме):
 
 ```bash
 cd apps/web
 cp .env.example .env      # VITE_API_URL=http://localhost:8000
 npm run dev
+```
+
+Запуск бэкенда:
+
+```bash
+cd backend
+uvicorn app.main:app --reload --port 8000
 ```
 
 Проверить с телефона в той же Wi-Fi: `npm run dev -- --host 0.0.0.0` и открыть

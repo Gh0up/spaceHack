@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { isApiMode } from '../api/config';
 import { tokenStore } from '../api/tokens';
@@ -6,7 +6,7 @@ import type { IconName } from './Icon';
 import { Icon } from './Icon';
 import { Brand } from './Brand';
 import { Avatar } from './Avatar';
-import { getCurrentUser } from '../logic/socialStub';
+import { getCurrentUser, refreshCurrentUser } from '../logic/socialStub';
 import { logoutSession } from '../logic/authStub';
 import './app-shell.css';
 
@@ -43,7 +43,23 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const active = activeKey(pathname);
-  const user = getCurrentUser();
+  const [user, setUser] = useState(getCurrentUser);
+
+  // Кэш пользователя мог потеряться (новый браузер, истёкший токен):
+  // подтягиваем /users/me, чтобы «Мой профиль» и аватар в шапке были настоящими.
+  useEffect(() => {
+    if (!isApiMode || !tokenStore.hasSession()) return;
+    let alive = true;
+    void refreshCurrentUser().then((next) => {
+      if (!alive) return;
+      // null — сеть/сессия недоступны: показываем кэш, а отсутствие токена
+      // ниже отправит пользователя на /login.
+      setUser(next ?? getCurrentUser());
+    });
+    return () => {
+      alive = false;
+    };
+  }, [pathname]);
 
   if (isApiMode && !tokenStore.hasSession()) {
     return <Navigate to="/login" replace />;

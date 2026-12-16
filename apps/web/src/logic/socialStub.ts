@@ -7,7 +7,7 @@
  */
 
 import { apiMe, apiUpdateMe, apiUploadAvatar } from '../api/auth';
-import { dataUrlToBlob } from '../api/client';
+import { ApiError, dataUrlToBlob } from '../api/client';
 import { isApiMode, resolveMediaUrl } from '../api/config';
 import {
   apiCancelRequest,
@@ -452,6 +452,22 @@ export function getCurrentUser(): SocialUser {
   return currentUser;
 }
 
+/**
+ * Подтягивает текущего пользователя из `GET /users/me` и обновляет кэш.
+ * Нужно, когда сессия есть, а кэш пользователя потерян (новый браузер,
+ * очищенный localStorage, старый токен) — иначе профиль открывался бы как «гость».
+ */
+export async function refreshCurrentUser(): Promise<SocialUser | null> {
+  if (!isApiMode || !tokenStore.hasSession()) return null;
+  try {
+    const me = await apiMe();
+    currentUser = remember(fromUserOut(me));
+    return currentUser;
+  } catch {
+    return null;
+  }
+}
+
 export function relationOf(id: string): Person['relation'] {
   if (id === getCurrentUser().id) return 'self';
   if (isApiMode) return apiRelations.get(id) ?? 'none';
@@ -838,35 +854,57 @@ export async function searchPeople(query: string): Promise<Person[]> {
 const isUuid = (value: string): boolean =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
-/** В API профиль открывается по UUID, в демо — по username. */
+/** В API профиль открывается по UUID, в демо — по username; 'me' — всегда свой. */
 export async function fetchProfile(handle: string): Promise<ProfileData | null> {
   if (isApiMode) {
-    const me = getCurrentUser();
+    let me = getCurrentUser();
+    if (me.id === 'guest' && tokenStore.hasSession()) {
+      me = (await refreshCurrentUser()) ?? me;
+    }
+    if (handle === 'me' && me.id === 'guest') {
+      throw new ApiError(
+        0,
+        'Не удалось загрузить ваш профиль. Проверьте, что бэкенд запущен, и войдите снова.',
+      );
+    }
+
     let targetId: string | null = null;
 
-    if (isUuid(handle)) targetId = handle;
-    else if (handle === me.username || handle === me.id) targetId = me.id;
-    else targetId = seenUsernames.get(handle)?.id ?? null;
+    if (handle === 'me' || handle === me.username || handle === me.id) {
+      targetId = me.id === 'guest' ? null : me.id;
+    } else if (isUuid(handle)) {
+      targetId = handle;
+    } else {
+      targetId = seenUsernames.get(handle)?.id ?? null;
+    }
 
-    if (!targetId) {
+    if (!targetId && handle !== 'me') {
+      let searchError: unknown = null;
       try {
-        const found = await apiSearchUsers(handle, 10);
-        const exact = found.find((user) => user.username === handle);
+        const found = await apiSearchUsers(handle, 50);
+        const needle = handle.toLowerCase();
+        const exact = found.find((user) => user.username.toLowerCase() === needle);
         if (exact) {
           targetId = exact.id;
           remember(fromUserOut(exact));
         }
-      } catch {
-        // поиск недоступен — профиль просто не найден
+      } catch (error) {
+        searchError = error;
       }
+      // Если поиск не отработал (сеть, 401), это не «профиль не найден» —
+      // показываем реальную ошибку, чтобы не путать пользователя.
+      if (!targetId && searchError) throw searchError;
     }
     if (!targetId) return null;
 
     let data: UserProfileOut;
     try {
       data = await apiProfile(targetId, 100);
-    } catch {
-      return null;
+    } catch (error) {
+      // «Пользователя нет» — это только 404. Остальные сбои (422, 401, сеть)
+      // нельзя выдавать за отсутствующий профиль: пробрасываем сообщение наверх.
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
     }
 
     const person = toPerson(
@@ -891,7 +929,7 @@ export async function fetchProfile(handle: string): Promise<ProfileData | null> 
   }
 
   await delay(300);
-  const user = userByUsername(handle);
+  const user = handle === 'me' ? currentUser : userByUsername(handle);
   if (!user) return null;
 
   const person = toPerson(user);

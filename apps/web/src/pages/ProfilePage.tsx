@@ -37,15 +37,22 @@ const CITIES = [
   'Киров', 'Тула', 'Калининград', 'Сочи', 'Севастополь', 'Сургут', 'Вологда',
 ];
 
+/** Человекочитаемый текст ошибки API для Notice. */
+const errorText = (error: unknown, fallback: string): string =>
+  error instanceof Error && error.message ? error.message : fallback;
+
 export function ProfilePage() {
   const { username } = useParams();
   const navigate = useNavigate();
   const current = getCurrentUser();
-  const handle = username ?? current.username;
-  const isOwn = handle === current.username;
+  // /me открывает свой профиль без username в URL — логика ниже сама подставит «me».
+  const handle = username ?? 'me';
+  const isOwn = !username || handle === current.username;
 
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [missing, setMissing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -69,41 +76,61 @@ export function ProfilePage() {
     // oxlint-disable-next-line react/set-state-in-effect -- смена username в URL = новый запрос
     setProfile(null);
     setMissing(false);
+    setLoadError(null);
+    setActionError(null);
     setEditing(false);
     setSaved(false);
 
-    void fetchProfile(handle).then((data) => {
-      if (!alive) return;
-      if (data) {
-        setProfile(data);
-        setForm({
-          name: data.person.name,
-          bio: data.person.bio,
-          location: data.person.location,
-        });
-        setPrivacy(data.settings.isPrivate);
-        setStyle(data.settings.style);
-      } else {
-        setMissing(true);
-      }
-    });
+    void fetchProfile(handle)
+      .then((data) => {
+        if (!alive) return;
+        if (data) {
+          setProfile(data);
+          setForm({
+            name: data.person.name,
+            bio: data.person.bio,
+            location: data.person.location,
+          });
+          setPrivacy(data.settings.isPrivate);
+          setStyle(data.settings.style);
+        } else {
+          setMissing(true);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!alive) return;
+        setLoadError(errorText(error, 'Не удалось загрузить профиль.'));
+      });
 
     return () => {
       alive = false;
     };
   }, [handle]);
 
-  const reload = async () => {
-    const data = await fetchProfile(handle);
-    if (data) setProfile(data);
+  const reload = async (): Promise<ProfileData | null> => {
+    setLoadError(null);
+    try {
+      const data = await fetchProfile(handle);
+      if (data) {
+        setProfile(data);
+        setMissing(false);
+      }
+      return data;
+    } catch (error) {
+      setLoadError(errorText(error, 'Не удалось загрузить профиль.'));
+      return null;
+    }
   };
 
   const handleRelation = async (accept: boolean) => {
     if (!profile) return;
     setBusy(true);
+    setActionError(null);
     try {
       await respondToRequest(profile.person.id, accept);
       await reload();
+    } catch (error) {
+      setActionError(errorText(error, 'Не удалось обработать заявку.'));
     } finally {
       setBusy(false);
     }
@@ -112,9 +139,12 @@ export function ProfilePage() {
   const handleAdd = async () => {
     if (!profile) return;
     setBusy(true);
+    setActionError(null);
     try {
       await sendRequest(profile.person.id);
       await reload();
+    } catch (error) {
+      setActionError(errorText(error, 'Не удалось отправить заявку.'));
     } finally {
       setBusy(false);
     }
@@ -124,12 +154,15 @@ export function ProfilePage() {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
+    setActionError(null);
     try {
       await updateProfile({ ...form, isPrivate: privacy, style });
       await reload();
       setEditing(false);
       setSaved(true);
       window.setTimeout(() => setSaved(false), 3200);
+    } catch (error) {
+      setActionError(errorText(error, 'Не удалось сохранить профиль.'));
     } finally {
       setBusy(false);
     }
@@ -169,8 +202,8 @@ export function ProfilePage() {
     try {
       await uploadAvatar(file);
       await reload();
-    } catch {
-      setAvatarError('Не удалось загрузить аватар.');
+    } catch (error) {
+      setAvatarError(errorText(error, 'Не удалось загрузить аватар.'));
     } finally {
       setAvatarBusy(false);
     }
@@ -209,6 +242,7 @@ export function ProfilePage() {
     if (!profile || busy) return;
     setPrivacy(next);
     setBusy(true);
+    setActionError(null);
     try {
       await updateProfile({
         name: profile.person.name,
@@ -218,6 +252,8 @@ export function ProfilePage() {
         style: profile.settings.style,
       });
       await reload();
+    } catch (error) {
+      setActionError(errorText(error, 'Не удалось изменить приватность.'));
     } finally {
       setBusy(false);
     }
@@ -245,8 +281,13 @@ export function ProfilePage() {
   };
 
   const handleDeletePost = async (postId: string) => {
-    await deletePost(postId);
-    await reload();
+    setActionError(null);
+    try {
+      await deletePost(postId);
+      await reload();
+    } catch (error) {
+      setActionError(errorText(error, 'Не удалось удалить запись.'));
+    }
   };
 
   const people: Record<string, SocialUser> = {};
@@ -278,7 +319,18 @@ export function ProfilePage() {
   return (
     <AppShell>
       <div className="profile">
-        {missing && (
+        {loadError && !profile && (
+          <div className="profile__missing">
+            <Icon name="shield" size={28} />
+            <h1 className="profile__missing-title">Не удалось открыть профиль</h1>
+            <p className="profile__missing-text">{loadError}</p>
+            <Button icon="arrow-right" iconSide="left" onClick={() => void reload()}>
+              Попробовать снова
+            </Button>
+          </div>
+        )}
+
+        {missing && !loadError && (
           <div className="profile__missing">
             <Icon name="users" size={28} />
             <h1 className="profile__missing-title">Такого профиля нет</h1>
@@ -291,7 +343,9 @@ export function ProfilePage() {
           </div>
         )}
 
-        {!profile && !missing && <p className="profile__ghost">Загружаем профиль…</p>}
+        {!profile && !missing && !loadError && (
+          <p className="profile__ghost">Загружаем профиль…</p>
+        )}
 
         {profile && (
           <>
@@ -439,6 +493,12 @@ export function ProfilePage() {
 
             {saved && (
               <Notice tone="success">Профиль обновлён. Изменения видны в ленте.</Notice>
+            )}
+
+            {actionError && (
+              <Notice tone="danger" icon="shield" title="Не получилось">
+                {actionError}
+              </Notice>
             )}
 
             {editing && isOwn && (

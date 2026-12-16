@@ -58,13 +58,17 @@ export function SettingsPage() {
 
   useEffect(() => {
     let alive = true;
-    void fetchProfile(current.username).then((data) => {
-      if (alive && data) setPrivacy(data.settings.isPrivate);
-    });
+    void fetchProfile('me')
+      .then((data) => {
+        if (alive && data) setPrivacy(data.settings.isPrivate);
+      })
+      .catch(() => {
+        // профиль настроек недоступен — остаёмся на локальном состоянии
+      });
     return () => {
       alive = false;
     };
-  }, [current.username]);
+  }, []);
 
   const flash = (message: string) => {
     setSaved(message);
@@ -77,7 +81,7 @@ export function SettingsPage() {
     setPrivacy(next);
     setBusy(true);
     try {
-      const data = await fetchProfile(current.username);
+      const data = await fetchProfile('me');
       await updateProfile({
         name: current.name,
         bio: current.bio,
@@ -86,6 +90,8 @@ export function SettingsPage() {
         style: data?.settings.style,
       });
       flash(next ? 'Профиль закрыт: посты видят только друзья.' : 'Профиль снова открыт.');
+    } catch {
+      flash('Не удалось изменить приватность профиля.');
     } finally {
       setBusy(false);
     }
