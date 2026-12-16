@@ -1,11 +1,11 @@
-/* Пост ленты: автор, текст, одно фото, лайк и комментарии. */
+/* Пост ленты: автор, текст, одно фото, лайк и комментарии.
+   Иерархия — кегль, вес и линейки. Никаких теней, размытий и градиентов. */
 
 .post {
-  padding: 18px;
-  border: 1px solid var(--color-line);
-  border-radius: 22px;
-  background: linear-gradient(170deg, rgba(26, 19, 62, 0.86), rgba(13, 9, 36, 0.92));
-  box-shadow: 0 24px 60px -40px rgba(4, 2, 20, 0.95);
+  padding: var(--pad-block);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
 }
 
 .post__head {
@@ -31,20 +31,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: 2px;
   background: transparent;
   color: var(--color-ink-faint);
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-    background var(--dur-fast) ease;
+    background-color var(--dur-fast) ease;
 }
 
 .post__delete:hover {
-  color: var(--color-danger);
-  border-color: rgba(255, 108, 138, 0.32);
-  background: rgba(255, 108, 138, 0.08);
+  color: var(--color-ink);
+  border-color: var(--color-line-strong);
+  background: var(--color-sand-soft);
 }
 
 .post__confirm {
@@ -56,19 +56,19 @@
 .post__confirm-yes,
 .post__confirm-no {
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: 2px;
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .post__confirm-yes {
-  border: 1px solid rgba(255, 108, 138, 0.4);
-  background: rgba(255, 108, 138, 0.14);
-  color: var(--color-danger);
+  border: 1px solid var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
 }
 
 .post__confirm-no {
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-line-strong);
   background: transparent;
   color: var(--color-ink-muted);
 }
@@ -80,13 +80,15 @@
   color: var(--color-ink);
   font-family: var(--font-display);
   font-size: 14.5px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   text-align: left;
+  transition: border-color var(--dur-fast) ease;
+  border-bottom: 1px solid transparent;
 }
 
 .post__author-link:hover {
-  color: var(--color-cyan);
+  border-bottom-color: var(--color-accent);
 }
 
 .post__sub {
@@ -94,17 +96,20 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  margin-top: 2px;
   color: var(--color-ink-faint);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
 }
 
 .post__dot {
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
 .post__text {
-  margin-top: 14px;
-  color: var(--color-ink-dim);
+  margin-top: 12px;
+  color: var(--color-ink-soft);
   font-size: 14.5px;
   line-height: 1.62;
   white-space: pre-wrap;
@@ -114,21 +119,10 @@
 .post__media {
   position: relative;
   margin: 14px 0 12px;
-  border-radius: 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  background: var(--color-paper);
   overflow: hidden;
-  border: 1px solid rgba(168, 150, 255, 0.12);
-  background: var(--color-deep);
-}
-
-/* Размытая копия фото заполняет поля вместо чёрных полос. */
-.post__media-blur {
-  position: absolute;
-  inset: -14%;
-  background-position: center;
-  background-size: cover;
-  filter: blur(26px) saturate(1.15);
-  opacity: 0.55;
-  pointer-events: none;
 }
 
 .post__image {
@@ -137,19 +131,18 @@
   /* Карточка 4:5 и сторис 9:16 не должны обрезаться: показываем целиком. */
   max-height: 640px;
   object-fit: contain;
-  background: rgba(6, 4, 20, 0.9);
+  background: var(--color-paper);
 }
 
-/* Высокую карточку центрируем без пустых полос по бокам. */
 .post__media .post__image {
   width: auto;
   max-width: 100%;
   margin: 0 auto;
-  background: transparent;
 }
 
 .post__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 14px;
@@ -159,25 +152,29 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  background: rgba(12, 8, 34, 0.5);
+  padding: 6px 10px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: transparent;
   color: var(--color-ink-muted);
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-    background var(--dur-fast) ease;
+    background-color var(--dur-fast) ease;
 }
 
 .post__action:hover {
   color: var(--color-ink);
-  border-color: var(--color-line-strong);
+  border-color: var(--color-ink);
+  background: var(--color-sand-soft);
 }
 
 .post__action--liked {
-  color: #ffb3d2;
-  border-color: rgba(255, 143, 199, 0.42);
-  background: rgba(255, 143, 199, 0.1);
+  color: var(--color-ink);
+  border-color: var(--color-ink);
+  background: var(--color-mint-soft);
 }
 
 .post__action--liked svg {
@@ -211,22 +208,33 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
-  font-size: 11.5px;
   color: var(--color-ink-faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .post-comments__name {
-  color: var(--color-ink-dim);
-  font-weight: 600;
+  color: var(--color-ink);
+  font-family: var(--font-display);
   font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
 }
 
 .post-comments__text {
   margin-top: 2px;
-  color: var(--color-ink-dim);
+  color: var(--color-ink-soft);
   font-size: 13.5px;
   line-height: 1.55;
   overflow-wrap: anywhere;
+}
+
+.post-comments__empty {
+  color: var(--color-ink-faint);
+  font-size: 12.5px;
 }
 
 .post-comments__form {
@@ -239,13 +247,13 @@
 .post-comments__input {
   flex: 1;
   min-width: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  background: rgba(7, 4, 28, 0.6);
+  padding: 9px 12px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: var(--color-paper);
   color: var(--color-ink);
-  font-size: 13.5px; /* 16px только для полей входа: здесь зум не критичен */
-  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+  font-size: 13.5px;
+  transition: border-color var(--dur-fast) ease;
 }
 
 .post-comments__input::placeholder {
@@ -254,21 +262,28 @@
 
 .post-comments__input:focus {
   outline: none;
-  border-color: rgba(99, 230, 255, 0.5);
-  box-shadow: 0 0 0 3px rgba(99, 230, 255, 0.1);
+  border-color: var(--color-ink);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
 }
 
 .post-comments__send {
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border: 1px solid var(--color-line-strong);
-  border-radius: 50%;
-  background: rgba(99, 230, 255, 0.1);
-  color: var(--color-cyan);
-  transition: background var(--dur-fast) ease, opacity var(--dur-fast) ease;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--color-ink-muted);
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease, opacity var(--dur-fast) ease;
+}
+
+.post-comments__send:hover:not(:disabled) {
+  border-color: var(--color-ink);
+  background: var(--color-mint-soft);
+  color: var(--color-ink);
 }
 
 .post-comments__send:disabled {
@@ -288,13 +303,17 @@
   margin-top: 6px;
   padding: 0;
   border: 0;
+  border-bottom: 1px solid var(--color-accent-line);
   background: transparent;
-  color: var(--color-cyan);
-  font-size: 12.5px;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .post__more:hover {
-  color: #fff;
+  border-bottom-color: var(--color-ink);
 }
 
 .post__mention {
@@ -302,22 +321,22 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-cyan);
+  color: var(--color-ink);
   font: inherit;
+  border-bottom: 1px solid var(--color-accent-line);
 }
 
 .post__mention:hover {
-  text-decoration: underline;
+  border-bottom-color: var(--color-ink);
 }
 
 .post__badge {
-  padding: 2px 7px;
-  border: 1px solid rgba(139, 109, 255, 0.35);
-  border-radius: var(--radius-pill);
-  background: rgba(139, 109, 255, 0.12);
-  color: var(--color-ink-dim);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  color: var(--color-ink-muted);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -336,8 +355,9 @@
   margin-top: 12px;
   padding: 12px 14px;
   border: 1px solid var(--color-line);
-  border-radius: 16px;
-  background: rgba(7, 4, 28, 0.5);
+  border-left: 2px solid var(--color-accent);
+  border-radius: 2px;
+  background: var(--color-paper);
 }
 
 .post__quote-head {
@@ -346,14 +366,17 @@
   align-items: center;
   gap: 6px;
   color: var(--color-ink-faint);
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
 }
 
 .post__quote-name {
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .post__quote-user {
@@ -362,7 +385,7 @@
 
 .post__quote-text {
   margin-top: 6px;
-  color: var(--color-ink-dim);
+  color: var(--color-ink-soft);
   font-size: 13.5px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -371,7 +394,8 @@
 
 .post__media-open--quote {
   margin-top: 10px;
-  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
   overflow: hidden;
 }
 
@@ -380,7 +404,7 @@
 }
 
 .post__action--active {
-  border-color: rgba(99, 230, 255, 0.4);
-  background: rgba(99, 230, 255, 0.1);
+  border-color: var(--color-ink);
+  background: var(--color-mint-soft);
   color: var(--color-ink);
 }

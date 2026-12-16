@@ -1,12 +1,13 @@
-/* Профиль: обложка, статистика, посты и друзья. */
+/* Профиль: обложка, статистика, посты, друзья и безопасность.
+   Плоские заливки палитры, линейки 1px, острые углы. */
 
 .profile {
   display: grid;
-  gap: 16px;
+  gap: 22px;
 }
 
 .profile__ghost {
-  padding: 26px 4px;
+  padding: 22px var(--pad-block);
   color: var(--color-ink-faint);
   font-size: 13px;
 }
@@ -15,22 +16,22 @@
   display: grid;
   justify-items: start;
   gap: 10px;
-  padding: 32px;
-  border: 1px dashed rgba(168, 150, 255, 0.24);
-  border-radius: 24px;
+  padding: 28px;
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 2px;
   color: var(--color-ink-muted);
 }
 
 .profile__missing-title {
   font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-ink);
 }
 
 .profile__missing-text {
   max-width: 48ch;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -39,47 +40,10 @@
 .profile-cover {
   position: relative;
   padding: 22px;
-  border: 1px solid var(--color-line);
-  border-radius: 26px;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
   overflow: hidden;
-}
-
-.profile-cover::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(70% 60% at 90% 0%, rgba(99, 230, 255, 0.16), transparent 66%),
-    linear-gradient(180deg, transparent 30%, rgba(9, 6, 28, 0.55));
-  pointer-events: none;
-}
-
-.profile-cover--violet {
-  background: linear-gradient(160deg, rgba(108, 77, 246, 0.38), rgba(16, 10, 42, 0.96) 62%);
-}
-
-.profile-cover--blue {
-  background: linear-gradient(160deg, rgba(79, 124, 255, 0.34), rgba(12, 10, 42, 0.96) 62%);
-}
-
-.profile-cover--cyan {
-  background: linear-gradient(160deg, rgba(37, 184, 221, 0.3), rgba(10, 14, 40, 0.96) 62%);
-}
-
-.profile-cover--orchid {
-  background: linear-gradient(160deg, rgba(192, 123, 255, 0.34), rgba(20, 10, 40, 0.96) 62%);
-}
-
-.profile-cover__orbit {
-  position: absolute;
-  top: -42%;
-  right: -12%;
-  width: 440px;
-  height: 440px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 50%;
-  transform: rotate(-22deg) scaleY(0.6);
-  pointer-events: none;
 }
 
 .profile-cover__head {
@@ -91,8 +55,7 @@
 }
 
 .profile-cover__avatar {
-  --avatar-size: 88px;
-  box-shadow: 0 0 0 4px rgba(9, 6, 28, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  --avatar-size: 82px;
 }
 
 .profile-cover__meta {
@@ -101,9 +64,10 @@
 
 .profile-cover__name {
   font-family: var(--font-display);
-  font-size: clamp(21px, 3.6vw, 27px);
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  font-size: clamp(22px, 3.2vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
   overflow-wrap: anywhere;
 }
 
@@ -112,13 +76,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 7px;
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--color-ink-muted);
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
 }
 
 .profile-cover__dot {
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
 .profile-cover__bio {
@@ -126,7 +92,7 @@
   z-index: 1;
   margin-top: 14px;
   max-width: 62ch;
-  color: var(--color-ink-dim);
+  color: var(--color-ink-soft);
   font-size: 13.5px;
   line-height: 1.6;
 }
@@ -136,8 +102,10 @@
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 22px;
+  gap: 10px 24px;
   margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line-strong);
 }
 
 .profile-cover__stats li {
@@ -145,14 +113,18 @@
   align-items: baseline;
   gap: 6px;
   color: var(--color-ink-muted);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .profile-cover__stats strong {
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .profile-cover__actions {
@@ -165,53 +137,149 @@
   margin-top: 18px;
 }
 
-.profile-cover__status {
+.profile-cover__status,
+.profile-cover__privacy {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
-  border: 1px solid rgba(100, 230, 176, 0.28);
-  border-radius: var(--radius-pill);
-  background: rgba(100, 230, 176, 0.1);
-  color: var(--color-success);
-  font-size: 12.5px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-ink);
+  border-radius: 2px;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profile-cover__status--muted {
+  border-color: var(--color-line-strong);
+  color: var(--color-ink-muted);
 }
 
 .profile-cover__cards {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 13px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  color: var(--color-ink-dim);
-  font-size: 12.5px;
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  padding: 7px 11px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 
 .profile-cover__cards:hover {
-  color: var(--color-cyan);
-  border-color: var(--color-line-cyan);
+  border-color: var(--color-ink);
+  background: var(--color-sand-soft);
 }
 
+.profile-cover__locked-note {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  color: var(--color-ink-muted);
+  font-size: 12.5px;
+}
+
+/* Размер обложки */
+.profile-cover--compact { padding: 16px; }
+.profile-cover--regular { padding: 22px; }
+.profile-cover--tall { padding: 36px 22px; }
+
+/* Планета — плоский геометрический круг с линейкой, без «3D-шарика». */
+.profile-cover__planet {
+  position: absolute;
+  top: -76px;
+  width: 216px;
+  height: 216px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-paper));
+  pointer-events: none;
+}
+
+.profile-cover__planet--right { right: -52px; }
+.profile-cover__planet--left { top: -92px; left: -58px; width: 190px; height: 190px; }
+
+/* ---------- Своё фото обложки ---------- */
+
+.profile-cover--photo {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+}
+
+.profile-cover__photo-button {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.profile-cover__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center;
+}
+
+/* Плоская плашка под текстом вместо градиента: он остаётся читаемым. */
+.profile-cover__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-ink) 58%, transparent);
+  pointer-events: none;
+}
+
+.profile-cover--photo .profile-cover__name,
+.profile-cover--photo .profile-cover__stats strong,
+.profile-cover--photo .profile-cover__bio,
+.profile-cover--photo .profile-cover__handle,
+.profile-cover--photo .profile-cover__locked-note {
+  color: var(--color-paper);
+}
+
+.profile-cover--photo .profile-cover__stats li {
+  color: color-mix(in srgb, var(--color-paper) 76%, transparent);
+}
+
+.profile-cover--photo .profile-cover__stats {
+  border-top-color: color-mix(in srgb, var(--color-paper) 40%, transparent);
+}
+
+.profile-cover--photo .profile-cover__planet {
+  display: none;
+}
 /* ---------- Редактирование ---------- */
 
 .profile-edit {
   display: grid;
-  gap: 12px;
-  padding: 18px;
-  border: 1px solid rgba(99, 230, 255, 0.22);
-  border-radius: 22px;
-  background: rgba(13, 9, 36, 0.82);
+  gap: 14px;
+  padding: var(--pad-block);
+  border: 1px solid var(--color-ink);
+  border-radius: 2px;
+  background: var(--color-paper);
 }
 
 .profile-edit__title {
-  font-family: var(--font-display);
-  font-size: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-ink-dim);
 }
 
 .profile-edit__row {
@@ -224,23 +292,26 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12.5px;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
   font-weight: 500;
-  color: var(--color-ink-dim);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .profile-edit__count {
   color: var(--color-ink-faint);
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 400;
 }
 
 .profile-edit__bio {
   width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-field);
-  background: rgba(7, 4, 28, 0.6);
+  padding: 11px 12px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: var(--color-paper);
   color: var(--color-ink);
   font-size: 14px;
   line-height: 1.5;
@@ -249,13 +320,15 @@
 
 .profile-edit__bio:focus {
   outline: none;
-  border-color: rgba(99, 230, 255, 0.5);
-  box-shadow: 0 0 0 3px rgba(99, 230, 255, 0.1);
+  border-color: var(--color-ink);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
 }
 
 .profile-edit__actions {
   display: flex;
   gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line);
 }
 
 .profile-edit__avatar {
@@ -264,8 +337,8 @@
   gap: 14px;
   padding: 12px;
   border: 1px solid var(--color-line);
-  border-radius: 16px;
-  background: rgba(7, 4, 28, 0.42);
+  border-radius: 2px;
+  background: var(--color-paper);
 }
 
 .profile-edit__avatar-meta {
@@ -278,249 +351,34 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  color: var(--color-ink-dim);
-  font-size: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 
 .profile-edit__attach:hover {
-  color: var(--color-cyan);
-  border-color: var(--color-line-cyan);
+  border-color: var(--color-ink);
+  background: var(--color-mint-soft);
 }
 
 .profile-edit__avatar-hint {
   color: var(--color-ink-faint);
-  font-size: 11px;
+  font-size: 10.5px;
+  line-height: 1.4;
 }
 
 .profile-edit__avatar-error {
-  color: var(--color-danger);
-  font-size: 11.5px;
-}
-
-/* ---------- Тело: посты и друзья ---------- */
-
-.profile__body {
-  display: grid;
-  gap: 18px;
-  align-items: start;
-}
-
-.profile__section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.profile__section-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 10px;
-  color: var(--color-cyan);
-  font-size: 12px;
-}
-
-.profile__section-link:hover {
-  color: #fff;
-}
-
-.profile__section-title {
-  margin-bottom: 10px;
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-ink-dim);
-}
-
-.profile__list {
-  display: grid;
-  gap: 14px;
-}
-
-.profile__friends {
-  min-width: 0;
-}
-
-.profile__friend-list {
-  display: grid;
-  gap: 2px;
-}
-
-.profile-friend {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  margin: 0 -8px;
-  border-radius: 12px;
-  transition: background var(--dur-fast) ease;
-}
-
-.profile-friend:hover {
-  background: rgba(168, 150, 255, 0.08);
-}
-
-.profile-friend__meta {
-  display: grid;
-  min-width: 0;
-}
-
-.profile-friend__name {
-  color: var(--color-ink-dim);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.profile-friend__sub {
-  color: var(--color-ink-faint);
-  font-size: 11.5px;
-}
-
-.profile__friends-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-line);
-  color: var(--color-cyan);
-  font-size: 12.5px;
-}
-
-@media (min-width: 620px) {
-  .profile-edit__row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1000px) {
-  .profile__body {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.7fr);
-    gap: 22px;
-  }
-
-  .profile-cover {
-    padding: 26px;
-  }
-}
-
-/* ---------- Оформление и приватность ---------- */
-
-/* Размер обложки. Правила стоят после медиазапроса, чтобы не перебиваться им. */
-.profile-cover--compact {
-  padding: 16px;
-}
-
-.profile-cover--regular {
-  padding: 22px;
-}
-
-.profile-cover--tall {
-  padding: 36px 22px;
-}
-
-.profile-cover__planet {
-  position: absolute;
-  top: -76px;
-  width: 216px;
-  height: 216px;
-  border-radius: 50%;
-  opacity: 0.42;
-  pointer-events: none;
-}
-
-/* Кольцо вокруг планеты: тонкий эллипс, а не второй круг. */
-.profile-cover__planet::after {
-  content: '';
-  position: absolute;
-  inset: 18% -22%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 50%;
-  transform: rotate(-22deg) scaleY(0.4);
-}
-
-.profile-cover__planet--right {
-  right: -52px;
-}
-
-.profile-cover__planet--left {
-  left: -58px;
-  top: -92px;
-  width: 190px;
-  height: 190px;
-}
-
-.profile-cover__privacy {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 11px;
-  border: 1px solid rgba(168, 150, 255, 0.24);
-  border-radius: var(--radius-pill);
-  background: rgba(9, 6, 28, 0.42);
-  color: var(--color-ink-dim);
-  font-size: 12px;
-}
-
-.profile-cover__locked-note {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 14px;
-  color: var(--color-ink-dim);
-  font-size: 12.5px;
-}
-
-.profile-cover__status--muted {
-  border-color: var(--color-line);
-  background: rgba(9, 6, 28, 0.42);
-  color: var(--color-ink-muted);
-}
-
-.profile__locked {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  padding: 28px;
-  border: 1px dashed rgba(168, 150, 255, 0.26);
-  border-radius: 24px;
-  background: rgba(13, 9, 36, 0.6);
-}
-
-.profile__locked-icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: rgba(139, 109, 255, 0.12);
-  color: var(--color-violet);
-}
-
-.profile__locked-title {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-.profile__locked-text {
-  max-width: 52ch;
-  color: var(--color-ink-muted);
-  font-size: 13px;
-  line-height: 1.6;
+  color: var(--color-ink);
+  font-size: 10.5px;
+  border-left: 2px solid var(--color-ink);
+  padding-left: 7px;
 }
 
 .profile-edit__section {
@@ -531,12 +389,12 @@
 }
 
 .profile-edit__subtitle {
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .profile-edit__field {
@@ -544,32 +402,33 @@
   gap: 7px;
 }
 
+/* Переключатель: квадратная плашка, без градиента. */
 .profile-edit__switch-row {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   padding: 12px;
-  border: 1px solid var(--color-line);
-  border-radius: 16px;
-  background: rgba(7, 4, 28, 0.4);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: var(--color-paper);
   text-align: left;
-  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
 .profile-edit__switch-row--on {
-  border-color: rgba(99, 230, 255, 0.4);
-  background: rgba(99, 230, 255, 0.07);
+  border-color: var(--color-ink);
+  background: var(--color-mint-soft);
 }
 
 .profile-edit__switch {
   position: relative;
   flex: 0 0 auto;
-  width: 42px;
-  height: 24px;
+  width: 38px;
+  height: 22px;
   margin-top: 1px;
-  border-radius: var(--radius-pill);
-  background: rgba(168, 150, 255, 0.2);
-  transition: background var(--dur-fast) ease;
+  border-radius: 2px;
+  background: var(--color-line-strong);
+  transition: background-color var(--dur-fast) ease;
 }
 
 .profile-edit__switch::after {
@@ -577,19 +436,18 @@
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #ffffff;
+  width: 16px;
+  height: 16px;
+  background: var(--color-paper);
   transition: transform var(--dur) var(--ease-out);
 }
 
 .profile-edit__switch-row--on .profile-edit__switch {
-  background: var(--gradient-accent);
+  background: var(--color-ink);
 }
 
 .profile-edit__switch-row--on .profile-edit__switch::after {
-  transform: translateX(18px);
+  transform: translateX(16px);
 }
 
 .profile-edit__switch-copy {
@@ -611,7 +469,7 @@
 
 .profile-edit__hint {
   color: var(--color-ink-faint);
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.5;
 }
 
@@ -624,12 +482,13 @@
 .profile-edit__swatch {
   width: 42px;
   height: 28px;
-  border: 1px solid var(--color-line);
-  border-radius: 9px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
 }
 
 .profile-edit__swatch--active {
-  box-shadow: 0 0 0 2px var(--color-void), 0 0 0 4px rgba(99, 230, 255, 0.6);
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 3px var(--color-ink);
 }
 
 .profile-edit__accents {
@@ -642,14 +501,14 @@
 .profile-edit__accent {
   width: 26px;
   height: 26px;
-  border: 2px solid rgba(255, 255, 255, 0.14);
-  border-radius: 50%;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
   transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .profile-edit__accent--active {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16);
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 3px var(--color-ink);
 }
 
 .profile-edit__color {
@@ -657,7 +516,7 @@
   width: 28px;
   height: 28px;
   border: 1px dashed var(--color-line-strong);
-  border-radius: 50%;
+  border-radius: 2px;
   overflow: hidden;
   cursor: pointer;
 }
@@ -680,44 +539,35 @@
 }
 
 .profile-edit__chip {
-  padding: 6px 11px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  background: rgba(7, 4, 28, 0.5);
+  padding: 6px 10px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: var(--color-paper);
   color: var(--color-ink-muted);
-  font-size: 11.5px;
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
 }
 
 .profile-edit__chip--active {
-  border-color: rgba(99, 230, 255, 0.45);
-  background: rgba(99, 230, 255, 0.09);
+  border-color: var(--color-ink);
+  background: var(--color-mint-soft);
   color: var(--color-ink);
 }
 
-/* ---------- Своё фото обложки ---------- */
-
-.profile-cover--photo {
-  background: #0a0722;
+.profile-edit__chip--file {
+  cursor: pointer;
 }
 
-.profile-cover__photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform-origin: center;
+.profile-edit__chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
-.profile-cover__scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(6, 4, 20, 0.18), rgba(6, 4, 20, 0.86) 74%);
-  pointer-events: none;
-}
-
-/* ---------- Селект города ---------- */
+/* ---------- Селект города и обрезка обложки ---------- */
 
 .profile-edit__select-field {
   display: grid;
@@ -728,21 +578,19 @@
 .profile-edit__select {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: rgba(7, 4, 28, 0.6);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: var(--color-paper);
   color: var(--color-ink);
   font: inherit;
   font-size: 14px;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 .profile-edit__select:focus-visible {
-  outline: 2px solid rgba(99, 230, 255, 0.5);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
-
-/* ---------- Обрезка обложки ---------- */
 
 .profile-crop {
   display: grid;
@@ -750,16 +598,17 @@
   gap: 14px;
   padding: 12px;
   border: 1px solid var(--color-line);
-  border-radius: 18px;
-  background: rgba(7, 4, 28, 0.45);
+  border-radius: 2px;
+  background: var(--color-paper);
 }
 
 .profile-crop__frame {
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 7;
-  border-radius: 12px;
-  background: #0a0722;
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  background: var(--color-paper);
 }
 
 .profile-crop__frame img {
@@ -779,15 +628,16 @@
   display: grid;
   gap: 5px;
   color: var(--color-ink-muted);
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
 }
 
 .profile-crop__field input[type='range'] {
   width: 100%;
-  accent-color: #7ea8ff;
+  accent-color: var(--color-ink);
 }
 
-/* Неактивные настройки, когда обложку перекрывает фото. */
 .profile-edit__field--muted {
   opacity: 0.45;
 }
@@ -798,34 +648,27 @@
   pointer-events: none;
 }
 
-.profile-edit__chip--file {
-  cursor: pointer;
-}
-
-.profile-edit__chip:disabled {
-  cursor: not-allowed;
-}
-
-.profile-edit__chip[disabled] {
-  opacity: 0.6;
-}
-
-/* ---------- Безопасность ---------- */
+/* ---------- Безопасность ----------
+   Слой выше шапки, панель начинается ПОД шапкой и прокручивается внутри. */
 
 .security {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  z-index: 80;
   display: grid;
-  place-items: center;
-  padding: 16px;
+  align-items: start;
+  justify-items: center;
+  padding: calc(var(--topbar-h) + 18px) 16px calc(16px + var(--safe-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: security-fade var(--dur) var(--ease-out) both;
 }
 
 .security__backdrop {
-  position: absolute;
+  position: fixed;
   inset: 0;
   border: 0;
-  background: rgba(4, 2, 16, 0.74);
+  background: var(--color-scrim);
 }
 
 .security__panel {
@@ -833,14 +676,14 @@
   display: grid;
   gap: 16px;
   width: min(540px, 100%);
-  max-height: min(88dvh, 780px);
+  max-height: calc(100dvh - var(--topbar-h) - 44px);
   padding: 22px;
-  border: 1px solid var(--color-line-strong, rgba(168, 150, 255, 0.28));
-  border-radius: 24px;
-  background: linear-gradient(170deg, #1c1448, #0c0826 72%);
-  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.9);
+  border: 1px solid var(--color-ink);
+  border-radius: 2px;
+  background: var(--color-paper);
   overflow-y: auto;
   overscroll-behavior: contain;
+  animation: security-in var(--dur-slow) var(--ease-out) both;
 }
 
 .security__head {
@@ -848,19 +691,24 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-line-strong);
 }
 
 .security__title {
   font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
 }
 
 .security__sub {
-  margin-top: 3px;
+  margin-top: 4px;
   color: var(--color-ink-muted);
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
 }
 
 .security__close {
@@ -869,15 +717,18 @@
   width: 32px;
   height: 32px;
   flex: none;
-  border: 1px solid var(--color-line);
-  border-radius: 50%;
-  background: rgba(7, 4, 28, 0.6);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: var(--color-paper);
   color: var(--color-ink-muted);
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
 }
 
 .security__close:hover {
   color: var(--color-ink);
-  border-color: var(--color-line-strong, rgba(168, 150, 255, 0.28));
+  border-color: var(--color-ink);
+  background: var(--color-sand-soft);
 }
 
 .security__section {
@@ -887,7 +738,7 @@
 
 .security__hint {
   color: var(--color-ink-faint);
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.55;
 }
 
@@ -901,23 +752,209 @@
 .security__form-title {
   font-family: var(--font-display);
   font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* Кнопка формы — по левому краю, без растягивания на всю ширину. */
+.security__form > .button {
+  justify-self: start;
 }
 
+
+
 .security__error {
-  color: var(--color-danger, #ff8a9a);
-  font-size: 12px;
+  color: var(--color-ink);
+  font-size: 11.5px;
+  border-left: 2px solid var(--color-ink);
+  padding-left: 8px;
 }
 
 .security__done {
   padding: 10px 12px;
-  border: 1px solid rgba(100, 230, 176, 0.3);
-  border-radius: 12px;
-  background: rgba(100, 230, 176, 0.08);
-  color: var(--color-success, #64e6b0);
-  font-size: 12px;
+  border: 1px solid var(--color-ink);
+  border-radius: 2px;
+  background: var(--color-mint-soft);
+  color: var(--color-ink);
+  font-size: 11.5px;
   line-height: 1.5;
+}
+
+@keyframes security-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes security-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Тело профиля: посты и друзья ---------- */
+
+.profile__body {
+  display: grid;
+  gap: 22px;
+  align-items: start;
+}
+
+.profile__posts {
+  min-width: 0;
+}
+
+.profile__section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Заголовки разделов стоят по краю текста постов (--pad-block). */
+.profile__section-title {
+  margin-bottom: 10px;
+  padding: 0 var(--pad-block) 8px;
+  border-bottom: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.profile__section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 10px;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--color-accent-line);
+}
+
+.profile__section-link:hover {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-ink);
+}
+
+.profile__list {
+  display: grid;
+  gap: 16px;
+}
+
+.profile__friends {
+  min-width: 0;
+}
+
+.profile__friend-list {
+  display: grid;
+  gap: 2px;
+}
+
+.profile-friend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px;
+  margin: 0 -6px;
+  border-radius: 2px;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.profile-friend:hover {
+  background: var(--color-mint-soft);
+}
+
+.profile-friend__meta {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.profile-friend__name {
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.profile-friend__sub {
+  color: var(--color-ink-faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+
+.profile__friends-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profile__friends-link:hover {
+  border-top-color: var(--color-ink);
+}
+
+/* ---------- Закрытый профиль ---------- */
+
+.profile__locked {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 28px;
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 2px;
+  background: var(--color-paper);
+}
+
+.profile__locked-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+}
+
+.profile__locked-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.profile__locked-text {
+  max-width: 52ch;
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (min-width: 620px) {
+  .profile-edit__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  .profile__body {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.75fr);
+    gap: 28px;
+  }
+
+  .profile-cover {
+    padding: 24px;
+  }
 }
 
 @media (max-width: 620px) {
@@ -927,6 +964,12 @@
 
   .security__panel {
     padding: 18px;
-    border-radius: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .security,
+  .security__panel {
+    animation: none;
   }
 }

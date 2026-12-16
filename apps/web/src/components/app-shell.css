@@ -1,59 +1,148 @@
-/* Каркас приложения: фон, верхняя панель, нижние вкладки. */
+/* Каркас приложения: рельс навигации, колонка контента, строка аккаунта. */
 
 .app {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--color-paper);
+}
+
+/* ---------- Вертикальный рельс (десктоп) ---------- */
+
+.app__rail {
+  display: none;
+}
+
+.app__rail-head {
+  padding: 0 24px;
+}
+
+.app__rail-foot {
+  display: grid;
+  gap: 3px;
+  padding: 0 24px;
+  color: var(--color-ink-faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+/* Пункты фиксированной высоты: по ним ровно едет индикатор. */
+.app__nav {
+  position: relative;
+  align-self: start;
+  display: grid;
+  align-content: start;
+  grid-auto-rows: 52px;
+  border-top: 1px solid var(--color-line-strong);
+  border-bottom: 1px solid var(--color-line-strong);
+}
+
+.app__nav-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 52px;
+  background: var(--color-ink);
+  transform: translateY(calc(var(--nav-index, 0) * 52px));
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.app__nav-item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px;
+  color: var(--color-ink-muted);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.app__nav-item:hover {
+  background: var(--color-sand-soft);
+  color: var(--color-ink);
+}
+
+.app__nav-item--active {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.app__nav-index {
+  color: var(--color-ink-faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.app__nav-item--active .app__nav-index {
+  color: var(--color-ink);
+}
+
+.app__nav-icon {
+  display: grid;
+  place-items: center;
+  color: currentColor;
+  opacity: 0.85;
+}
+
+/* ---------- Колонка контента ---------- */
+
+.app__column {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
-  background: var(--color-void);
+  min-width: 0;
 }
 
-/* Статичный «космос»: градиенты + сетка звёзд одним фоном.
-   Никаких анимаций — страница с лентой не должна перерисовываться. */
-.app__sky {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  background:
-    radial-gradient(58% 46% at 84% -4%, rgba(108, 77, 246, 0.22), transparent 70%),
-    radial-gradient(46% 38% at 4% 8%, rgba(79, 124, 255, 0.16), transparent 72%),
-    radial-gradient(40% 30% at 50% 108%, rgba(99, 230, 255, 0.1), transparent 70%),
-    var(--color-void);
-  pointer-events: none;
-}
-
-.app__sky::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: 0.5;
-  background-image:
-    radial-gradient(1.4px 1.4px at 22px 34px, rgba(255, 255, 255, 0.55), transparent),
-    radial-gradient(1px 1px at 128px 92px, rgba(207, 232, 255, 0.45), transparent),
-    radial-gradient(1.2px 1.2px at 74px 162px, rgba(226, 212, 255, 0.35), transparent),
-    radial-gradient(1px 1px at 186px 206px, rgba(255, 255, 255, 0.3), transparent);
-  background-size: 240px 240px;
-}
-
-.app__bar {
+/* Строка аккаунта: профиль и выход — по правому краю колонки контента. */
+.app__top {
   position: sticky;
   top: 0;
   z-index: 20;
-  border-bottom: 1px solid var(--color-line);
-  background: linear-gradient(180deg, rgba(9, 6, 28, 0.96), rgba(9, 6, 28, 0.88));
+  background: var(--color-paper);
+  border-bottom: 1px solid var(--color-line-strong);
 }
 
-.app__bar-inner {
+.app__top-inner {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   width: 100%;
   max-width: var(--content-max);
+  min-height: var(--topbar-h);
   margin: 0 auto;
-  padding: calc(10px + var(--safe-top)) var(--page-pad) 10px;
+  padding: 0 var(--page-pad);
 }
 
-.app__bar-actions {
+.app__top-brand {
+  display: inline-flex;
+}
+
+.app__crumb {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-left: 4px;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.app__crumb-index {
+  color: var(--color-ink-faint);
+}
+
+.app__account {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -64,126 +153,183 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 4px 10px 4px 4px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
 .app__me:hover {
-  border-color: var(--color-line-strong);
-  background: rgba(168, 150, 255, 0.07);
+  border-color: var(--color-ink);
+  background: var(--color-sand-soft);
+}
+
+.app__me-meta {
+  display: grid;
+  gap: 1px;
+  line-height: 1.15;
 }
 
 .app__me-name {
-  display: none;
-  color: var(--color-ink-dim);
-  font-size: 13px;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.app__me-user {
+  color: var(--color-ink-faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
 }
 
 .app__logout {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--color-line);
-  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
   background: transparent;
   color: var(--color-ink-muted);
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
 }
 
 .app__logout:hover {
+  border-color: var(--color-ink);
+  background: var(--color-sand-soft);
   color: var(--color-ink);
-  border-color: var(--color-line-strong);
 }
 
 .app__main {
-  position: relative;
-  z-index: 1;
-  flex: 1;
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  /* Место под нижней панелью, чтобы последний пост не уходил под неё. */
-  padding: 18px var(--page-pad) calc(112px + var(--safe-bottom));
+  padding: 22px var(--page-pad) calc(96px + var(--safe-bottom));
 }
 
-@media (min-width: 900px) {
-  .app__main {
-    padding-bottom: 124px;
-  }
+/* ---------- Нижние вкладки (телефон и планшет) ---------- */
 
-  .app__tabs {
-    bottom: 18px;
-    width: min(560px, calc(100% - 36px));
-    border-radius: var(--radius-pill);
-    background: rgba(12, 8, 34, 0.98);
-  }
-}
-
-/* ---------- Нижние вкладки (телефон) ---------- */
-
-/* Нижняя панель — единственная навигация: иконка + подпись, как в мессенджерах.
-   Плавающий док по центру: на телефоне тоже не липнет к краям. */
 .app__tabs {
   position: fixed;
   z-index: 30;
-  left: 50%;
-  bottom: calc(10px + var(--safe-bottom));
-  transform: translateX(-50%);
-  display: flex;
-  justify-content: space-around;
-  gap: 2px;
-  width: min(560px, calc(100% - 24px));
-  padding: 8px 8px;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 24px;
-  background: rgba(9, 6, 28, 0.97);
-  box-shadow: 0 26px 60px -30px rgba(4, 2, 20, 0.95);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--nav-count, 5), minmax(0, 1fr));
+  border-top: 1px solid var(--color-line-strong);
+  background: var(--color-paper);
+}
+
+/* Индикатор ячейки: 2px линейка над вкладкой, едет по сетке. */
+.app__tab-marker {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: calc(100% / var(--nav-count, 5));
+  height: 2px;
+  background: var(--color-ink);
+  transform: translateX(calc(var(--nav-index, 0) * 100%));
+  transition: transform var(--dur-slow) var(--ease-out);
 }
 
 .app__tab {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  flex: 1;
-  padding: 5px 2px;
-  border-radius: 12px;
-  color: var(--color-ink-faint);
-  transition: color var(--dur-fast) ease, background var(--dur-fast) ease;
+  min-height: 56px;
+  padding: 8px 2px calc(8px + var(--safe-bottom));
+  color: var(--color-ink-muted);
+  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.app__tab + .app__tab {
+  border-left: 1px solid var(--color-line);
+}
+
+.app__tab:hover {
+  background: var(--color-sand-soft);
+  color: var(--color-ink);
 }
 
 .app__tab--active {
-  color: var(--color-cyan);
-  background: rgba(99, 230, 255, 0.08);
+  color: var(--color-ink);
 }
 
 .app__tab-label {
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-@media (min-width: 780px) {
-  .app__me-name {
-    display: inline;
+/* ---------- Адаптив ---------- */
+
+@media (max-width: 1023px) {
+  .app__top-inner {
+    min-height: 54px;
+  }
+
+  .app__crumb {
+    display: none;
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 560px) {
+  .app__me-meta {
+    display: none;
+  }
+
   .app__me {
     padding: 3px;
-    border: 0;
+    border-color: transparent;
+  }
+
+  .app__logout {
+    padding: 0 8px;
+  }
+
+  .app__logout-label {
+    display: none;
   }
 }
 
+@media (min-width: 1024px) {
+  .app {
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  }
 
-/* Тихая тема: убираем звёзды и цветные туманности, оставляем ровный фон. */
-html[data-theme='quiet'] .app__sky {
-  background: var(--color-void);
-}
+  .app__rail {
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 26px;
+    height: 100dvh;
+    padding: 26px 0 22px;
+    border-right: 1px solid var(--color-line-strong);
+    background: var(--color-paper);
+  }
 
-html[data-theme='quiet'] .app__sky::after {
-  opacity: 0.12;
+  .app__top-brand {
+    display: none;
+  }
+
+  .app__main {
+    padding-bottom: 64px;
+  }
+
+  .app__tabs {
+    display: none;
+  }
 }

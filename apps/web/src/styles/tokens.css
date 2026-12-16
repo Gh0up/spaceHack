@@ -1,74 +1,97 @@
 /* ============================================================
    spaceHack · дизайн-токены
-   Палитра: космос, фиолетовый / синий / голубой.
-   Все значения — семантические роли, а не просто набор цветов.
+
+   Направление: швейцарский / международный типографический стиль.
+   Пять цветов палитры — единственный источник цвета. Производные
+   тона получаются смешением палитры (color-mix), новых оттенков нет.
+   Иерархию задают линейки 1px, воздух и кегль — не тени и не градиенты.
    ============================================================ */
 
 :root {
-  /* Типографика */
-  --font-display: 'Unbounded', 'Manrope', system-ui, -apple-system, sans-serif;
-  --font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* ---------- Типографика ---------- */
+  --font-display: 'Golos Text', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
 
-  /* Фон и поверхности */
-  --color-void: #07041c;
-  --color-deep: #0f0a2e;
-  --color-surface: #16103a;
-  --color-surface-raised: #1d1550;
-  --color-glass: rgba(22, 16, 58, 0.64);
-  --color-glass-strong: rgba(18, 12, 46, 0.86);
-  --color-wash: rgba(9, 6, 28, 0.55);
+  /* ---------- Палитра ---------- */
+  --color-paper: #F4F6F8;
+  --color-ink: #2F3E4E;
+  --color-accent: #7FA6B8;
+  --color-mint: #A8BFAE;
+  --color-sand: #D9C7B0;
 
-  /* Линии */
-  --color-line: rgba(168, 150, 255, 0.16);
-  --color-line-strong: rgba(168, 150, 255, 0.34);
-  --color-line-cyan: rgba(99, 230, 255, 0.45);
+  /* Производные тона — только смеси пяти цветов палитры */
+  --color-line: color-mix(in srgb, var(--color-ink) 13%, var(--color-paper));
+  --color-line-strong: color-mix(in srgb, var(--color-ink) 34%, var(--color-paper));
+  --color-ink-soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
+  --color-ink-muted: color-mix(in srgb, var(--color-ink) 58%, var(--color-paper));
+  --color-ink-faint: color-mix(in srgb, var(--color-ink) 44%, var(--color-paper));
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 16%, var(--color-paper));
+  --color-accent-line: color-mix(in srgb, var(--color-accent) 52%, var(--color-paper));
+  --color-mint-soft: color-mix(in srgb, var(--color-mint) 26%, var(--color-paper));
+  --color-sand-soft: color-mix(in srgb, var(--color-sand) 34%, var(--color-paper));
+  --color-scrim: color-mix(in srgb, var(--color-ink) 92%, transparent);
 
-  /* Текст */
-  --color-ink: #f4f1ff;
-  --color-ink-dim: #c3bce6;
-  --color-ink-muted: #8f88b8;
-  --color-ink-faint: #6f679c;
+  /* ---------- Поверхности: плоские и непрозрачные ---------- */
+  --color-surface: var(--color-paper);
+  --color-surface-raised: color-mix(in srgb, var(--color-ink) 4%, var(--color-paper));
 
-  /* Акценты */
-  --color-violet: #8b6dff;
-  --color-violet-deep: #6c4df6;
-  --color-blue: #4f7cff;
-  --color-cyan: #63e6ff;
-  --color-cyan-deep: #25b8dd;
+  /* ---------- Совместимость с прежними именами токенов ---------- */
+  --color-void: var(--color-paper);
+  --color-deep: var(--color-paper);
+  --color-glass: var(--color-paper);
+  --color-glass-strong: var(--color-paper);
+  --color-wash: color-mix(in srgb, var(--color-ink) 4%, var(--color-paper));
+  --color-line-cyan: var(--color-accent-line);
+  --color-ink-dim: var(--color-ink-soft);
+  --color-violet: var(--color-accent);
+  --color-violet-deep: var(--color-accent);
+  --color-blue: var(--color-accent);
+  --color-cyan: var(--color-accent);
+  --color-cyan-deep: var(--color-accent);
 
-  /* Семантика состояний */
-  --color-success: #64e6b0;
-  --color-warning: #ffc76b;
-  --color-danger: #ff7497;
+  /* Статусы различаются тоном палитры и подписью, а не «светофором» */
+  --color-success: var(--color-mint);
+  --color-warning: var(--color-sand);
+  --color-danger: var(--color-sand);
 
-  /* Градиенты */
-  --gradient-accent: linear-gradient(120deg, #8b6dff 0%, #4f7cff 52%, #63e6ff 100%);
-  --gradient-button: linear-gradient(115deg, #7150f8 0%, #5a6bfb 55%, #3f9cf5 100%);
-  --gradient-card: linear-gradient(160deg, rgba(34, 24, 78, 0.82) 0%, rgba(18, 12, 46, 0.9) 60%, rgba(13, 8, 34, 0.94) 100%);
+  /* Плоские заливки вместо прежних градиентов */
+  --gradient-accent: var(--color-accent);
+  --gradient-button: var(--color-ink);
+  --gradient-card: var(--color-paper);
 
-  /* Радиусы */
-  --radius-card: 28px;
-  --radius-tile: 22px;
-  --radius-field: 14px;
-  --radius-button: 16px;
-  --radius-pill: 999px;
+  /* ---------- Геометрия ---------- */
+  --radius-card: 2px;
+  --radius-tile: 2px;
+  --radius-field: 2px;
+  --radius-button: 2px;
+  --radius-pill: 2px;
 
-  /* Тени */
-  --shadow-card: 0 40px 120px -40px rgba(4, 2, 20, 0.95), 0 2px 0 rgba(255, 255, 255, 0.04) inset;
-  --shadow-button: 0 14px 34px -14px rgba(108, 77, 246, 0.9);
-  --shadow-tile: 0 24px 60px -28px rgba(4, 2, 20, 0.9);
-  --shadow-focus: 0 0 0 2px var(--color-void), 0 0 0 4px rgba(99, 230, 255, 0.72);
+  /* Тени убраны: вместо них линейки и воздух */
+  --shadow-card: none;
+  --shadow-button: none;
+  --shadow-tile: none;
+  --shadow-focus: 0 0 0 2px var(--color-accent);
 
-  /* Движение */
-  --dur-fast: 140ms;
-  --dur: 220ms;
-  --dur-slow: 420ms;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* ---------- Движение ---------- */
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 340ms;
+  --ease-out: cubic-bezier(0.2, 0.75, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0.75, 0.2, 1);
 
-  /* Сетка */
-  --page-pad: clamp(16px, 4vw, 44px);
-  --content-max: 1180px;
+  /* ---------- Сетка и ритм ---------- */
+  --page-pad: clamp(16px, 3.2vw, 40px);
+  --content-max: 1160px;
+  /* Вертикальный рельс навигации (десктоп) */
+  --rail-w: 232px;
+  /* Высота верхней строки аккаунта */
+  --topbar-h: 58px;
+  /* Внутренний отступ карточек: по нему выравниваются заголовки */
+  --pad-block: 20px;
+  --gap-block: 16px;
+  --gap-section: 36px;
+
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

@@ -1,4 +1,4 @@
-/* Главный экран: название, вход по почте, витрина модулей. */
+/* Главный экран: крупная типографика, тонкие линейки, указатель разделов. */
 
 .landing {
   overflow: hidden;
@@ -9,192 +9,127 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-line-strong);
 }
 
 .landing__main {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: center;
   align-items: center;
-  gap: clamp(32px, 7vh, 64px);
+  gap: 40px;
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: clamp(24px, 6vh, 72px) 0;
+  padding: clamp(28px, 7vh, 84px) 0;
 }
 
 .landing__copy {
-  max-width: 620px;
+  max-width: 560px;
   container-type: inline-size;
 }
 
-.landing__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 22px;
-  color: var(--color-cyan);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-}
-
-.landing__eyebrow::before {
-  content: '';
-  width: 34px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--color-cyan));
-}
-
 .landing__title {
+  margin-top: 18px;
   font-family: var(--font-display);
-  /* Размер привязан к ширине колонки, а не вьюпорта: слово не вылезает
-     за градиент и не наезжает на витрину модулей. */
-  font-size: clamp(40px, 14cqw, 96px);
-  font-weight: 500;
-  line-height: 0.96;
+  /* Кегль привязан к ширине колонки: слово не вылезает за сетку. */
+  font-size: clamp(44px, 15cqw, 104px);
+  font-weight: 700;
+  line-height: 0.9;
   letter-spacing: -0.055em;
-  filter: drop-shadow(0 18px 48px rgba(108, 77, 246, 0.28));
-}
-
-.landing__title-text {
-  display: inline-block;
-  background: linear-gradient(112deg, #f4f1ff 18%, #c3b3ff 58%, #63e6ff 96%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 .landing__title-accent {
-  color: transparent;
+  color: var(--color-ink-muted);
 }
 
 .landing__lead {
   margin-top: 24px;
   max-width: 44ch;
-  color: var(--color-ink-dim);
-  font-size: clamp(14.5px, 2.6vw, 16px);
-  line-height: 1.65;
+  color: var(--color-ink-soft);
+  font-size: clamp(14.5px, 2.4vw, 16px);
+  line-height: 1.6;
 }
 
 .landing__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 34px;
+  gap: 10px;
+  margin-top: 30px;
 }
 
 .landing__meta {
   margin-top: 22px;
   color: var(--color-ink-faint);
-  font-size: 12px;
-  letter-spacing: 0.05em;
-}
-
-/* ---------- Витрина модулей (десктоп) ---------- */
-
-.landing__showcase {
-  position: relative;
-  display: none;
-  min-height: 420px;
-}
-
-.landing__tile {
-  position: absolute;
-  width: 232px;
-  padding: 22px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-tile);
-  /* Без backdrop-filter: три бесконечные анимации поверх размытого фона
-     перерисовывали область каждый кадр. Плотный градиент выглядит так же. */
-  background: linear-gradient(160deg, rgba(30, 22, 72, 0.92), rgba(14, 9, 38, 0.96));
-  box-shadow: var(--shadow-tile);
-  transition: transform var(--dur-slow) var(--ease-out), border-color var(--dur) ease;
-}
-
-.landing__tile:hover {
-  border-color: var(--color-line-strong);
-}
-
-.landing__tile--1 {
-  top: 6%;
-  left: 0;
-  transform: rotate(-5deg);
-  animation: landing-float 9s ease-in-out infinite;
-}
-
-.landing__tile--2 {
-  top: 26%;
-  right: 0;
-  transform: rotate(4deg);
-  animation: landing-float 11s ease-in-out -2s infinite reverse;
-}
-
-.landing__tile--3 {
-  bottom: 0;
-  left: 18%;
-  transform: rotate(-2deg);
-  animation: landing-float 10s ease-in-out -4s infinite;
-}
-
-.landing__tile-icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 14px;
-  border: 1px solid rgba(99, 230, 255, 0.28);
-  border-radius: 12px;
-  background: rgba(99, 230, 255, 0.1);
-  color: var(--color-cyan);
-}
-
-.landing__tile-title {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-
-.landing__tile-text {
-  margin-top: 4px;
-  color: var(--color-ink-muted);
-  font-size: 12.5px;
-}
-
-.landing__tile-index {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  color: var(--color-ink-faint);
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-.landing__orbit {
-  position: absolute;
-  top: 8%;
-  right: -6%;
-  width: 520px;
-  height: 520px;
-  border: 1px solid rgba(168, 150, 255, 0.12);
-  border-radius: 50%;
-  transform: rotate(-24deg) scaleY(0.62);
-  pointer-events: none;
+/* ---------- Указатель разделов ---------- */
+
+.landing__index {
+  min-width: 0;
+  max-width: 440px;
 }
 
-.landing__orbit::after {
-  content: '';
-  position: absolute;
-  top: 12%;
-  left: 6%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-cyan);
-  box-shadow: 0 0 16px rgba(99, 230, 255, 0.8);
+.landing__index-title {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-ink);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.landing__index-list {
+  display: grid;
+}
+
+.landing__index-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.landing__index-number {
+  color: var(--color-ink-faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.landing__index-name {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.landing__index-text {
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.landing__index-row--link .landing__index-name {
+  border-bottom: 1px solid var(--color-accent-line);
+}
+
+.landing__index-row--link .landing__index-name:hover {
+  border-bottom-color: var(--color-ink);
 }
 
 /* ---------- Футер ---------- */
@@ -215,44 +150,33 @@
   border: 0;
   background: transparent;
   color: var(--color-ink-muted);
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   transition: color var(--dur-fast) ease;
 }
 
 .landing__replay:hover {
-  color: var(--color-cyan);
-}
-
-@keyframes landing-float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -10px; }
+  color: var(--color-ink);
 }
 
 @media (min-width: 900px) {
   .landing__main {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 40px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 48px;
   }
 
-  .landing__showcase {
-    display: block;
-  }
-}
-
-@media (min-width: 1400px) {
-  .landing__showcase {
-    min-height: 500px;
-  }
-
-  .landing__tile {
-    width: 252px;
+  .landing__index {
+    justify-self: end;
+    width: 100%;
   }
 }
 
 @media (max-width: 640px) {
   .landing__main {
-    align-content: center;
-    padding: 12vh 0 6vh;
+    align-content: start;
+    padding: 8vh 0 4vh;
   }
 
   .landing__actions {
@@ -268,10 +192,14 @@
   .landing__footer-actions {
     gap: 16px;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .landing__tile {
-    animation: none !important;
+  .landing__index-row {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .landing__index-text {
+    grid-column: 2;
+    text-align: left;
   }
 }

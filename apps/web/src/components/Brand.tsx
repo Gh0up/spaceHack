@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import './brand.css';
 
@@ -8,19 +7,11 @@ interface BrandProps {
   compact?: boolean;
 }
 
+/** Знак — плоская графика из палитры: орбита, планета, точка-спутник. */
 export function Brand({ to, compact }: BrandProps) {
-  const gradientId = useId();
-
   const content = (
     <>
       <svg className="brand__mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id={gradientId} x1="10" y1="10" x2="38" y2="38" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#d9c9ff" />
-            <stop offset="0.55" stopColor="#8b6dff" />
-            <stop offset="1" stopColor="#4f7cff" />
-          </linearGradient>
-        </defs>
         <ellipse
           cx="24"
           cy="24"
@@ -28,20 +19,18 @@ export function Brand({ to, compact }: BrandProps) {
           ry="7.4"
           transform="rotate(-18 24 24)"
           fill="none"
-          stroke="#63e6ff"
-          strokeOpacity="0.75"
+          stroke="var(--color-accent)"
           strokeWidth="1.6"
         />
-        <circle cx="24" cy="24" r="10.6" fill={`url(#${gradientId})`} />
+        <circle cx="24" cy="24" r="10.6" fill="var(--color-ink)" />
         <path
           d="M17.8 16.4a10.6 10.6 0 0 1 8.4-2.6"
           fill="none"
-          stroke="#f4f1ff"
-          strokeOpacity="0.85"
+          stroke="var(--color-paper)"
           strokeWidth="1.4"
           strokeLinecap="round"
         />
-        <circle cx="39.4" cy="12.6" r="1.5" fill="#63e6ff" />
+        <circle cx="39.4" cy="12.6" r="1.8" fill="var(--color-accent)" />
       </svg>
       <span className={compact ? 'brand__name brand__name--compact' : 'brand__name'}>
         space<span className="brand__name-accent">Hack</span>

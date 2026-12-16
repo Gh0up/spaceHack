@@ -1,13 +1,13 @@
-/* Информационные плашки: ошибка, подсказка, успех. */
+/* Информационные плашки: тон палитры + линейка, без свечения. */
 
 .notice {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: rgba(139, 109, 255, 0.08);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: var(--color-accent-soft);
   animation: notice-in var(--dur-slow) var(--ease-out) both;
 }
 
@@ -15,22 +15,24 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   margin-top: 1px;
-  border-radius: 9px;
-  background: rgba(139, 109, 255, 0.16);
-  color: var(--color-violet);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: var(--color-paper);
+  color: var(--color-ink);
 }
 
 .notice__text {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .notice__title {
+  font-family: var(--font-display);
   font-size: 13px;
   font-weight: 600;
   color: var(--color-ink);
@@ -39,7 +41,7 @@
 .notice__body {
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--color-ink-dim);
+  color: var(--color-ink-muted);
 }
 
 .notice__action {
@@ -47,26 +49,21 @@
 }
 
 .notice--danger {
-  border-color: rgba(255, 116, 151, 0.32);
-  background: rgba(255, 116, 151, 0.08);
-}
-
-.notice--danger .notice__icon {
-  background: rgba(255, 116, 151, 0.14);
-  color: var(--color-danger);
+  background: var(--color-sand-soft);
+  border-color: color-mix(in srgb, var(--color-ink) 42%, var(--color-paper));
 }
 
 .notice--success {
-  border-color: rgba(100, 230, 176, 0.3);
-  background: rgba(100, 230, 176, 0.08);
-}
-
-.notice--success .notice__icon {
-  background: rgba(100, 230, 176, 0.14);
-  color: var(--color-success);
+  background: var(--color-mint-soft);
 }
 
 @keyframes notice-in {
-  from { opacity: 0; transform: translateY(-6px); }
+  from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation: none;
+  }
 }

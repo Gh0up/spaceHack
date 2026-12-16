@@ -225,11 +225,6 @@ export function PostCard({
 
       {post.image && !quote && (
         <div className="post__media">
-          <span
-            className="post__media-blur"
-            style={{ backgroundImage: `url("${post.image}")` }}
-            aria-hidden="true"
-          />
           <button
             type="button"
             className="post__media-open"

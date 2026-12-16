@@ -1,4 +1,4 @@
-/* Ввод 6-значного кода: отдельные ячейки, хорошо работает вставка. */
+/* Ввод 6-значного кода: ячейки-квадраты, хорошо работает вставка. */
 
 .otp {
   display: flex;
@@ -10,51 +10,43 @@
 .otp__cell {
   width: 100%;
   min-width: 0;
-  height: clamp(54px, 14vw, 62px);
+  height: clamp(52px, 13vw, 60px);
   padding: 0;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: var(--color-wash);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-field);
+  background: var(--color-paper);
   color: var(--color-ink);
-  font-family: var(--font-display);
-  font-size: clamp(20px, 5.4vw, 24px);
+  font-family: var(--font-mono);
+  font-size: clamp(19px, 5vw, 23px);
   font-weight: 500;
   text-align: center;
-  caret-color: var(--color-cyan);
-  transition:
-    border-color var(--dur-fast) ease,
-    background-color var(--dur-fast) ease,
-    box-shadow var(--dur-fast) ease,
-    transform var(--dur-fast) var(--ease-spring);
+  caret-color: var(--color-ink);
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
 .otp__cell:hover:not(:disabled) {
-  border-color: var(--color-line-strong);
+  border-color: var(--color-ink);
 }
 
 .otp__cell:focus {
   outline: none;
-  border-color: rgba(99, 230, 255, 0.7);
-  background: rgba(10, 7, 30, 0.8);
-  box-shadow: 0 0 0 3px rgba(99, 230, 255, 0.14);
+  border-color: var(--color-ink);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
 }
 
 .otp__cell--filled {
-  border-color: rgba(139, 109, 255, 0.45);
-  background: rgba(139, 109, 255, 0.1);
+  border-color: var(--color-ink);
+  background: var(--color-mint-soft);
 }
 
 .otp--invalid .otp__cell {
-  border-color: rgba(255, 116, 151, 0.55);
+  border-color: var(--color-ink);
+  background: var(--color-sand-soft);
   animation: otp-shake 320ms ease;
 }
 
-.otp--invalid .otp__cell:focus {
-  box-shadow: 0 0 0 3px rgba(255, 116, 151, 0.16);
-}
-
 .otp__cell:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -65,14 +57,19 @@
   75% { transform: translateX(-2px); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .otp--invalid .otp__cell {
+    animation: none;
+  }
+}
+
 @media (max-width: 380px) {
   .otp {
     gap: 6px;
   }
 
   .otp__cell {
-    height: 52px;
-    border-radius: 12px;
-    font-size: 19px;
+    height: 50px;
+    font-size: 18px;
   }
 }

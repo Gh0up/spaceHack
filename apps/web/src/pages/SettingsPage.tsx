@@ -281,7 +281,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h2 className="settings__card-title">Тема</h2>
-              <p className="settings__card-sub">Фон приложения и насыщенность космоса.</p>
+              <p className="settings__card-sub">Фон интерфейса: акцентная или чистая бумага.</p>
             </div>
           </div>
 
@@ -295,8 +295,8 @@ export function SettingsPage() {
               aria-pressed={theme === 'space'}
             >
               <span className="settings__theme-preview settings__theme-preview--space" aria-hidden="true" />
-              <span className="settings__theme-name">Космос</span>
-              <span className="settings__theme-hint">звёзды, туманности, орбиты</span>
+              <span className="settings__theme-name">Акцент</span>
+              <span className="settings__theme-hint">голубая бумага</span>
             </button>
             <button
               type="button"
@@ -308,7 +308,7 @@ export function SettingsPage() {
             >
               <span className="settings__theme-preview settings__theme-preview--quiet" aria-hidden="true" />
               <span className="settings__theme-name">Тишина</span>
-              <span className="settings__theme-hint">ровный тёмный фон без звёзд</span>
+              <span className="settings__theme-hint">чистая бумага</span>
             </button>
           </div>
         </section>

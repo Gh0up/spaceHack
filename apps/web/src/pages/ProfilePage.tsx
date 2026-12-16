@@ -8,6 +8,7 @@ import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
 import { PostCard } from '../components/PostCard';
 import { Composer } from '../components/Composer';
+import { ImageLightbox } from '../components/ImageLightbox';
 import {
   DEFAULT_PROFILE_STYLE,
   deletePost,
@@ -23,7 +24,7 @@ import {
 import { CARD_ACCENTS, CARD_TEMPLATES } from '../logic/cardTemplates';
 import { isApiMode } from '../api/config';
 import type { ProfileData, ProfileStyle, SocialUser } from '../logic/socialTypes';
-import { hexToRgba, plural } from '../lib/format';
+import { plural } from '../lib/format';
 import { PASSWORD_MAX, PASSWORD_MIN, analyzePassword } from '../logic/passwordRules';
 import './profile.css';
 
@@ -63,6 +64,7 @@ export function ProfilePage() {
   const [privacy, setPrivacy] = useState(false);
   const [style, setStyle] = useState<ProfileStyle>(DEFAULT_PROFILE_STYLE);
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [coverViewer, setCoverViewer] = useState(false);
   const [twoFA, setTwoFA] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [password, setPassword] = useState({ current: '', next: '', repeat: '' });
@@ -305,16 +307,11 @@ export function ProfilePage() {
   // Оформление берём из сохранённых настроек, а в редакторе показываем превью сразу.
   const activeStyle = isOwn && editing ? style : (profile?.settings.style ?? DEFAULT_PROFILE_STYLE);
   const activePrivate = isOwn && editing ? privacy : Boolean(profile?.settings.isPrivate);
-  const coverTemplate =
-    CARD_TEMPLATES.find((item) => item.id === activeStyle.templateId) ?? CARD_TEMPLATES[0];
   const coverPhoto = activeStyle.coverImage ?? null;
   const coverZoom = activeStyle.coverZoom ?? 1;
   const coverShift = activeStyle.coverShift ?? 50;
-  const coverBackground = [
-    `radial-gradient(70% 60% at 90% 0%, ${hexToRgba(activeStyle.accent, 0.2)}, transparent 66%)`,
-    `linear-gradient(160deg, ${hexToRgba(coverTemplate.colors[0], 0.72)}, ${hexToRgba(coverTemplate.colors[2], 0.94)} 64%)`,
-  ].join(', ');
-  const planetBackground = `radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.9), ${activeStyle.accent} 42%, rgba(30, 16, 70, 0.96) 100%)`;
+  // Обложка — плоская заливка палитры: выбранный акцент, смешанный с бумагой.
+  const coverBackground = `color-mix(in srgb, ${activeStyle.accent} 30%, var(--color-paper))`;
 
   return (
     <AppShell>
@@ -359,23 +356,28 @@ export function ProfilePage() {
             >
               {coverPhoto && (
                 <>
-                  <img
-                    className="profile-cover__photo"
-                    src={coverPhoto}
-                    alt=""
-                    style={{
-                      objectPosition: `50% ${coverShift}%`,
-                      transform: `scale(${coverZoom})`,
-                    }}
-                  />
+                  <button
+                    type="button"
+                    className="profile-cover__photo-button"
+                    onClick={() => setCoverViewer(true)}
+                    aria-label="Открыть обложку в полном размере"
+                  >
+                    <img
+                      className="profile-cover__photo"
+                      src={coverPhoto}
+                      alt=""
+                      style={{
+                        objectPosition: `50% ${coverShift}%`,
+                        transform: `scale(${coverZoom})`,
+                      }}
+                    />
+                  </button>
                   <span className="profile-cover__scrim" aria-hidden="true" />
                 </>
               )}
-              <div className="profile-cover__orbit" aria-hidden="true" />
-              {activeStyle.planet !== 'none' && (
+              {activeStyle.planet !== 'none' && !coverPhoto && (
                 <div
                   className={`profile-cover__planet profile-cover__planet--${activeStyle.planet}`}
-                  style={{ background: planetBackground }}
                   aria-hidden="true"
                 />
               )}
@@ -669,7 +671,7 @@ export function ProfilePage() {
                               : 'profile-edit__swatch'
                           }
                           style={{
-                            background: `linear-gradient(150deg, ${item.colors[0]}, ${item.colors[1]} 55%, ${item.colors[2]})`,
+                            background: item.colors[1],
                           }}
                           onClick={() => patchStyle({ templateId: item.id })}
                           aria-label={`Обложка «${item.name}»`}
@@ -1027,6 +1029,14 @@ export function ProfilePage() {
               )}
             </div>
           </div>
+        )}
+
+        {coverViewer && coverPhoto && (
+          <ImageLightbox
+            src={coverPhoto}
+            alt={`Обложка ${profile?.person.name ?? 'профиля'}`}
+            onClose={() => setCoverViewer(false)}
+          />
         )}
       </div>
     </AppShell>

@@ -1,91 +1,35 @@
-/* Карточка авторизации: «стекло» поверх видео, лёгкая орбитальная подсветка. */
+/* Карточка авторизации: бумажный лист с линейкой вместо «стекла». */
 
 .auth-card {
   position: relative;
   width: 100%;
-  max-width: 480px;
-  padding: clamp(24px, 5.4vw, 40px);
-  border: 1px solid var(--color-line);
+  max-width: 460px;
+  padding: clamp(22px, 4.6vw, 36px);
+  border: 1px solid var(--color-ink);
   border-radius: var(--radius-card);
-  background: var(--gradient-card);
-  box-shadow: var(--shadow-card);
-  /* Раньше здесь было backdrop-filter: blur(26px). Поверх играющего видео
-     это пересчитывало размытие каждый кадр и давало те самые лаги.
-     Тот же эффект «стекла» даёт плотный градиент + внутренняя подсветка. */
-  overflow: hidden;
-  /* Карточка «пристыковывается» один раз: без петель и без повторов. */
-  animation: auth-card-in 680ms var(--ease-out) 60ms both;
+  background: var(--color-paper);
+  animation: auth-card-in var(--dur-slow) var(--ease-out) both;
 }
-
-/* мягкое свечение в правом верхнем углу карточки */
-.auth-card::before {
-  content: '';
-  position: absolute;
-  inset: -40% -40% auto auto;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(99, 230, 255, 0.18), transparent 68%);
-  pointer-events: none;
-  animation: auth-glow-in 900ms var(--ease-out) 220ms both;
-}
-
-/* тонкая орбита по нижнему краю */
-.auth-card::after {
-  content: '';
-  position: absolute;
-  right: -30%;
-  bottom: -56%;
-  width: 130%;
-  height: 90%;
-  border-radius: 50%;
-  border: 1px solid rgba(168, 150, 255, 0.1);
-  transform: rotate(-8deg);
-  pointer-events: none;
-  animation: auth-orbit-in 1100ms var(--ease-out) 160ms both;
-}
-
-/* Поля проявляются каскадом — карточка «собирается» на глазах.
-   Анимация одноразовая: повторно ничего не крутится. */
-.auth-card__body .auth-form > * {
-  animation: auth-field-in 460ms var(--ease-out) both;
-}
-
-.auth-card__body .auth-form > *:nth-child(1) { animation-delay: 140ms; }
-.auth-card__body .auth-form > *:nth-child(2) { animation-delay: 190ms; }
-.auth-card__body .auth-form > *:nth-child(3) { animation-delay: 240ms; }
-.auth-card__body .auth-form > *:nth-child(4) { animation-delay: 290ms; }
-.auth-card__body .auth-form > *:nth-child(5) { animation-delay: 330ms; }
-.auth-card__body .auth-form > *:nth-child(6) { animation-delay: 370ms; }
-.auth-card__body .auth-form > *:nth-child(7) { animation-delay: 410ms; }
-.auth-card__body .auth-form > *:nth-child(8) { animation-delay: 450ms; }
-.auth-card__body .auth-form > *:nth-child(n + 9) { animation-delay: 480ms; }
 
 .auth-card__corner {
-  position: relative;
-  z-index: 1;
-  margin: -6px 0 18px -6px;
-}
-
-.auth-card__head {
-  position: relative;
-  z-index: 1;
+  margin: -4px 0 16px -4px;
 }
 
 .auth-card__eyebrow {
-  margin-bottom: 8px;
-  color: var(--color-cyan);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.22em;
+  margin-bottom: 10px;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
 .auth-card__title {
   font-family: var(--font-display);
-  font-size: clamp(23px, 4.6vw, 29px);
-  font-weight: 500;
-  line-height: 1.18;
+  font-size: clamp(23px, 4.2vw, 30px);
+  font-weight: 600;
+  line-height: 1.05;
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
@@ -94,21 +38,17 @@
   margin-top: 10px;
   max-width: 42ch;
   color: var(--color-ink-muted);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.55;
 }
 
 .auth-card__body {
-  position: relative;
-  z-index: 1;
-  margin-top: 26px;
+  margin-top: 24px;
 }
 
 .auth-card__footer {
-  position: relative;
-  z-index: 1;
   margin-top: 22px;
-  padding-top: 18px;
+  padding-top: 16px;
   border-top: 1px solid var(--color-line);
   color: var(--color-ink-muted);
   font-size: 12.5px;
@@ -118,18 +58,7 @@
 @keyframes auth-card-in {
   from {
     opacity: 0;
-    transform: translateY(26px) scale(0.982);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes auth-field-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -137,37 +66,14 @@
   }
 }
 
-@keyframes auth-glow-in {
-  from { opacity: 0; transform: scale(0.86); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes auth-orbit-in {
-  from {
-    opacity: 0;
-    transform: rotate(-26deg) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: rotate(-8deg) scale(1);
-  }
-}
-
-/* «Уменьшить движение» — карточка сразу на месте, без каскада. */
 @media (prefers-reduced-motion: reduce) {
-  .auth-card,
-  .auth-card::before,
-  .auth-card::after,
-  .auth-card__body .auth-form > * {
+  .auth-card {
     animation: none;
   }
 }
 
-/* На мобильных «стекло» дорогое — включаем плотный фон. */
 @media (max-width: 640px) {
   .auth-card {
-    background: var(--color-glass-strong);
-    border-radius: 24px;
-    padding: 24px 20px 26px;
+    padding: 22px 18px 24px;
   }
 }

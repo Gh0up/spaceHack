@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TIME_MACHINE_EVENT } from './time-machine-events';
 import './time-machine.css';
 
@@ -75,10 +75,10 @@ function WarpField({ running }: { running: boolean }) {
     for (let index = 0; index < count; index += 1) stars.push(spawn(true));
 
     const tone = (value: number): string => {
-      if (value > 0.94) return '255, 214, 160';
-      if (value > 0.76) return '185, 166, 255';
-      if (value > 0.5) return '159, 232, 255';
-      return '244, 241, 255';
+      if (value > 0.94) return '217, 199, 176';
+      if (value > 0.76) return '168, 191, 174';
+      if (value > 0.5) return '127, 166, 184';
+      return '244, 246, 248';
     };
 
     const frame = (now: number) => {
@@ -193,8 +193,6 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
   const [year, setYear] = useState('2026');
   const [phaseLabel, setPhaseLabel] = useState(0);
   const timerRef = useRef<number | undefined>(undefined);
-  const orbitId = useId();
-  const gradientId = useId();
 
   const finish = useCallback((markSeen: boolean) => {
     window.clearTimeout(timerRef.current);
@@ -275,25 +273,12 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
 
         <div className="time-machine__planet">
           <svg className="time-machine__planet-svg" viewBox="0 0 240 240" focusable="false">
-            <defs>
-              <linearGradient id={gradientId} x1="66" y1="58" x2="186" y2="196" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="#f0e7ff" />
-                <stop offset="0.42" stopColor="#b18dff" />
-                <stop offset="1" stopColor="#3f2585" />
-              </linearGradient>
-              <radialGradient id={`${gradientId}-night`} cx="0.74" cy="0.68" r="0.7">
-                <stop offset="0" stopColor="#1b0f45" stopOpacity="0" />
-                <stop offset="0.72" stopColor="#1b0f45" stopOpacity="0.15" />
-                <stop offset="1" stopColor="#120a30" stopOpacity="0.72" />
-              </radialGradient>
-            </defs>
-
-            <ellipse cx="120" cy="120" rx="112" ry="33" transform="rotate(-17 120 120)" fill="none" stroke="#8b6dff" strokeWidth="2.6" strokeOpacity="0.62" />
-            <ellipse cx="120" cy="120" rx="96" ry="27" transform="rotate(-17 120 120)" fill="none" stroke="#63e6ff" strokeWidth="1.4" strokeOpacity="0.5" />
-            <circle cx="120" cy="120" r="57" fill={`url(#${gradientId})`} />
-            <circle cx="120" cy="120" r="57" fill={`url(#${gradientId}-night)`} />
-            <ellipse cx="120" cy="120" rx="112" ry="33" transform="rotate(-17 120 120)" fill="none" stroke="#e6dcff" strokeWidth="2.6" strokeOpacity="0.92" strokeDasharray="168 240" />
-            <path d="M80 88a57 57 0 0 1 38-20" fill="none" stroke="#f7f3ff" strokeOpacity="0.72" strokeWidth="2" strokeLinecap="round" />
+            <ellipse cx="120" cy="120" rx="112" ry="33" transform="rotate(-17 120 120)" fill="none" stroke="var(--color-accent)" strokeWidth="2" strokeOpacity="0.55" />
+            <ellipse cx="120" cy="120" rx="96" ry="27" transform="rotate(-17 120 120)" fill="none" stroke="var(--color-mint)" strokeWidth="1.4" strokeOpacity="0.5" />
+            <circle cx="120" cy="120" r="57" fill="var(--color-sand)" />
+            <circle cx="120" cy="120" r="57" fill="none" stroke="var(--color-ink)" strokeWidth="1.5" strokeOpacity="0.45" />
+            <ellipse cx="120" cy="120" rx="112" ry="33" transform="rotate(-17 120 120)" fill="none" stroke="var(--color-paper)" strokeWidth="2" strokeOpacity="0.7" strokeDasharray="168 240" />
+            <path d="M80 88a57 57 0 0 1 38-20" fill="none" stroke="var(--color-paper)" strokeOpacity="0.6" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </div>
 
@@ -322,14 +307,7 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
 
         <h1 className="time-machine__title">
           <svg className="time-machine__orbit" viewBox="0 0 480 120" aria-hidden="true" focusable="false">
-            <defs>
-              <linearGradient id={orbitId} x1="0" y1="0" x2="480" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="#63e6ff" stopOpacity="0" />
-                <stop offset="0.5" stopColor="#b9a6ff" stopOpacity="0.9" />
-                <stop offset="1" stopColor="#63e6ff" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <ellipse cx="240" cy="60" rx="232" ry="44" fill="none" stroke={`url(#${orbitId})`} strokeWidth="1.4" />
+            <ellipse cx="240" cy="60" rx="232" ry="44" fill="none" stroke="var(--color-accent)" strokeWidth="1.4" strokeOpacity="0.5" />
           </svg>
           <span className="time-machine__title-text">
             space<span className="time-machine__title-accent">Hack</span>

@@ -1,34 +1,40 @@
-/* Лента: колонка записей + боковая панель. */
+/* Лента: колонка записей + боковая панель. Плоские поверхности, линейки. */
 
 .feed {
   display: grid;
-  gap: 18px;
+  gap: var(--gap-section);
   align-items: start;
 }
 
 .feed__column {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 
 .feed__list {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 /* ---------- Заглушки загрузки ---------- */
 
 .feed__skeleton {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .feed__skeleton-card {
-  height: 148px;
+  height: 156px;
   border: 1px solid var(--color-line);
-  border-radius: 22px;
-  background: linear-gradient(100deg, rgba(26, 19, 62, 0.7), rgba(18, 12, 46, 0.72));
+  border-radius: 2px;
+  background: var(--color-paper);
+  animation: feed-skeleton 1.4s ease-in-out infinite;
+}
+
+@keyframes feed-skeleton {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 
 .feed__empty {
@@ -36,10 +42,10 @@
   justify-items: center;
   gap: 10px;
   padding: 40px 20px;
-  border: 1px dashed rgba(168, 150, 255, 0.22);
-  border-radius: 22px;
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 2px;
   color: var(--color-ink-muted);
-  font-size: 13.5px;
+  font-size: 13px;
   text-align: center;
 }
 
@@ -47,65 +53,69 @@
 
 .feed__aside {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .feed-card {
-  padding: 16px;
-  border: 1px solid var(--color-line);
-  border-radius: 20px;
-  background: rgba(18, 12, 46, 0.72);
+  padding: var(--pad-block);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
 }
 
 .feed-card--accent {
-  background:
-    radial-gradient(120% 120% at 100% 0%, rgba(99, 230, 255, 0.14), transparent 62%),
-    linear-gradient(170deg, rgba(34, 24, 78, 0.92), rgba(16, 10, 42, 0.95));
+  background: var(--color-sand-soft);
 }
 
+/* Заголовок карточки — техническая подпись капсом, как в каталоге. */
 .feed-card__title {
-  font-family: var(--font-display);
-  font-size: 13px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-ink-dim);
 }
 
 .feed-card__people {
   display: grid;
-  gap: 4px;
-  margin-top: 10px;
+  gap: 2px;
 }
 
 .feed-person {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px;
+  padding: 5px 6px;
   margin: 0 -6px;
-  border-radius: 12px;
-  transition: background var(--dur-fast) ease;
+  border-radius: 2px;
+  transition: background-color var(--dur-fast) ease;
 }
 
 .feed-person:hover {
-  background: rgba(168, 150, 255, 0.08);
+  background: var(--color-mint-soft);
 }
 
 .feed-person__meta {
   display: grid;
+  gap: 1px;
   min-width: 0;
 }
 
 .feed-person__name {
-  color: var(--color-ink-dim);
+  color: var(--color-ink);
   font-size: 13px;
   font-weight: 500;
 }
 
 .feed-person__sub {
   color: var(--color-ink-faint);
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
 }
 
 .feed-card__ghost {
@@ -119,28 +129,32 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-line);
-  color: var(--color-cyan);
-  font-size: 12.5px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .feed-card__link:hover {
-  color: #a5f2ff;
+  border-top-color: var(--color-ink);
 }
 
 .feed-card__eyebrow {
   display: block;
   margin-bottom: 8px;
-  color: var(--color-cyan);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .feed-card__text {
-  color: var(--color-ink-dim);
+  color: var(--color-ink-soft);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -150,57 +164,53 @@
   align-items: center;
   gap: 7px;
   margin-top: 12px;
+  padding: 7px 11px;
+  border: 1px solid var(--color-ink);
+  border-radius: 2px;
   color: var(--color-ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 .feed-card__cta:hover {
-  color: var(--color-cyan);
+  background: var(--color-ink);
+  color: var(--color-paper);
 }
 
 .feed__note {
   color: var(--color-ink-faint);
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
   line-height: 1.6;
+  letter-spacing: 0.03em;
 }
 
 .feed__note code {
   color: var(--color-ink-muted);
-  font-size: 10.5px;
+  font-size: 9.5px;
 }
-
-@media (min-width: 1060px) {
-  .feed {
-    grid-template-columns: minmax(0, 640px) minmax(0, 300px);
-    justify-content: center;
-    gap: 22px;
-  }
-
-  .feed__aside {
-    position: sticky;
-    top: 84px;
-  }
-}
-
 
 /* ---------- Экипаж с постами ----------
    Иконки друзей сверху ленты: свежие посты — яркие, просмотренные гаснут. */
 
 .feed-strip {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   padding: 12px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: 20px;
-  background: linear-gradient(170deg, rgba(26, 19, 62, 0.7), rgba(13, 9, 36, 0.8));
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
 }
 
 .feed-strip__label {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
   font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
+  font-weight: 500;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
@@ -220,7 +230,7 @@
 .feed-strip__item {
   display: grid;
   justify-items: center;
-  gap: 5px;
+  gap: 6px;
   width: 64px;
   padding: 0;
   border: 0;
@@ -228,20 +238,21 @@
   transition: opacity var(--dur) ease;
 }
 
+/* Кольцо вокруг аватара — плоская линейка акцента, без градиента. */
 .feed-strip__ring {
   display: grid;
   place-items: center;
   padding: 2px;
+  border: 1px solid var(--color-accent);
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--color-cyan), var(--color-violet));
 }
 
 .feed-strip__item--seen .feed-strip__ring {
-  background: rgba(168, 150, 255, 0.2);
+  border-color: var(--color-line-strong);
 }
 
 .feed-strip__item--seen {
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 .feed-strip__item:hover {
@@ -252,7 +263,27 @@
   max-width: 62px;
   overflow: hidden;
   color: var(--color-ink-muted);
-  font-size: 10.5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (min-width: 1080px) {
+  .feed {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 28px;
+  }
+
+  .feed__aside {
+    position: sticky;
+    top: calc(var(--topbar-h) + 20px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed__skeleton-card {
+    animation: none;
+  }
 }

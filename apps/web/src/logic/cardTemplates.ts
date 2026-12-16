@@ -3,6 +3,8 @@
  *
  * Карточка — единственный «визуальный» модуль ТЗ: текст + один кадр,
  * сохранённые как картинка. Шаблоны — дизайн-данные, не логика.
+ * Все цвета — из палитры сайта; фон карточки плоский (tone — доля
+ * цвета, смешанного с бумагой), поэтому градиентов нет.
  */
 
 export type CardFormat = 'portrait' | 'square' | 'story';
@@ -13,7 +15,7 @@ export type PhotoMode = 'cover' | 'frame' | 'off';
 export interface CardTemplate {
   id: string;
   name: string;
-  /** Три цвета фонового градиента. */
+  /** Палитра шаблона: [контур, заливка, акцентная плашка]. */
   colors: [string, string, string];
   /** Цвет подписи и мелких деталей по умолчанию. */
   accent: string;
@@ -21,7 +23,9 @@ export interface CardTemplate {
   planet: 'left' | 'right';
   /** Короткое описание для выбора шаблона. */
   hint: string;
-  /** Чистый фон без звёзд и планеты — «без шаблона». */
+  /** Плотность заливки: сколько цвета смешать с бумагой (0.2–1). */
+  tone: number;
+  /** Чистый фон без сетки и планеты — «без шаблона». */
   flat?: boolean;
 }
 
@@ -29,70 +33,76 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   {
     id: 'orbit',
     name: 'Орбита',
-    colors: ['#2b1a6e', '#4f2fb8', '#0b0730'],
-    accent: '#63e6ff',
+    colors: ['#2F3E4E', '#7FA6B8', '#F4F6F8'],
+    accent: '#2F3E4E',
     planet: 'right',
-    hint: 'фиолетовый закат',
+    hint: 'пыльно-голубой',
+    tone: 0.62,
   },
   {
     id: 'signal',
     name: 'Сигнал',
-    colors: ['#0b2a5e', '#1f6fd0', '#071426'],
-    accent: '#9fe8ff',
+    colors: ['#7FA6B8', '#7FA6B8', '#A8BFAE'],
+    accent: '#2F3E4E',
     planet: 'left',
-    hint: 'голубая глубина',
+    hint: 'плотный голубой',
+    tone: 0.92,
   },
   {
     id: 'dawn',
     name: 'Рассвет',
-    colors: ['#4a1f5e', '#b04a8e', '#180a33'],
-    accent: '#ff9ec4',
+    colors: ['#D9C7B0', '#D9C7B0', '#7FA6B8'],
+    accent: '#2F3E4E',
     planet: 'right',
-    hint: 'розовый горизонт',
+    hint: 'песочный горизонт',
+    tone: 0.88,
   },
   {
     id: 'dust',
     name: 'Пыль',
-    colors: ['#241a4a', '#5c4a8f', '#100a26'],
-    accent: '#b9a6ff',
+    colors: ['#A8BFAE', '#A8BFAE', '#F4F6F8'],
+    accent: '#2F3E4E',
     planet: 'left',
-    hint: 'лиловая туманность',
+    hint: 'мятная дымка',
+    tone: 0.5,
   },
   {
     id: 'comet',
     name: 'Комета',
-    colors: ['#0a1a3d', '#2b4fa0', '#050a1c'],
-    accent: '#d6e4ff',
+    colors: ['#7FA6B8', '#A8BFAE', '#F4F6F8'],
+    accent: '#2F3E4E',
     planet: 'right',
-    hint: 'холодный синий',
+    hint: 'холодная бумага',
+    tone: 0.3,
   },
   {
     id: 'plain',
     name: 'Без шаблона',
-    colors: ['#1c1442', '#120c2e', '#070419'],
-    accent: '#b9a6ff',
+    colors: ['#F4F6F8', '#F4F6F8', '#F4F6F8'],
+    accent: '#2F3E4E',
     planet: 'left',
     hint: 'только фон и текст',
+    tone: 1,
     flat: true,
   },
   {
     id: 'reef',
     name: 'Риф',
-    colors: ['#123a52', '#1f8faa', '#061a2c'],
-    accent: '#7ef0d2',
+    colors: ['#A8BFAE', '#A8BFAE', '#D9C7B0'],
+    accent: '#2F3E4E',
     planet: 'left',
-    hint: 'бирюзовая бездна',
+    hint: 'плотный мятный',
+    tone: 0.95,
   },
 ];
 
 /** Палитра акцентов для ручной настройки. */
-export const CARD_ACCENTS = ['#63e6ff', '#b9a6ff', '#7ea8ff', '#ff9ec4', '#7ef0d2', '#d6e4ff'];
-
+export const CARD_ACCENTS = ['#2F3E4E', '#7FA6B8', '#A8BFAE', '#D9C7B0'];
 export interface CardDesign {
   template: CardTemplate;
   format: CardFormat;
   layout: CardLayout;
-  /** Акцент: кольца, ник, планета и рамка. */
+  /** Акцент: кольцо планеты, ник, рамка. */
   accent: string;
   planet: PlanetPlacement;
   /** Масштаб планеты, 0.6–1.4. */
@@ -128,7 +138,7 @@ export function defaultDesign(template: CardTemplate, format: CardFormat = 'port
     photoMode: 'cover',
     photoZoom: 1,
     photoShift: 50,
-    veil: 82,
+    veil: 80,
     showLogo: true,
     showQuote: true,
     showFrame: true,

@@ -9,15 +9,26 @@ interface ImageLightboxProps {
 }
 
 /**
- * Просмотр фото в полный размер: как в мессенджерах — клик по снимку
- * увеличивает его, повторный клик возвращает вписать-в-экран.
+ * Просмотр фото в полный размер.
+ *
+ * Крестик закрытия — в правом верхнем углу. Появление и исчезновение
+ * плавные: перед размонтированием проигрывается обратная анимация.
+ * Клик по снимку переключает «вписать» и «увеличить», Esc закрывает.
  */
 export function ImageLightbox({ src, alt = '', onClose }: ImageLightboxProps) {
   const [zoomed, setZoomed] = useState(false);
+  const [closing, setClosing] = useState(false);
+
+  // Полное исчезновение: сначала анимация, потом размонтирование.
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(onClose, 200);
+    return () => window.clearTimeout(timer);
+  }, [closing, onClose]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') setClosing(true);
     };
     document.addEventListener('keydown', onKey);
 
@@ -28,33 +39,31 @@ export function ImageLightbox({ src, alt = '', onClose }: ImageLightboxProps) {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previous;
     };
-  }, [onClose]);
+  }, []);
+
+  const close = () => setClosing(true);
 
   return (
-    <div className="lightbox" role="dialog" aria-modal="true" aria-label="Просмотр фото" onClick={onClose}>
-      <div
-        className="lightbox__bar"
-        onClick={(event) => event.stopPropagation()}
+    <div
+      className={closing ? 'lightbox lightbox--closing' : 'lightbox'}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Просмотр фото"
+      onClick={close}
+    >
+      <button
+        type="button"
+        className="lightbox__close"
+        onClick={(event) => {
+          event.stopPropagation();
+          close();
+        }}
+        aria-label="Закрыть просмотр"
+        title="Закрыть (Esc)"
+        autoFocus
       >
-        <span className="lightbox__hint">
-          {zoomed ? 'Клик по фото — уменьшить' : 'Клик по фото — увеличить'}
-        </span>
-        <button
-          type="button"
-          className="lightbox__close"
-          onClick={onClose}
-          aria-label="Закрыть просмотр"
-          autoFocus
-        >
-          <Icon name="close" size={18} />
-        </button>
-      </div>
-
-      <span
-        className="lightbox__bg"
-        style={{ backgroundImage: `url("${src}")` }}
-        aria-hidden="true"
-      />
+        <Icon name="close" size={20} />
+      </button>
 
       <div
         className={zoomed ? 'lightbox__stage lightbox__stage--zoomed' : 'lightbox__stage'}
@@ -67,6 +76,10 @@ export function ImageLightbox({ src, alt = '', onClose }: ImageLightboxProps) {
           onClick={() => setZoomed((value) => !value)}
         />
       </div>
+
+      <p className="lightbox__hint">
+        {zoomed ? 'Клик по фото — уменьшить' : 'Клик по фото — увеличить'} · Esc — закрыть
+      </p>
     </div>
   );
 }

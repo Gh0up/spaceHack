@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
 import { Avatar } from '../components/Avatar';
@@ -47,6 +47,30 @@ export function FriendsPage() {
   const [results, setResults] = useState<Person[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Индикатор вкладок: измеряем кнопку и плавно ведём под ней линейку.
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [marker, setMarker] = useState({ left: 0, width: 0 });
+
+  const measureTab = useCallback(() => {
+    const list = tabsRef.current;
+    if (!list) return;
+    const activeButton = list.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    if (!activeButton) return;
+    setMarker({ left: activeButton.offsetLeft, width: activeButton.offsetWidth });
+  }, []);
+
+  useEffect(() => {
+    measureTab();
+  }, [tab, measureTab]);
+
+  useEffect(() => {
+    const onResize = () => measureTab();
+    window.addEventListener('resize', onResize);
+    // Шрифты подгружаются позже — после них ширины вкладок меняются.
+    void document.fonts.ready.then(measureTab);
+    return () => window.removeEventListener('resize', onResize);
+  }, [measureTab]);
 
   useEffect(() => {
     let alive = true;
@@ -220,14 +244,21 @@ export function FriendsPage() {
   return (
     <AppShell>
       <div className="friends">
+        {/* Заголовок начинается там же, где текст внутри карточек: по --pad-block. */}
         <header className="friends__head">
+          <span className="eyebrow">экипаж · заявки · поиск</span>
           <h1 className="friends__title">Друзья</h1>
           <p className="friends__lead">
             Экипаж, заявки в обе стороны и чёрный список. Никаких чатов — только лента и карточки.
           </p>
         </header>
 
-        <div className="friends__tabs" role="tablist" aria-label="Разделы друзей">
+        <div className="friends__tabs" role="tablist" aria-label="Разделы друзей" ref={tabsRef}>
+          <span
+            className="friends__tab-marker"
+            aria-hidden="true"
+            style={{ left: `${marker.left}px`, width: `${marker.width}px` }}
+          />
           {VISIBLE_TABS.map((item) => (
             <button
               key={item.key}
@@ -245,86 +276,91 @@ export function FriendsPage() {
 
         {!data && <p className="friends__ghost">Собираем экипаж…</p>}
 
-        {data && tab === 'friends' && (
-          <>
-            {friends.length === 0 ? (
-              <p className="friends__ghost">{EMPTY.friends}</p>
-            ) : (
-              <ul className="friends__grid">{friends.map((person) => renderPerson(person))}</ul>
+        {/* Содержимое вкладки переезжает/проявляется: key перезапускает анимацию. */}
+        {data && (
+          <div className="friends__panel" key={tab}>
+            {tab === 'friends' && (
+              <>
+                {friends.length === 0 ? (
+                  <p className="friends__ghost">{EMPTY.friends}</p>
+                ) : (
+                  <ul className="friends__grid">{friends.map((person) => renderPerson(person))}</ul>
+                )}
+
+                {suggested.length > 0 && (
+                  <section className="friends__suggest">
+                    <h2 className="friends__subtitle">Возможно, знакомы</h2>
+                    <ul className="friends__grid">
+                      {suggested.map((person) => renderPerson(person, 'suggest'))}
+                    </ul>
+                  </section>
+                )}
+              </>
             )}
 
-            {suggested.length > 0 && (
-              <section className="friends__suggest">
-                <h2 className="friends__subtitle">Возможно, знакомы</h2>
-                <ul className="friends__grid">
-                  {suggested.map((person) => renderPerson(person, 'suggest'))}
-                </ul>
+            {tab === 'incoming' && (
+              <>
+                <p className="friends__note">
+                  Эти люди хотят добавить вас в друзья. Заявку можно принять или скрыть.
+                </p>
+                {incoming.length === 0 ? (
+                  <p className="friends__ghost">{EMPTY.incoming}</p>
+                ) : (
+                  <ul className="friends__grid">
+                    {incoming.map((person) => renderPerson(person, 'request'))}
+                  </ul>
+                )}
+              </>
+            )}
+
+            {(tab === 'outgoing' || tab === 'blocked') && (
+              <>
+                <p className="friends__note">
+                  {tab === 'outgoing'
+                    ? 'Ваши заявки, которые ещё не приняли. Отменить можно в любой момент.'
+                    : 'Заблокированные не видят ваш профиль и не могут отправить заявку.'}
+                </p>
+                {lists[tab].length === 0 ? (
+                  <p className="friends__ghost">{EMPTY[tab]}</p>
+                ) : (
+                  <ul className="friends__grid">
+                    {lists[tab].map((person) => renderPerson(person))}
+                  </ul>
+                )}
+              </>
+            )}
+
+            {tab === 'search' && (
+              <section className="friends__search">
+                <form className="friends__search-form" onSubmit={onSearchSubmit} role="search">
+                  <span className="friends__search-icon" aria-hidden="true">
+                    <Icon name="search" size={16} />
+                  </span>
+                  <input
+                    className="friends__search-input"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Имя или @username"
+                    aria-label="Поиск людей"
+                    autoComplete="off"
+                  />
+                </form>
+
+                {query.trim().length < 2 && (
+                  <p className="friends__ghost">Введите хотя бы два символа.</p>
+                )}
+                {searching && <p className="friends__ghost">Ищем людей…</p>}
+
+                {results && !searching && results.length === 0 && (
+                  <p className="friends__ghost">Никого не нашли. Попробуйте другое имя.</p>
+                )}
+
+                {results && results.length > 0 && (
+                  <ul className="friends__grid">{results.map((person) => renderPerson(person))}</ul>
+                )}
               </section>
             )}
-          </>
-        )}
-
-        {data && tab === 'incoming' && (
-          <>
-            <p className="friends__note">
-              Эти люди хотят добавить вас в друзья. Заявку можно принять или скрыть.
-            </p>
-            {incoming.length === 0 ? (
-              <p className="friends__ghost">{EMPTY.incoming}</p>
-            ) : (
-              <ul className="friends__grid">
-                {incoming.map((person) => renderPerson(person, 'request'))}
-              </ul>
-            )}
-          </>
-        )}
-
-        {data && (tab === 'outgoing' || tab === 'blocked') && (
-          <>
-            <p className="friends__note">
-              {tab === 'outgoing'
-                ? 'Ваши заявки, которые ещё не приняли. Отменить можно в любой момент.'
-                : 'Заблокированные не видят ваш профиль и не могут отправить заявку.'}
-            </p>
-            {lists[tab].length === 0 ? (
-              <p className="friends__ghost">{EMPTY[tab]}</p>
-            ) : (
-              <ul className="friends__grid">
-                {lists[tab].map((person) => renderPerson(person))}
-              </ul>
-            )}
-          </>
-        )}
-
-        {tab === 'search' && (
-          <section className="friends__search">
-            <form className="friends__search-form" onSubmit={onSearchSubmit} role="search">
-              <span className="friends__search-icon" aria-hidden="true">
-                <Icon name="search" size={17} />
-              </span>
-              <input
-                className="friends__search-input"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Имя или @username"
-                aria-label="Поиск людей"
-                autoComplete="off"
-              />
-            </form>
-
-            {query.trim().length < 2 && (
-              <p className="friends__ghost">Введите хотя бы два символа.</p>
-            )}
-            {searching && <p className="friends__ghost">Ищем на орбите…</p>}
-
-            {results && !searching && results.length === 0 && (
-              <p className="friends__ghost">Никого не нашли. Попробуйте другое имя.</p>
-            )}
-
-            {results && results.length > 0 && (
-              <ul className="friends__grid">{results.map((person) => renderPerson(person))}</ul>
-            )}
-          </section>
+          </div>
         )}
       </div>
     </AppShell>

@@ -86,21 +86,31 @@ function RangeField({
   disabled?: boolean;
   onChange: (value: number) => void;
 }) {
+  // Заполненная часть трека считается от значения: ползунок не «догоняет» его.
+  const share = max === min ? 0 : Math.min(1, Math.max(0, (value - min) / (max - min)));
+
   return (
     <label className={disabled ? 'studio__range studio__range--disabled' : 'studio__range'}>
       <span className="studio__range-head">
         <span>{label}</span>
         <span className="studio__range-value">{value}</span>
       </span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
+      <span className="studio__range-track">
+        <span
+          className="studio__range-fill"
+          style={{ width: `${Math.round(share * 100)}%` }}
+          aria-hidden="true"
+        />
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(Number(event.target.value))}
+        />
+      </span>
     </label>
   );
 }
@@ -229,8 +239,9 @@ export function CardStudioPage() {
   }, [design, name, quote, photo]);
 
   useEffect(() => {
-    const timer = window.setTimeout(draw, 80);
-    return () => window.clearTimeout(timer);
+    // Перерисовка в кадре анимации: ползунок и карточка не расходятся.
+    const frame = window.requestAnimationFrame(draw);
+    return () => window.cancelAnimationFrame(frame);
   }, [draw, fontsReady]);
 
   useEffect(() => {
@@ -477,47 +488,50 @@ export function CardStudioPage() {
       <div className="studio">
         <header className="studio__head">
           <div className="studio__head-copy">
+            <span className="eyebrow">конструктор изображений</span>
             <h1 className="studio__title">Генератор карточек</h1>
             <p className="studio__lead">
-              Соберите карточку-воспоминание и выложите её в ленту — пост появится и на
-              вашей странице. Все настройки на одном экране, файл {size} сохраняется
-              отдельно.
+              Соберите карточку-воспоминание и опубликуйте её в ленту — запись появится и на
+              вашей странице. Все настройки на одном экране, файл {size} сохраняется отдельно.
             </p>
           </div>
 
-          <div className="studio__head-actions">
-            {primary}
-            {isApiMode && (
+          {isApiMode && (
+            <div className="studio__head-actions">
               <Button
-                size="lg"
+                size="sm"
                 variant="ghost"
                 icon="cards"
+                iconSide="left"
                 onClick={() => void saveToCards()}
                 loading={savingCard}
                 disabled={savingCard}
               >
                 Сохранить карточку
               </Button>
-            )}
-            {secondary}
-          </div>
+            </div>
+          )}
         </header>
 
         <div className="studio__layout">
           <div className="studio__preview">
-            <div
-              className={
-                dragging
-                  ? `studio__frame studio__frame--${design.format} studio__frame--dragging`
-                  : `studio__frame studio__frame--${design.format}`
-              }
-              onPointerDown={startDrag}
-              onPointerMove={moveDrag}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-            >
-              <canvas ref={canvasRef} className="studio__canvas" aria-label="Превью карточки" />
-              {flash > 0 && <span className="studio__flash" key={flash} aria-hidden="true" />}
+            {/* Сцена фиксированной высоты: карточка масштабируется ровно,
+                интерфейс не прыгает при смене формата. */}
+            <div className="studio__preview-stage">
+              <div
+                className={
+                  dragging
+                    ? `studio__frame studio__frame--${design.format} studio__frame--dragging`
+                    : `studio__frame studio__frame--${design.format}`
+                }
+                onPointerDown={startDrag}
+                onPointerMove={moveDrag}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+              >
+                <canvas ref={canvasRef} className="studio__canvas" aria-label="Превью карточки" />
+                {flash > 0 && <span className="studio__flash" key={flash} aria-hidden="true" />}
+              </div>
             </div>
             <p className="studio__preview-note">
               Превью — тот же файл, что уйдёт в пост и при скачивании. Текст можно тянуть
@@ -666,9 +680,7 @@ export function CardStudioPage() {
                     >
                       <span
                         className="studio__swatch"
-                        style={{
-                          background: `linear-gradient(150deg, ${item.colors[0]}, ${item.colors[1]} 55%, ${item.colors[2]})`,
-                        }}
+                        style={{ background: item.colors[1] }}
                         aria-hidden="true"
                       >
                         <span
@@ -798,7 +810,7 @@ export function CardStudioPage() {
                 value={Math.round(design.photoZoom * 100)}
                 min={100}
                 max={180}
-                step={5}
+                step={1}
                 disabled={!canAdjustPhoto}
                 onChange={(value) => patch({ photoZoom: value / 100 })}
               />
@@ -960,7 +972,7 @@ export function CardStudioPage() {
                     value={Math.round(design.planetScale * 100)}
                     min={60}
                     max={140}
-                    step={5}
+                    step={1}
                     disabled={design.planet === 'none'}
                     onChange={(value) => patch({ planetScale: value / 100 })}
                   />

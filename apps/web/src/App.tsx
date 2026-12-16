@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { IntroBackdrop } from './components/IntroBackdrop';
 import { TimeMachine } from './components/TimeMachine';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
@@ -45,21 +44,9 @@ function RouteEffects() {
 
 export default function App() {
   const { pathname } = useLocation();
-  // Фон входа живёт здесь, а не на страницах: один <video> на всё приложение,
-  // поэтому переход между экранами не перезапускает и не «мигает» картинкой.
-  const showIntroControls = pathname === '/' || pathname === '/kit';
-  // Внутри приложения видео-фон выключен: плотные панели и экономия батареи.
-  const appRoute =
-    pathname === '/feed' ||
-    pathname === '/friends' ||
-    pathname === '/me' ||
-    pathname === '/cards' ||
-    pathname === '/settings' ||
-    pathname.startsWith('/profile/');
 
   return (
     <>
-      <IntroBackdrop controls={showIntroControls} video={!appRoute} />
       <RouteEffects />
       <Routes>
         <Route path="/" element={<LandingPage />} />

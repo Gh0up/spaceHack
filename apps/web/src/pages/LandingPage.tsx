@@ -1,14 +1,14 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Brand } from '../components/Brand';
 import { Button } from '../components/Button';
-import { Icon, type IconName } from '../components/Icon';
 import { replayTimeMachine } from '../components/time-machine-events';
 import './landing.css';
 
-const modules: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'feed', title: 'Лента', text: 'Текст и одно фото' },
-  { icon: 'users', title: 'Друзья', text: 'Заявки и контакты' },
-  { icon: 'sparkles', title: 'Карточки', text: 'Воспоминания с орбиты' },
+const modules: { title: string; text: string }[] = [
+  { title: 'Лента', text: 'текст и одно фото' },
+  { title: 'Профили', text: 'био, обложка и посты' },
+  { title: 'Друзья', text: 'заявки в обе стороны' },
+  { title: 'Карточки', text: 'генератор изображений' },
 ];
 
 export function LandingPage() {
@@ -26,41 +26,46 @@ export function LandingPage() {
 
       <main className="landing__main">
         <div className="landing__copy">
-          <p className="landing__eyebrow">Соцсеть на орбите</p>
+          <p className="eyebrow">Соцсеть · без чатов, видео и аудио</p>
           <h1 className="landing__title">
-            <span className="landing__title-text">
-              space<span className="landing__title-accent">Hack</span>
-            </span>
+            space<span className="landing__title-accent">Hack</span>
           </h1>
           <p className="landing__lead">
-            Лента, друзья и карточки-воспоминания. Войдите по почте — и «машина времени» вернёт
-            вас на орбиту.
+            Лента публикаций, профили, друзья и генератор карточек. Войдите по почте —
+            «машина времени» вернёт вас на орбиту.
           </p>
 
           <div className="landing__actions">
             <Button size="lg" icon="arrow-right" onClick={() => navigate('/login')}>
               Войти по почте
             </Button>
-            <Button variant="ghost" size="lg" onClick={() => navigate('/kit')}>
-              Дизайн-кит
+            <Button variant="ghost" size="lg" onClick={() => navigate('/register')}>
+              Регистрация
             </Button>
           </div>
 
-          <p className="landing__meta">6 модулей · без чатов, видео и аудио · прототип</p>
+          <p className="landing__meta">6 модулей · MVP · прототип дизайна</p>
         </div>
 
-        <div className="landing__showcase" aria-hidden="true">
-          {modules.map((module, index) => (
-            <div className={`landing__tile landing__tile--${index + 1}`} key={module.title}>
-              <span className="landing__tile-icon">
-                <Icon name={module.icon} size={20} />
-              </span>
-              <p className="landing__tile-title">{module.title}</p>
-              <p className="landing__tile-text">{module.text}</p>
-              <span className="landing__tile-index">0{index + 1}</span>
-            </div>
-          ))}
-          <span className="landing__orbit" />
+        {/* Указатель разделов: номер, название, описание — без карточек с иконками. */}
+        <div className="landing__index">
+          <p className="landing__index-title">Содержание</p>
+          <ol className="landing__index-list">
+            {modules.map((module, index) => (
+              <li className="landing__index-row" key={module.title}>
+                <span className="landing__index-number">{String(index + 1).padStart(2, '0')}</span>
+                <span className="landing__index-name">{module.title}</span>
+                <span className="landing__index-text">{module.text}</span>
+              </li>
+            ))}
+            <li className="landing__index-row landing__index-row--link">
+              <span className="landing__index-number">05</span>
+              <Link className="landing__index-name" to="/kit">
+                Дизайн-кит
+              </Link>
+              <span className="landing__index-text">типографика и палитра</span>
+            </li>
+          </ol>
         </div>
       </main>
 

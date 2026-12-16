@@ -16,22 +16,18 @@ import type { Post, SocialUser, UserTint } from '../logic/socialTypes';
 import './kit.css';
 
 const palette = [
-  { name: 'void', hex: '#07041C', role: 'Фон, глубина' },
-  { name: 'deep', hex: '#0F0A2E', role: 'Верхний градиент' },
-  { name: 'surface', hex: '#16103A', role: 'Карточки, панели' },
-  { name: 'violet', hex: '#8B6DFF', role: 'Основной акцент' },
-  { name: 'blue', hex: '#4F7CFF', role: 'Средний акцент' },
-  { name: 'cyan', hex: '#63E6FF', role: 'Ссылки, фокус' },
-  { name: 'success', hex: '#64E6B0', role: 'Успех, «хороший пароль»' },
-  { name: 'warning', hex: '#FFC76B', role: '«Средний пароль»' },
-  { name: 'danger', hex: '#FF7497', role: 'Ошибки' },
+  { name: 'paper', hex: '#F4F6F8', role: 'Фон и поверхности' },
+  { name: 'ink', hex: '#2F3E4E', role: 'Текст, основная заливка' },
+  { name: 'accent', hex: '#7FA6B8', role: 'Ссылки, фокус, акцент' },
+  { name: 'mint', hex: '#A8BFAE', role: 'Спокойный статус' },
+  { name: 'sand', hex: '#D9C7B0', role: 'Тёплый акцент, внимание' },
 ];
 
 const typeScale = [
-  { name: 'Display / Unbounded 500', sample: 'spaceHack', className: 'kit__type-display' },
-  { name: 'H1 / Unbounded 500', sample: 'С возвращением', className: 'kit__type-h1' },
-  { name: 'Body / Manrope 400', sample: 'Лента, друзья и карточки-воспоминания.', className: 'kit__type-body' },
-  { name: 'Caption / Manrope 500', sample: '8–22 символа, буквы, цифры и спецсимволы', className: 'kit__type-caption' },
+  { name: 'Display / Golos Text 700', sample: 'spaceHack', className: 'kit__type-display' },
+  { name: 'H1 / Golos Text 600', sample: 'С возвращением', className: 'kit__type-h1' },
+  { name: 'Body / IBM Plex Sans 400', sample: 'Лента, друзья и карточки-воспоминания.', className: 'kit__type-body' },
+  { name: 'Caption / IBM Plex Mono 500', sample: '8–22 символа, буквы, цифры и спецсимволы', className: 'kit__type-caption' },
 ];
 
 const bemExamples = [
@@ -43,9 +39,9 @@ const bemExamples = [
 ];
 
 const meterSamples = [
-  { label: 'Красный — не соблюдены требования', value: 'space' },
-  { label: 'Жёлтый — все требования выполнены', value: 'Space#2026' },
-  { label: 'Зелёный — 12+, 2 спецсимвола, заглавные и цифры', value: 'Space#2026#X' },
+  { label: 'Слабый — требования не выполнены', value: 'space' },
+  { label: 'Средний — минимум пройден', value: 'Space#2026' },
+  { label: 'Сильный — 12+, цифры и спецсимволы', value: 'Space#2026#X' },
 ];
 
 const avatarSamples: { name: string; tint: UserTint }[] = [

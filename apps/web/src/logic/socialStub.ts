@@ -159,7 +159,7 @@ let relations: Record<string, 'friend' | 'incoming' | 'outgoing' | 'none' | 'blo
 
 export const DEFAULT_PROFILE_STYLE: ProfileStyle = {
   templateId: 'orbit',
-  accent: '#63e6ff',
+  accent: '#7FA6B8',
   planet: 'right',
   coverSize: 'regular',
   showStats: true,
@@ -177,18 +177,18 @@ const DEFAULT_SETTINGS: Record<string, ProfileSettings> = {
   },
   'u-miroslav': {
     isPrivate: false,
-    style: { ...DEFAULT_PROFILE_STYLE, templateId: 'signal', accent: '#9fe8ff', planet: 'left' },
+    style: { ...DEFAULT_PROFILE_STYLE, templateId: 'signal', accent: '#7FA6B8', planet: 'left' },
   },
   'u-alisa': {
     isPrivate: false,
-    style: { ...DEFAULT_PROFILE_STYLE, templateId: 'reef', accent: '#7ef0d2', planet: 'right' },
+    style: { ...DEFAULT_PROFILE_STYLE, templateId: 'reef', accent: '#A8BFAE', planet: 'right' },
   },
   'u-margo': {
     isPrivate: true,
     style: {
       ...DEFAULT_PROFILE_STYLE,
       templateId: 'comet',
-      accent: '#ff9ec4',
+      accent: '#D9C7B0',
       planet: 'left',
       coverSize: 'compact',
       showStats: false,
