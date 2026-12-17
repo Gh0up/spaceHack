@@ -279,7 +279,7 @@ export function RecoverPage() {
                   setError(null);
                 }}
                 onBlur={() => setError(analysis.baseValid ? null : 'Пароль не соответствует требованиям')}
-                hint="8–128 символов (как в API); желательно буквы, цифры и спецсимволы"
+                hint="8–128 символов; желательно буквы, цифры и спецсимволы"
               />
               <PasswordMeter analysis={analysis} visible={password.length > 0} />
               <PasswordRules rules={analysis.rules} visible={password.length > 0 && !analysis.baseValid} />
