@@ -47,3 +47,5 @@ yarn-error.*
 # python
 __pycache__/
 *.py[cod]
+
+.space-agent-win32-x64/
