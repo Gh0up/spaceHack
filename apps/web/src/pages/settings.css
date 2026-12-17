@@ -196,11 +196,6 @@
   background: var(--color-sand-soft);
 }
 
-.settings__note {
-  color: var(--color-ink-faint);
-  font-size: 11px;
-  line-height: 1.55;
-}
 
 @media (max-width: 560px) {
   .settings__theme {

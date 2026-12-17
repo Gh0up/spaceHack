@@ -204,9 +204,7 @@ export function SettingsPage() {
           <Button variant="ghost" size="sm" icon="logout" iconSide="left" onClick={() => void logout()}>
             Выйти из аккаунта
           </Button>
-          <p className="settings__note">
-            Профиль, друзья, лайки, комментарии и карточки синхронизируются с API.
-          </p>
+
         </section>
       </div>
     </AppShell>
