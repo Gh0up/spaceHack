@@ -59,7 +59,6 @@ export function LoginPage() {
         navigate('/feed');
         return;
       }
-      // Короткая «стыковка»: карточка уходит в варп, лента проявляется.
       setLaunching(true);
       launchTimer.current = window.setTimeout(() => navigate('/feed'), 1250);
       return;
@@ -85,7 +84,6 @@ export function LoginPage() {
 
   const goRegister = () => navigate('/register', { state: { email } });
 
-  // «Предстартовая проверка»: полоска заполняется по мере ввода данных.
   const fuel =
     (isEmail(email) ? 50 : email.trim() ? 22 : 0) + (password.length >= 8 ? 50 : password ? 28 : 0);
 

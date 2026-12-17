@@ -47,7 +47,6 @@ export function LandingPage() {
           <p className="landing__meta">лента · профили · друзья · карточки</p>
         </div>
 
-        {/* Указатель разделов: номер, название, описание — без карточек с иконками. */}
         <div className="landing__index">
           <p className="landing__index-title">Содержание</p>
           <ol className="landing__index-list">

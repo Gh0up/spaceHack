@@ -89,7 +89,6 @@ function RangeField({
   disabled?: boolean;
   onChange: (value: number) => void;
 }) {
-  // Заполненная часть трека считается от значения: ползунок не «догоняет» его.
   const share = max === min ? 0 : Math.min(1, Math.max(0, (value - min) / (max - min)));
 
   return (
@@ -118,7 +117,6 @@ function RangeField({
   );
 }
 
-/** Свёрнутый подпункт: заголовок с короткой выжимкой, содержимое — по клику. */
 function StudioGroup({
   title,
   summary,
@@ -162,7 +160,6 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/** Исходный кадр для повторного редактирования: уменьшаем и храним как JPEG. */
 function imageToDataUrl(image: HTMLImageElement, maxSide = 1400): string {
   const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
   const canvas = document.createElement('canvas');
@@ -209,10 +206,8 @@ export function CardStudioPage() {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
-  /** Файл выбран кнопкой «Своё фото» — после загрузки сделаем его фоном. */
   const coverAfterLoad = useRef(false);
 
-  // Открытие сохранённой карточки на редактирование: возвращаем все настройки.
   useEffect(() => {
     if (!editId) return;
     const card = getSavedCard(editId);
@@ -248,7 +243,6 @@ export function CardStudioPage() {
   const clamp = (value: number, min: number, max: number) =>
     Math.min(max, Math.max(min, value));
 
-  /** Тянем текстовый блок прямо на превью — как маркер в редакторах. */
   const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'touch') return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -286,7 +280,6 @@ export function CardStudioPage() {
   }, [design, name, quote, photo]);
 
   useEffect(() => {
-    // Перерисовка в кадре анимации: ползунок и карточка не расходятся.
     const frame = window.requestAnimationFrame(draw);
     return () => window.cancelAnimationFrame(frame);
   }, [draw, fontsReady]);
@@ -320,8 +313,6 @@ export function CardStudioPage() {
         return url;
       });
       setPhoto(image);
-      // Выбрал фото — значит хочет его на карточке: сразу фон.
-      // Рамку можно включить отдельным чипом, если действительно нужна.
       setDesign((previous) => ({ ...previous, photoMode: 'cover' }));
       coverAfterLoad.current = false;
       setPublished(null);
@@ -367,7 +358,6 @@ export function CardStudioPage() {
     patch({ template, accent: template.accent, planet: template.planet });
   };
 
-  /** Быстрый второй вариант: новые шаблон и раскладка, данные остаются. */
   const another = () => {
     setDesign((previous) => randomDesign(previous));
     setFlash((value) => value + 1);
@@ -404,7 +394,6 @@ export function CardStudioPage() {
     }, 'image/png');
   };
 
-  /** Публикация: та же картинка уходит в пост — в ленте и на странице профиля. */
   const publish = () => {
     const canvas = canvasRef.current;
     if (!canvas || publishing) return;
@@ -508,7 +497,6 @@ export function CardStudioPage() {
   const layoutHint = LAYOUTS.find((item) => item.key === design.layout)?.hint ?? '';
   const photoModeHint = PHOTO_MODES.find((item) => item.key === design.photoMode)?.hint ?? '';
   const canAdjustPhoto = Boolean(photo) && design.photoMode !== 'off';
-  /** Фон карточки: либо сцена шаблона, либо своё фото — не смешиваем. */
   const photoBackground = Boolean(photo) && design.photoMode === 'cover';
   const accentLabel = design.accent.toUpperCase();
   const planetLabel = PLANETS.find((item) => item.key === design.planet)?.label ?? '';
@@ -582,8 +570,6 @@ export function CardStudioPage() {
 
         <div className="studio__layout">
           <div className={`studio__preview studio__preview--${design.format}`}>
-            {/* Сцена фиксированной высоты: карточка масштабируется ровно,
-                интерфейс не прыгает при смене формата. */}
             <div className="studio__preview-stage">
               <div
                 className={
@@ -734,7 +720,6 @@ export function CardStudioPage() {
                       patch({ photoMode: 'cover' });
                       return;
                     }
-                    // Фото ещё нет — сразу открываем выбор файла, чтобы не гадать.
                     coverAfterLoad.current = true;
                     galleryRef.current?.click();
                   }}
@@ -1160,7 +1145,7 @@ export function CardStudioPage() {
                 </>
               )}
               <RangeField
-                label="Затемнение под текст"
+                label="Затемнение карточки"
                 value={design.veil}
                 min={0}
                 max={95}

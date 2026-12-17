@@ -1,5 +1,3 @@
-/* Просмотр фото: плотный тёмный фон, крестик в правом верхнем углу. */
-
 .lightbox {
   position: fixed;
   inset: 0;
@@ -18,7 +16,6 @@
   pointer-events: none;
 }
 
-/* Крестик: правый верхний угол, квадрат 44px — удобная цель на тач-экране. */
 .lightbox__close {
   position: fixed;
   top: calc(10px + var(--safe-top));

@@ -1,6 +1,3 @@
-/* Профиль: обложка, статистика, посты, друзья и безопасность.
-   Плоские заливки палитры, линейки 1px, острые углы. */
-
 .profile {
   display: grid;
   gap: 22px;
@@ -34,8 +31,6 @@
   font-size: 13px;
   line-height: 1.6;
 }
-
-/* ---------- Обложка ---------- */
 
 .profile-cover {
   position: relative;
@@ -152,7 +147,6 @@
   text-transform: uppercase;
 }
 
-/* «В друзьях» в чужом профиле — действие, а не просто бейдж. */
 .profile-cover__status--button {
   transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
@@ -203,12 +197,10 @@
   font-size: 12.5px;
 }
 
-/* Размер обложки */
 .profile-cover--compact { padding: 16px; }
 .profile-cover--regular { padding: 22px; }
 .profile-cover--tall { padding: 36px 22px; }
 
-/* Планета — плоский геометрический круг с линейкой, без «3D-шарика». */
 .profile-cover__planet {
   position: absolute;
   top: -76px;
@@ -222,8 +214,6 @@
 
 .profile-cover__planet--right { right: -52px; }
 .profile-cover__planet--left { top: -92px; left: -58px; width: 190px; height: 190px; }
-
-/* ---------- Своё фото обложки ---------- */
 
 .profile-cover--photo {
   background: var(--color-ink);
@@ -248,7 +238,6 @@
   transform-origin: center;
 }
 
-/* Плоская плашка под текстом вместо градиента: он остаётся читаемым. */
 .profile-cover__scrim {
   position: absolute;
   inset: 0;
@@ -275,7 +264,6 @@
 .profile-cover--photo .profile-cover__planet {
   display: none;
 }
-/* ---------- Редактирование ---------- */
 
 .profile-edit {
   display: grid;
@@ -417,7 +405,6 @@
   gap: 7px;
 }
 
-/* Переключатель: квадратная плашка, без градиента. */
 .profile-edit__switch-row {
   display: flex;
   align-items: flex-start;
@@ -582,8 +569,6 @@
   opacity: 0.5;
 }
 
-/* ---------- Селект города и обрезка обложки ---------- */
-
 .profile-edit__select-field {
   display: grid;
   gap: 7px;
@@ -660,9 +645,6 @@
 .profile-edit__field--muted input {
   pointer-events: none;
 }
-
-/* ---------- Безопасность ----------
-   Слой выше шапки, панель начинается ПОД шапкой и прокручивается внутри. */
 
 .security {
   position: fixed;
@@ -768,7 +750,6 @@
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-/* Кнопка формы — по левому краю, без растягивания на всю ширину. */
 .security__form > .button {
   justify-self: start;
 }
@@ -802,8 +783,6 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ---------- Тело профиля: посты и друзья ---------- */
-
 .profile__body {
   display: grid;
   gap: 22px;
@@ -821,7 +800,6 @@
   gap: 12px;
 }
 
-/* Заголовки разделов стоят по краю текста постов (--pad-block). */
 .profile__section-title {
   margin-bottom: 10px;
   margin-top: 10px;
@@ -918,8 +896,6 @@
 .profile__friends-link:hover {
   border-top-color: var(--color-ink);
 }
-
-/* ---------- Закрытый профиль ---------- */
 
 .profile__locked {
   display: grid;

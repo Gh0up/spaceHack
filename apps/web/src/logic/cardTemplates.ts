@@ -1,12 +1,3 @@
-/**
- * Шаблоны и настройки карточек-воспоминаний.
- *
- * Карточка — единственный «визуальный» модуль ТЗ: текст + один кадр,
- * сохранённые как картинка. Шаблоны — дизайн-данные, не логика.
- * Все цвета — из палитры сайта; фон карточки плоский (tone — доля
- * цвета, смешанного с бумагой), поэтому градиентов нет.
- */
-
 export type CardFormat = 'portrait' | 'square' | 'story';
 export type CardLayout = 'classic' | 'top' | 'center' | 'split';
 export type PlanetPlacement = 'left' | 'right' | 'none';
@@ -15,17 +6,11 @@ export type PhotoMode = 'cover' | 'frame' | 'off';
 export interface CardTemplate {
   id: string;
   name: string;
-  /** Палитра шаблона: [контур, заливка, акцентная плашка]. */
   colors: [string, string, string];
-  /** Цвет подписи и мелких деталей по умолчанию. */
   accent: string;
-  /** Положение планеты на карточке по умолчанию. */
   planet: 'left' | 'right';
-  /** Короткое описание для выбора шаблона. */
   hint: string;
-  /** Плотность заливки: сколько цвета смешать с бумагой (0.2–1). */
   tone: number;
-  /** Чистый фон без сетки и планеты — «без шаблона». */
   flat?: boolean;
 }
 
@@ -96,12 +81,10 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   },
 ];
 
-/** Палитра акцентов для ручной настройки. */
 export const CARD_ACCENTS = ['#2F3E4E', '#7FA6B8', '#A8BFAE', '#D9C7B0'];
 export interface CardTextBlock {
   id: string;
   text: string;
-  /** Масштаб кегля относительно подписи, 0.6–1.8. */
   scale: number;
 }
 
@@ -109,28 +92,19 @@ export interface CardDesign {
   template: CardTemplate;
   format: CardFormat;
   layout: CardLayout;
-  /** Акцент: кольцо планеты, ник, рамка. */
   accent: string;
   planet: PlanetPlacement;
-  /** Масштаб планеты, 0.6–1.4. */
   planetScale: number;
   photoMode: PhotoMode;
-  /** Приближение кадра, 1–1.8. */
   photoZoom: number;
-  /** Вертикальный фокус кадра, 0–100. */
   photoShift: number;
-  /** Затемнение под текст, 0–95. */
   veil: number;
   showLogo: boolean;
   showQuote: boolean;
-  /** Тонкая обводка по краю карточки. */
   showFrame: boolean;
-  /** Сдвиг текстового блока: -1…1 по ширине и высоте. */
   textX: number;
   textY: number;
-  /** Общий масштаб текста на карточке, 0.7–1.6. */
   textScale: number;
-  /** Дополнительные блоки текста под основной подписью. */
   extraTexts: CardTextBlock[];
 }
 
@@ -186,7 +160,6 @@ export function defaultDesign(template: CardTemplate, format: CardFormat = 'port
   };
 }
 
-/** «Сделать ещё»: новый шаблон, раскладка и акцент, данные пользователя остаются. */
 export function randomDesign(previous: CardDesign): CardDesign {
   const pick = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
 

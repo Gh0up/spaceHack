@@ -15,14 +15,9 @@ const POST_LIMIT = 600;
 const PHOTO_LIMIT = 3 * 1024 * 1024;
 
 interface ComposerProps {
-  /** Новая запись уже создана — родитель кладёт её в свой список. */
   onPublished: (post: Post) => void;
 }
 
-/**
- * Новая запись: просто текст или текст с одним фото.
- * Живёт в профиле — в ленте оставлено место самим постам.
- */
 export function Composer({ onPublished }: ComposerProps) {
   const current = getCurrentUser();
   const [text, setText] = useState('');
@@ -87,7 +82,6 @@ export function Composer({ onPublished }: ComposerProps) {
     }
   };
 
-  /** Отметка человека: дописываем @username в текст записи. */
   const insertMention = (username: string) => {
     setText((previous) => {
       const spacer = previous && !previous.endsWith(' ') ? ' ' : '';

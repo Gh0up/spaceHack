@@ -1,5 +1,3 @@
-/** Эндпоинты аккаунта: auth.py + users/me. */
-
 import { apiRequest } from './client';
 import { extensionFor, prepareImageForUpload } from './images';
 import { tokenStore } from './tokens';
@@ -41,7 +39,6 @@ export async function apiMe(): Promise<UserOut> {
   return user;
 }
 
-/** Бэкенд подтверждает почту длинным токеном из ссылки, а не 6-значным кодом. */
 export async function apiConfirmEmail(token: string): Promise<MessageOut> {
   return apiRequest<MessageOut>(`/auth/confirm-email?token=${encodeURIComponent(token)}`, {
     auth: false,
@@ -89,7 +86,6 @@ export async function apiLogout(): Promise<void> {
       });
     }
   } catch {
-    // даже если сервер недоступен, локальную сессию очищаем
   } finally {
     tokenStore.clear();
   }

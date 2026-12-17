@@ -55,7 +55,6 @@ export const useFeedStore = create<FeedState>((set, get) => ({
 
     set({ isLoadingMore: true });
     try {
-      // Бэкенд пагинирует через limit/offset (GET /feed).
       const res = await getFeed(PAGE_SIZE, posts.length);
       const merged = [...get().posts, ...res.items];
       set({

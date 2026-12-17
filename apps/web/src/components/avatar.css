@@ -1,5 +1,3 @@
-/* Аватар: плоская плашка из палитры + инициалы. */
-
 .avatar {
   --avatar-size: 40px;
   position: relative;

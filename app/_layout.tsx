@@ -9,7 +9,6 @@ import { colors } from '../src/constants/colors';
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
 
-  // Сначала читаем сохранённый адрес сервера, иначе первый запрос уйдёт не туда.
   useEffect(() => {
     void initServerUrl().finally(() => setReady(true));
   }, []);

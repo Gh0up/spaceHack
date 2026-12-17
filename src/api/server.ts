@@ -5,10 +5,6 @@ const DEFAULT_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000')
 
 let current = DEFAULT_URL;
 
-/**
- * Адрес сервера можно менять прямо в приложении: для теста на телефоне
- * вводится IP компьютера в локальной сети (например 192.168.0.5:8000).
- */
 export function normalizeServerUrl(value: string): string | null {
   const trimmed = value.trim().replace(/\/+$/, '');
   if (!trimmed) return null;
@@ -18,7 +14,6 @@ export function normalizeServerUrl(value: string): string | null {
   try {
     const url = new URL(withScheme);
     if (!url.hostname || !url.hostname.includes('.') && url.hostname !== 'localhost') {
-      // Разрешаем localhost и IPv4/IPv6-хосты, но не случайный текст.
       if (!/^[a-z0-9.-]+$/i.test(url.hostname)) return null;
     }
     return `${url.protocol}//${url.host}`;
@@ -31,14 +26,12 @@ export function getServerUrl(): string {
   return current;
 }
 
-/** Подтягиваем сохранённый адрес при старте приложения. */
 export async function initServerUrl(): Promise<string> {
   try {
     const stored = await AsyncStorage.getItem(STORAGE_KEY);
     const normalized = stored ? normalizeServerUrl(stored) : null;
     if (normalized) current = normalized;
   } catch {
-    // хранилище недоступно — остаёмся на адресе по умолчанию
   }
   return current;
 }
@@ -50,7 +43,6 @@ export async function saveServerUrl(value: string): Promise<string> {
   try {
     await AsyncStorage.setItem(STORAGE_KEY, normalized);
   } catch {
-    // приватный режим — адрес живёт до перезапуска
   }
   return normalized;
 }
@@ -61,7 +53,6 @@ export interface ServerHealth {
   detail: string;
 }
 
-/** Проверка связи и базы: GET /health на выбранном сервере. */
 export async function pingServer(value?: string): Promise<ServerHealth> {
   const base = value ? normalizeServerUrl(value) : current;
   if (!base) return { ok: false, db: null, detail: 'Некорректный адрес сервера.' };

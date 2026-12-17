@@ -15,7 +15,6 @@ const initialsOf = (name: string): string =>
     .map((word) => word[0]?.toUpperCase() ?? '')
     .join('');
 
-/** Аватар: фото из API либо градиент по оттенку пользователя + инициалы. */
 export function Avatar({ user, size = 40, className }: AvatarProps) {
   return (
     <span

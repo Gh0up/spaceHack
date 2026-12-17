@@ -2,12 +2,10 @@ import { Link } from 'react-router-dom';
 import './brand.css';
 
 interface BrandProps {
-  /** Если передан — логотип становится ссылкой. */
   to?: string;
   compact?: boolean;
 }
 
-/** Знак — плоская графика из палитры: орбита, планета, точка-спутник. */
 export function Brand({ to, compact }: BrandProps) {
   const content = (
     <>

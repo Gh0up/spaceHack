@@ -1,15 +1,3 @@
-/**
- * Наборы фоновой анимации входа.
- *
- * Ролики лежат в public/media/intro и генерируются скриптом
- * scripts/generate_intro_video.py. Для каждой пропорции — своя композиция,
- * чтобы на телефоне, фолде и планшете не обрезалось главное.
- *
- * fwd — прямой ролик, rev — заранее отрендеренный обратный (браузеры не умеют
- * воспроизводить видео с отрицательной скоростью). Компонент IntroBackdrop
- * переключает их «пинг-понгом»: вперёд → назад → вперёд, без видимого стыка.
- */
-
 export type IntroVariantKey =
   | 'phone-tall'
   | 'phone'
@@ -49,10 +37,6 @@ export const INTRO_VARIANTS: Record<IntroVariantKey, IntroVariant> = {
   desktop: variant('desktop', 1600, 900),
 };
 
-/**
- * Порядок выбора: сначала ориентация и пропорция, затем ширина.
- * object-fit: cover дотягивает кадр, поэтому важна именно композиция.
- */
 export function pickIntroVariant(width: number, height: number): IntroVariant {
   const aspect = width / Math.max(height, 1);
 

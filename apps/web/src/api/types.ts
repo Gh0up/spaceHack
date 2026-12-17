@@ -1,5 +1,3 @@
-/** DTO бэкенда (app/schemas/*.py). Имена полей — snake_case, как в FastAPI. */
-
 export interface TokenPair {
   access_token: string;
   refresh_token: string;
@@ -114,7 +112,6 @@ export interface MessageOut {
   message: string;
 }
 
-/** Ошибка FastAPI: detail — строка или список ошибок валидации. */
 export interface ApiErrorPayload {
   detail?: string | { loc?: (string | number)[]; msg?: string }[];
 }

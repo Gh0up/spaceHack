@@ -8,10 +8,6 @@ import { deleteSavedCard, listSavedCards, type SavedCard } from '../logic/savedC
 import { formatRelative } from '../lib/format';
 import './saved-cards.css';
 
-/**
- * Все сохранённые карточки: крупнее, чем последние три в конструкторе,
- * с открытием, редактированием и удалением.
- */
 export function SavedCardsPage() {
   const navigate = useNavigate();
   const [cards, setCards] = useState<SavedCard[]>(listSavedCards);

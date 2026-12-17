@@ -31,7 +31,7 @@ export function CreatePostModal({ visible, onClose }: Props) {
             }
         }
         const res = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images'], // только 1 фото
+            mediaTypes: ['images'],
             allowsMultipleSelection: false,
             quality: 0.7,
             preferredAssetRepresentationMode:

@@ -1,5 +1,3 @@
-/** Эндпоинты ленты, постов, друзей, лайков, комментариев и карточек. */
-
 import { apiRequest } from './client';
 import { extensionFor, prepareImageForUpload } from './images';
 import type {
@@ -14,7 +12,6 @@ import type {
   UserPublicOut,
 } from './types';
 
-// ── Лента и посты ─────────────────────────────────────
 export async function apiFeed(limit = 40, offset = 0): Promise<FeedOut> {
   return apiRequest<FeedOut>(`/feed?limit=${limit}&offset=${offset}`);
 }
@@ -33,14 +30,16 @@ export async function apiDeletePost(postId: string): Promise<void> {
   await apiRequest<void>(`/posts/${postId}`, { method: 'DELETE' });
 }
 
-// ── Лайки ─────────────────────────────────────────────
+export async function apiDeleteComment(commentId: string): Promise<void> {
+  await apiRequest<void>(`/comments/${commentId}`, { method: 'DELETE' });
+}
+
 export async function apiSetLike(postId: string, liked: boolean): Promise<LikeStateOut> {
   return apiRequest<LikeStateOut>(`/posts/${postId}/like`, {
     method: liked ? 'POST' : 'DELETE',
   });
 }
 
-// ── Комментарии ───────────────────────────────────────
 export async function apiComments(
   postId: string,
   limit = 100,
@@ -58,12 +57,10 @@ export async function apiCreateComment(postId: string, text: string): Promise<Co
   });
 }
 
-// ── Профили ───────────────────────────────────────────
 export async function apiProfile(userId: string, limit = 20): Promise<UserProfileOut> {
   return apiRequest<UserProfileOut>(`/users/${userId}/profile?limit=${limit}`);
 }
 
-// ── Друзья ────────────────────────────────────────────
 export async function apiFriends(): Promise<UserPublicOut[]> {
   return apiRequest<UserPublicOut[]>('/friends');
 }
@@ -111,4 +108,3 @@ export async function apiCancelRequest(requestId: string): Promise<void> {
 export async function apiRemoveFriend(userId: string): Promise<void> {
   await apiRequest<void>(`/friends/${userId}`, { method: 'DELETE' });
 }
-

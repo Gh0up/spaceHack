@@ -1,23 +1,16 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { tokenStore } from '../api/tokens';
 import type { IconName } from './Icon';
 import { Icon } from './Icon';
 import { Brand } from './Brand';
 import { Avatar } from './Avatar';
-import { getCurrentUser, refreshCurrentUser } from '../logic/socialStub';
-import { logoutSession } from '../logic/authStub';
+import {
+  fetchIncomingRequestCount,
+  getCurrentUser,
+  refreshCurrentUser,
+} from '../logic/socialStub';
 import './app-shell.css';
-
-/**
- * Каркас авторизованной части.
- *
- * Десктоп: вертикальный рельс навигации слева — рельс, линейка, колонка
- * контента. Телефон: та же навигация в нижней панели. Активная вкладка
- * переключается плавно: индикатор едет по рельсу или по нижней панели.
- * Кнопки профиля и выхода стоят в строке аккаунта и выровнены по правому
- * краю колонки контента, а не по краю экрана.
- */
 
 interface NavItem {
   key: 'feed' | 'friends' | 'cards' | 'settings';
@@ -49,14 +42,12 @@ function pageLabel(key: NavItem['key'] | null, pathname: string): string {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const active = activeKey(pathname);
   const activeIndex = active ? Math.max(0, NAV.findIndex((item) => item.key === active)) : 0;
   const crumbLabel = pageLabel(active, pathname);
   const [user, setUser] = useState(getCurrentUser);
+  const [incoming, setIncoming] = useState(0);
 
-  // Кэш пользователя мог потеряться (новый браузер, истёкший токен):
-  // подтягиваем /users/me, чтобы строка аккаунта была настоящей.
   useEffect(() => {
     if (!tokenStore.hasSession()) return;
     let alive = true;
@@ -64,25 +55,38 @@ export function AppShell({ children }: { children: ReactNode }) {
       if (!alive) return;
       setUser(next ?? getCurrentUser());
     });
+    void fetchIncomingRequestCount().then((count) => {
+      if (alive) setIncoming(count);
+    });
     return () => {
       alive = false;
     };
   }, [pathname]);
 
+  useEffect(() => {
+    const reload = () => {
+      if (!tokenStore.hasSession()) {
+        setIncoming(0);
+        return;
+      }
+      void fetchIncomingRequestCount().then(setIncoming);
+    };
+    window.addEventListener('spacehack:friends-changed', reload);
+    const timer = window.setInterval(reload, 30000);
+    return () => {
+      window.removeEventListener('spacehack:friends-changed', reload);
+      window.clearInterval(timer);
+    };
+  }, []);
+
   if (!tokenStore.hasSession()) {
     return <Navigate to="/login" replace />;
   }
 
-  const logout = async () => {
-    await logoutSession();
-    navigate('/');
-  };
-
-  // Номер активной вкладки — для плавного индикатора (рельс и нижняя панель).
   const navStyle = {
     '--nav-index': activeIndex,
     '--nav-count': NAV.length,
-    '--tab-count': NAV.length + 1,
+    '--tab-count': NAV.length,
   } as CSSProperties;
 
   return (
@@ -105,7 +109,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-current={item.key === active ? 'page' : undefined}
             >
               <span className="app__nav-index">{String(index + 1).padStart(2, '0')}</span>
-              <span className="app__nav-label">{item.label}</span>
+              <span className="app__nav-label">
+                {item.label}
+                {item.key === 'friends' && incoming > 0 && (
+                  <span
+                    className="app__nav-badge"
+                    title={`${incoming} входящих заявок`}
+                  >
+                    {incoming > 99 ? '99+' : incoming}
+                  </span>
+                )}
+              </span>
               <span className="app__nav-icon" aria-hidden="true">
                 <Icon name={item.icon} size={17} />
               </span>
@@ -118,16 +132,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span>spaceHack</span>
             <span>соцсеть</span>
           </p>
-          <button
-            type="button"
-            className="app__logout app__logout--rail"
-            onClick={() => void logout()}
-            title="Выйти из аккаунта"
-            aria-label="Выйти из аккаунта"
-          >
-            <Icon name="logout" size={16} />
-            <span className="app__logout-label">Выйти</span>
-          </button>
         </div>
       </aside>
 
@@ -172,21 +176,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             className={item.key === active ? 'app__tab app__tab--active' : 'app__tab'}
             aria-current={item.key === active ? 'page' : undefined}
           >
-            <Icon name={item.icon} size={20} />
+            <span className="app__tab-icon">
+              <Icon name={item.icon} size={20} />
+              {item.key === 'friends' && incoming > 0 && (
+                <span className="app__tab-badge">{incoming > 99 ? '99+' : incoming}</span>
+              )}
+            </span>
             <span className="app__tab-label">{item.label}</span>
           </Link>
         ))}
-        <button
-          type="button"
-          className="app__tab app__tab--logout"
-          onClick={() => void logout()}
-          aria-label="Выйти из аккаунта"
-          title="Выйти из аккаунта"
-        >
-          <Icon name="logout" size={20} />
-          <span className="app__tab-label">Выйти</span>
-        </button>
-
       </nav>
     </div>
   );

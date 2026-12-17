@@ -15,9 +15,6 @@ const THEME_OPTIONS: { key: Theme; name: string; hint: string }[] = [
   { key: 'gray', name: 'Серая', hint: 'тихий графит' },
 ];
 
-/**
- * Настройки: безопасность и тема оформления.
- */
 export function SettingsPage() {
   const navigate = useNavigate();
 
@@ -143,6 +140,25 @@ export function SettingsPage() {
         <section className="settings__card">
           <div className="settings__card-head">
             <span className="settings__card-icon" aria-hidden="true">
+              <Icon name="user" size={18} />
+            </span>
+            <div>
+              <h2 className="settings__card-title">Профиль</h2>
+              <p className="settings__card-sub">Имя, аватар и описание в ленте и профиле.</p>
+            </div>
+          </div>
+
+          <div className="settings__links">
+            <Link className="settings__link" to="/me">
+              Редактировать профиль
+              <Icon name="arrow-right" size={14} />
+            </Link>
+          </div>
+        </section>
+
+        <section className="settings__card">
+          <div className="settings__card-head">
+            <span className="settings__card-icon" aria-hidden="true">
               <Icon name="sparkles" size={18} />
             </span>
             <div>
@@ -172,13 +188,6 @@ export function SettingsPage() {
                 <span className="settings__theme-hint">{option.hint}</span>
               </button>
             ))}
-          </div>
-
-          <div className="settings__links">
-            <Link className="settings__link" to="/me">
-              Редактировать профиль
-              <Icon name="arrow-right" size={14} />
-            </Link>
           </div>
         </section>
 

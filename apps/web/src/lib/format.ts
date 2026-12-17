@@ -1,5 +1,3 @@
-/** Форматирование времени для ленты и комментариев. */
-
 export function formatRelative(iso: string): string {
   const date = new Date(iso);
   const diff = Date.now() - date.getTime();
@@ -26,7 +24,6 @@ export function plural(count: number, one: string, few: string, many: string): s
   return many;
 }
 
-/** #rrggbb → rgba() для градиентов обложки и превью карточек. */
 export function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
   const full = clean.length === 3 ? clean.split('').map((char) => char + char).join('') : clean;

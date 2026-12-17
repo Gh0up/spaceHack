@@ -2,24 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { TIME_MACHINE_EVENT } from './time-machine-events';
 import './time-machine.css';
 
-/**
- * «Машина времени» — входная анимация из ТЗ.
- *
- * Это 2D-сцена: canvas-варп (звёзды летят в камеру), три плана туманности,
- * планета с кольцами, HUD с тайм-диалом и титры. Никакого 3D и никаких
- * фильтров: только transform/opacity в DOM и линии в canvas, поэтому сцена
- * держит 60 fps даже на слабом ноутбуке.
- *
- * Сценарий (4.6 с):
- *   0.0–0.6  — запуск: HUD, туманность, звёзды;
- *   0.6–2.2  — разгон: варп ускоряется, тайм-диал листает годы;
- *   2.2–2.7  — прыжок: вспышка, год улетает в камеру;
- *   2.7–4.6  — прибытие: планета встаёт на орбиту, появляется бренд.
- *
- * Проигрывается один раз за сессию, скипается кнопкой/Esc, уважает
- * prefers-reduced-motion. Повторить можно из футера главной или кита.
- */
-
 const SESSION_KEY = 'spacehack.timeMachineSeen';
 const TOTAL_MS = 4600;
 
@@ -27,7 +9,6 @@ type Phase = 'idle' | 'playing' | 'leaving';
 
 const YEARS = ['2026', '1999', '2087', '1977', '2041', '1985', '2013', '2061'];
 
-/** Звёздное поле: одна canvas-сцена вместо десятков DOM-узлов. */
 function WarpField({ running }: { running: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -86,7 +67,6 @@ function WarpField({ running }: { running: boolean }) {
       last = now;
       const elapsed = (now - start) / 1000;
 
-      // Разгон до 2.2 с, короткий «прыжок» и мягкое торможение.
       const ramp = Math.min(1, elapsed / 2.1);
       const speed = reduced ? 0.35 : 0.32 + ramp * ramp * 2.5;
       const stretch = 1.8 + ramp * 7;
@@ -122,7 +102,6 @@ function WarpField({ running }: { running: boolean }) {
         const rgb = tone(star.tone);
 
         if (stretch > 2.4 && depth > 0.35) {
-          // На разгоне звезда превращается в линию к центру.
           const tail = stretch * depth * 12;
           const angle = Math.atan2(y - cy, x - cx);
           const tx = x - Math.cos(angle) * tail;
@@ -146,13 +125,11 @@ function WarpField({ running }: { running: boolean }) {
     };
 
     if (reduced) {
-      // Один статичный кадр — без бесконечного цикла.
       const still = (now: number) => frame(now);
       still(start);
       window.cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
       return () => {
-        // ничего не крутится
       };
     }
 
@@ -182,7 +159,6 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
     }
     return window.sessionStorage.getItem(SESSION_KEY) ? 'idle' : 'playing';
   });
-  // Гость открыл главную позже (например, после /login) — сцена всё ещё не видела.
   useEffect(() => {
     if (!active) return;
     if (window.sessionStorage.getItem(SESSION_KEY)) return;
@@ -298,7 +274,6 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
           <span className="time-machine__hud-dot" />
           орбитальная станция · вход
         </span>
-        <span className="time-machine__hud-right">машина времени</span>
       </header>
 
       <div className="time-machine__content">
@@ -308,8 +283,6 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
           <span className="time-machine__eyebrow-line" />
         </p>
 
-        {/* Цифры и бренд живут в одной сцене: подпись «машина времени» —
-            отдельной строкой выше, поэтому она не наезжает на год. */}
         <div className="time-machine__core" aria-hidden="true">
           <p className={phaseLabel >= 1 ? 'time-machine__year time-machine__year--locked' : 'time-machine__year'}>
             {year}

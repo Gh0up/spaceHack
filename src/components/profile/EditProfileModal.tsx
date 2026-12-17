@@ -63,7 +63,6 @@ export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUp
     const nextName = displayName.trim();
     const nextBio = bio.trim();
 
-    // Лимиты из app/schemas/user.py -> UserUpdate
     if (nextName.length > 100) {
       showAlert('Ошибка', 'Имя не должно превышать 100 символов');
       return;
@@ -77,10 +76,8 @@ export const EditProfileModal: React.FC<Props> = ({ visible, user, onClose, onUp
     try {
       let updated = user;
 
-      // 1) Аватар: POST /users/me/avatar (multipart, поле "file")
       if (avatar) updated = await usersApi.uploadAvatar(avatar);
 
-      // 2) Текстовые поля: PATCH /users/me (JSON: display_name, bio).
       // UserUpdate игнорирует null, поэтому отправляем только изменённые поля.
       const payload: UserUpdatePayload = {};
       if (nextName !== (user.display_name ?? '')) payload.display_name = nextName;

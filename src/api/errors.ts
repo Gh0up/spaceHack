@@ -1,7 +1,6 @@
 import { isAxiosError } from 'axios';
 import type { ValidationErrorItem } from '../types';
 
-/** Единая ошибка API. Совместима с форматом FastAPI (detail: string | ValidationError[]). */
 export class ApiError extends Error {
   status: number;
   detail: unknown;

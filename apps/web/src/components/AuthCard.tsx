@@ -8,7 +8,6 @@ interface AuthCardProps {
   lead?: string;
   children: ReactNode;
   footer?: ReactNode;
-  /** Дополнительный модификатор: например, уход карточки при входе. */
   className?: string;
 }
 

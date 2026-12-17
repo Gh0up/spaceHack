@@ -23,14 +23,12 @@ import type { ProfileData, SocialUser } from '../logic/socialTypes';
 import { plural } from '../lib/format';
 import './profile.css';
 
-/** Обложка профиля: API не хранит оформление, поэтому используем единый стиль. */
 const PROFILE_COVER = {
   accent: '#7FA6B8',
   planet: 'right' as const,
   size: 'regular',
 };
 
-/** Человекочитаемый текст ошибки API для Notice. */
 const errorText = (error: unknown, fallback: string): string =>
   error instanceof Error && error.message ? error.message : fallback;
 
@@ -38,7 +36,6 @@ export function ProfilePage() {
   const { username } = useParams();
   const navigate = useNavigate();
   const current = getCurrentUser();
-  // /me открывает свой профиль без username в URL — логика ниже сама подставит «me».
   const handle = username ?? 'me';
   const isOwn = !username || handle === current.username;
 
@@ -51,6 +48,7 @@ export function ProfilePage() {
   const [saved, setSaved] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [confirmUnfriend, setConfirmUnfriend] = useState(false);
 
   const [form, setForm] = useState({ name: current.name, bio: current.bio });
 
@@ -63,6 +61,7 @@ export function ProfilePage() {
     setActionError(null);
     setEditing(false);
     setSaved(false);
+    setConfirmUnfriend(false);
 
     void fetchProfile(handle)
       .then((data) => {
@@ -130,7 +129,6 @@ export function ProfilePage() {
     }
   };
 
-  /** «В друзьях» в профиле — кнопка: клик удаляет человека из друзей. */
   const handleUnfriend = async () => {
     if (!profile) return;
     setBusy(true);
@@ -163,7 +161,6 @@ export function ProfilePage() {
     }
   };
 
-  /** Открывая редактор, подтягиваем текущие данные — «Отмена» вернёт их. */
   const toggleEditor = () => {
     if (!profile) return;
     if (!editing) {
@@ -312,15 +309,38 @@ export function ProfilePage() {
                 )}
 
                 {!isOwn && profile.person.relation === 'friend' && (
-                  <button
-                    type="button"
-                    className="profile-cover__status profile-cover__status--button"
-                    onClick={() => void handleUnfriend()}
-                    disabled={busy}
-                    title="Нажмите, чтобы удалить из друзей"
-                  >
-                    <Icon name="check" size={15} /> В друзьях
-                  </button>
+                  confirmUnfriend ? (
+                    <>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setConfirmUnfriend(false);
+                          void handleUnfriend();
+                        }}
+                        disabled={busy}
+                      >
+                        Удалить из друзей
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="quiet"
+                        onClick={() => setConfirmUnfriend(false)}
+                        disabled={busy}
+                      >
+                        Отмена
+                      </Button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="profile-cover__status profile-cover__status--button"
+                      onClick={() => setConfirmUnfriend(true)}
+                      disabled={busy}
+                      title="Удалить из друзей?"
+                    >
+                      <Icon name="check" size={15} /> В друзьях
+                    </button>
+                  )
                 )}
                 {!isOwn && profile.person.relation === 'incoming' && (
                   <>

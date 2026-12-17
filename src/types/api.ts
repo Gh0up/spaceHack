@@ -1,7 +1,6 @@
 import type { Post } from './post';
 import type { User } from './user';
 
-// ── Auth (app/schemas/auth.py) ────────────────────────
 export interface RegisterPayload {
   email: string;
   password: string;
@@ -14,7 +13,6 @@ export interface LoginPayload {
   password: string;
 }
 
-// TokenPair
 export interface TokenPair {
   access_token: string;
   refresh_token: string;
@@ -22,24 +20,20 @@ export interface TokenPair {
   expires_in: number;
 }
 
-// RegisterOut
 export interface RegisterResponse {
   user: User;
   message: string;
 }
 
-// MessageOut
 export interface MessageResponse {
   message: string;
 }
 
-// ── Users (app/schemas/user.py -> UserUpdate) ─────────
 export interface UserUpdatePayload {
   display_name?: string | null;
   bio?: string | null;
 }
 
-// ── Posts (app/schemas/post.py -> FeedOut) ────────────
 export interface FeedResponse {
   items: Post[];
   total: number;
@@ -52,7 +46,6 @@ export interface FeedQuery {
   offset?: number;
 }
 
-// ── File upload helpers ───────────────────────────────
 export interface PickedImage {
   uri: string;
   mimeType?: string | null;
@@ -60,7 +53,6 @@ export interface PickedImage {
   fileSize?: number | null;
 }
 
-// ── Ошибки FastAPI ────────────────────────────────────
 export interface ValidationErrorItem {
   loc?: (string | number)[];
   msg?: string;
@@ -71,13 +63,11 @@ export interface ApiErrorPayload {
   detail: string | ValidationErrorItem[];
 }
 
-// ── Лайки (app/schemas/like.py) ───────────────────────
 export interface LikeStateResponse {
   liked: boolean;
   likes_count: number;
 }
 
-// ── Комментарии (app/schemas/comment.py) ──────────────
 export interface Comment {
   id: string;
   post_id: string;
@@ -96,7 +86,6 @@ export interface CommentListResponse {
   offset: number;
 }
 
-// ── Друзья (app/schemas/friendship.py) ────────────────
 export type FriendRequestStatus = 'pending' | 'accepted' | 'declined';
 export type FriendshipStatus = 'self' | 'none' | 'pending' | 'incoming' | 'friends';
 
@@ -115,7 +104,6 @@ export interface FriendshipStatusResponse {
   status: FriendshipStatus;
 }
 
-// ── Профиль (app/schemas/user.py -> UserProfileOut) ───
 export interface ProfileStats {
   posts: number;
   friends: number;
@@ -131,7 +119,6 @@ export interface UserProfileResponse {
   friends: import('./user').UserPublic[];
 }
 
-// ── Карточки (app/schemas/card.py) ────────────────────
 export type CardTemplate = 'cosmic' | 'retro' | 'minimal';
 
 export interface Card {

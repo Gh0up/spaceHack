@@ -1,11 +1,3 @@
-/**
- * Социальная часть: мост к реальному API.
- *
- * Лента и посты, лайки, комментарии, друзья, профиль и карточки работают через
- * эндпоинты бэкенда. Локального демо-хранилища, тестовых пользователей и
- * мок-постов больше нет: если сервер недоступен, экран показывает ошибку.
- */
-
 import { apiMe, apiUpdateMe, apiUploadAvatar } from '../api/auth';
 import { ApiError, dataUrlToBlob } from '../api/client';
 import { resolveMediaUrl } from '../api/config';
@@ -14,6 +6,7 @@ import {
   apiComments,
   apiCreateComment,
   apiCreatePost,
+  apiDeleteComment,
   apiDeletePost,
   apiFeed,
   apiFriendStatus,
@@ -49,7 +42,6 @@ import type {
   UserTint,
 } from './socialTypes';
 
-// ── Переходники API → дизайн-типы ─────────────────────
 const TINTS: UserTint[] = ['violet', 'blue', 'cyan', 'orchid'];
 
 const hashOf = (value: string): number => {
@@ -83,11 +75,16 @@ const fromAuthor = (post: PostOut): SocialUser => ({
   ...(post.author_avatar_url ? { avatarUrl: resolveMediaUrl(post.author_avatar_url) } : {}),
 });
 
-/** Пользователи, встреченные в ленте: по ним открывается профиль. */
 const seenUsers = new Map<string, SocialUser>();
 const seenUsernames = new Map<string, SocialUser>();
 const apiRelations = new Map<string, Person['relation']>();
 const apiRequestIds = new Map<string, string>();
+
+const notifyFriendsChanged = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('spacehack:friends-changed'));
+  }
+};
 
 const remember = (user: SocialUser): SocialUser => {
   seenUsers.set(user.id, user);
@@ -160,11 +157,6 @@ export function getCurrentUser(): SocialUser {
   return remember(currentUser);
 }
 
-/**
- * Подтягивает текущего пользователя из `GET /users/me` и обновляет кэш.
- * Нужно, когда сессия есть, а кэш пользователя потерян (новый браузер,
- * очищенный localStorage, старый токен) — иначе профиль открывался бы как «гость».
- */
 export async function refreshCurrentUser(): Promise<SocialUser | null> {
   if (!tokenStore.hasSession()) return null;
   try {
@@ -178,7 +170,7 @@ export async function refreshCurrentUser(): Promise<SocialUser | null> {
 const toPerson = (
   user: SocialUser,
   relation?: Person['relation'],
-  options?: { requestId?: string; mutualFriends?: number },
+  options?: { requestId?: string },
 ): Person => {
   const resolved = relation ?? (user.id === getCurrentUser().id ? 'self' : 'none');
   apiRelations.set(user.id, resolved);
@@ -186,12 +178,10 @@ const toPerson = (
   return {
     ...user,
     relation: resolved,
-    mutualFriends: options?.mutualFriends ?? 0,
     ...(options?.requestId ? { requestId: options.requestId } : {}),
   };
 };
 
-/** Лента: свежие сверху, с авторами одним словарём. */
 export async function fetchFeed(): Promise<FeedData> {
   const feed = await apiFeed();
   const authors: Record<string, SocialUser> = {};
@@ -202,13 +192,11 @@ export async function fetchFeed(): Promise<FeedData> {
     return mapped;
   });
 
-  // Обновляем кэш текущего пользователя, если сессия ещё жива.
   if (tokenStore.hasSession()) {
     try {
       const me = await apiMe();
       currentUser = remember(fromUserOut(me));
     } catch {
-      // публичная лента доступна и без сессии
     }
   }
 
@@ -233,7 +221,6 @@ export async function toggleLike(
   return { likes: state.likes_count, liked: state.liked };
 }
 
-/** Комментарии грузим при открытии блока, чтобы не делать N+1 на всю ленту. */
 export async function fetchComments(postId: string): Promise<Comment[]> {
   const result = await apiComments(postId);
   return result.items.map(apiCommentToComment);
@@ -247,6 +234,10 @@ export async function addComment(
   const created = await apiCreateComment(postId, text.trim());
   const comment = apiCommentToComment(created);
   return replyTo ? { ...comment, replyTo } : comment;
+}
+
+export async function deleteComment(commentId: string): Promise<void> {
+  await apiDeleteComment(commentId);
 }
 
 export async function fetchFriends(): Promise<FriendsData> {
@@ -274,6 +265,16 @@ export async function fetchFriends(): Promise<FriendsData> {
   };
 }
 
+export async function fetchIncomingRequestCount(): Promise<number> {
+  if (!tokenStore.hasSession()) return 0;
+  try {
+    const incoming = await apiIncomingRequests();
+    return incoming.length;
+  } catch {
+    return 0;
+  }
+}
+
 export async function respondToRequest(userId: string, accept: boolean): Promise<FriendsData> {
   let requestId = apiRequestIds.get(userId);
   if (!requestId) {
@@ -282,12 +283,14 @@ export async function respondToRequest(userId: string, accept: boolean): Promise
   }
   if (!requestId) throw new Error('Входящая заявка не найдена');
   await apiRespondRequest(requestId, accept);
+  notifyFriendsChanged();
   apiRelations.set(userId, accept ? 'friend' : 'none');
   return fetchFriends();
 }
 
 export async function sendRequest(userId: string): Promise<FriendsData> {
   await apiSendFriendRequest(userId);
+  notifyFriendsChanged();
   apiRelations.set(userId, 'outgoing');
   return fetchFriends();
 }
@@ -300,12 +303,14 @@ export async function cancelRequest(userId: string): Promise<FriendsData> {
   }
   if (!requestId) throw new Error('Исходящая заявка не найдена');
   await apiCancelRequest(requestId);
+  notifyFriendsChanged();
   apiRelations.set(userId, 'none');
   return fetchFriends();
 }
 
 export async function removeFriend(userId: string): Promise<FriendsData> {
   await apiRemoveFriend(userId);
+  notifyFriendsChanged();
   apiRelations.set(userId, 'none');
   return fetchFriends();
 }
@@ -321,7 +326,6 @@ export async function searchPeople(query: string): Promise<Person[]> {
       try {
         relation = relationFromApi(await apiFriendStatus(user.id));
       } catch {
-        // статус не критичен для поиска
       }
       return toPerson(socialUser, relation);
     }),
@@ -332,7 +336,6 @@ export async function searchPeople(query: string): Promise<Person[]> {
 const isUuid = (value: string): boolean =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
-/** В API профиль открывается по UUID; username ищется через `/friends/search`. */
 export async function fetchProfile(handle: string): Promise<ProfileData | null> {
   let me = getCurrentUser();
   if (me.id === 'guest' && tokenStore.hasSession()) {
@@ -387,7 +390,6 @@ export async function fetchProfile(handle: string): Promise<ProfileData | null> 
   const person = toPerson(
     remember(fromUserOut(data.person)),
     relationFromApi(data.relation),
-    { mutualFriends: data.mutual_friends },
   );
   const profilePosts = data.posts
     .map(apiPostToPost)
@@ -419,4 +421,3 @@ export async function uploadAvatar(file: File): Promise<SocialUser> {
   currentUser = remember(fromUserOut(user));
   return currentUser;
 }
-

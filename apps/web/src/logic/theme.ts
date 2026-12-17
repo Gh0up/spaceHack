@@ -1,11 +1,3 @@
-/**
- * Тема интерфейса: светлая, тёмная и серая.
- *
- * Тема — это набор значений дизайн-токенов (см. styles/tokens.css).
- * Выбор хранится локально и применяется к `<html data-theme="…">` до
- * первого рендера, поэтому перезагрузка не мигает светлым фоном.
- */
-
 export type Theme = 'light' | 'dark' | 'gray';
 
 export const THEME_KEY = 'spacehack.theme';
@@ -16,7 +8,6 @@ export function readTheme(): Theme {
     const stored = window.localStorage.getItem(THEME_KEY);
     if (stored === 'dark' || stored === 'gray' || stored === 'light') return stored;
   } catch {
-    // приватный режим — остаёмся на светлой теме
   }
   return 'light';
 }
@@ -27,7 +18,6 @@ export function applyTheme(theme: Theme): void {
   try {
     window.localStorage.setItem(THEME_KEY, theme);
   } catch {
-    // приватный режим — тема живёт до перезагрузки
   }
 
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');

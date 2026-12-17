@@ -24,7 +24,6 @@ import { client } from './client';
 import { API_UPLOAD_TIMEOUT } from './config';
 import { appendImageField } from './upload';
 
-// ── AUTH (app/routers/auth.py) ────────────────────────
 export const register = (payload: RegisterPayload) =>
   client.post<RegisterResponse>('/auth/register', payload).then((r) => r.data);
 
@@ -48,27 +47,22 @@ export const confirmEmail = (token: string) =>
 export const resendConfirmation = () =>
   client.post<MessageResponse>('/auth/resend-confirmation').then((r) => r.data);
 
-// ── USERS (app/routers/users.py) ──────────────────────
 export const getMe = () => client.get<User>('/users/me').then((r) => r.data);
 
 export const usersApi = {
   getMe: () => getMe(),
 
-  /** GET /users/{user_id} -> UserPublicOut (без email) */
   getById: (userId: string) =>
     client.get<UserPublic>(`/users/${userId}`).then((r) => r.data),
 
-  /** GET /users/{user_id}/profile — профиль с постами, друзьями и статистикой */
   getProfile: (userId: string, limit = 20) =>
     client
       .get<UserProfileResponse>(`/users/${userId}/profile`, { params: { limit } })
       .then((r) => r.data),
 
-  /** PATCH /users/me — JSON-тело: display_name, bio */
   updateMe: (payload: UserUpdatePayload) =>
     client.patch<User>('/users/me', payload).then((r) => r.data),
 
-  /** POST /users/me/avatar — multipart, имя поля "file" */
   uploadAvatar: async (image: PickedImage) => {
     const form = new FormData();
     await appendImageField(form, 'file', image);
@@ -76,12 +70,9 @@ export const usersApi = {
   },
 };
 
-// ── POSTS / FEED (app/routers/posts.py) ───────────────
-/** GET /feed?limit&offset -> FeedOut */
 export const getFeed = (limit = 20, offset = 0) =>
   client.get<FeedResponse>('/feed', { params: { limit, offset } }).then((r) => r.data);
 
-/** POST /posts — multipart: text + file */
 export const createPost = async (text?: string, image?: PickedImage) => {
   const form = new FormData();
   if (text) form.append('text', text);
@@ -95,7 +86,6 @@ export const getPost = (postId: string) =>
 export const deletePost = (postId: string) =>
   client.delete<void>(`/posts/${postId}`).then(() => undefined);
 
-// ── ЛАЙКИ (app/routers/likes.py) ──────────────────────
 export const setLike = (postId: string, liked: boolean) =>
   client
     .request<LikeStateResponse>({
@@ -104,7 +94,6 @@ export const setLike = (postId: string, liked: boolean) =>
     })
     .then((r) => r.data);
 
-// ── КОММЕНТАРИИ (app/routers/comments.py) ─────────────
 export const getComments = (postId: string, limit = 100, offset = 0) =>
   client
     .get<CommentListResponse>(`/posts/${postId}/comments`, { params: { limit, offset } })
@@ -118,7 +107,6 @@ export const addComment = (postId: string, text: string) =>
 export const deleteComment = (commentId: string) =>
   client.delete<void>(`/comments/${commentId}`).then(() => undefined);
 
-// ── ДРУЗЬЯ (app/routers/friends.py) ───────────────────
 export const friendsApi = {
   list: () => client.get<UserPublic[]>('/friends').then((r) => r.data),
 
@@ -154,7 +142,6 @@ export const friendsApi = {
       .then((r) => r.data),
 };
 
-// ── КАРТОЧКИ (app/routers/cards.py) ───────────────────
 export const cardsApi = {
   list: (limit = 30, offset = 0) =>
     client

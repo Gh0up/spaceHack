@@ -1,8 +1,3 @@
-/* ============================================================
-   Базовые стили: сброс, швейцарская типографика, общая сцена.
-   Классы — по БЭМ: block__element--modifier.
-   ============================================================ */
-
 *,
 *::before,
 *::after {
@@ -76,7 +71,6 @@ textarea {
   color-scheme: var(--color-scheme, light);
 }
 
-/* Автозаполнение: поля остаются бумажными, без жёлтой заливки браузера. */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
@@ -110,7 +104,6 @@ a {
   color: var(--color-ink);
 }
 
-/* Фокус — линейка акцента, а не свечение. */
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
@@ -128,8 +121,6 @@ a {
   white-space: nowrap;
   border: 0;
 }
-
-/* ---------- Общая сцена экрана ---------- */
 
 .stage {
   position: relative;
@@ -162,10 +153,6 @@ a {
   color: var(--color-ink-faint);
 }
 
-/* ---------- Надзаголовки и линейки ---------- */
-
-/* Техническая подпись раздела: моноширинный капс, как в швейцарских
-   каталогах. Задаёт иерархию без цвета и без иконок. */
 .eyebrow {
   display: block;
   color: var(--color-ink-muted);
@@ -182,8 +169,6 @@ a {
   border: 0;
   background: var(--color-line-strong);
 }
-
-/* ---------- Ссылки и бейджи ---------- */
 
 .link {
   color: var(--color-ink);

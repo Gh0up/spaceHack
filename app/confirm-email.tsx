@@ -13,10 +13,6 @@ import { spacing } from '../src/constants/spacing';
 
 type Status = 'loading' | 'success' | 'error';
 
-/**
- * Ссылка подтверждения email приходит из бэкенда:
- * GET /api/v1/auth/confirm-email?token=... (app/services/email.py).
- */
 export default function ConfirmEmailScreen() {
   const { token } = useLocalSearchParams<{ token?: string }>();
   const router = useRouter();

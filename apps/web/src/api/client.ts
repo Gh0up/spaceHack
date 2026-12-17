@@ -1,10 +1,3 @@
-/**
- * Минимальный клиент FastAPI: fetch + Bearer + обновление access-токена.
- *
- * Ошибки приводятся к ApiError со status и detail, чтобы страницы могли
- * показать «почта занята», «неверный пароль» и т. п.
- */
-
 import { API_BASE } from './config';
 import { tokenStore } from './tokens';
 import type { ApiErrorPayload, TokenPair } from './types';
@@ -23,13 +16,9 @@ export class ApiError extends Error {
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
-  /** JSON-тело. */
   json?: unknown;
-  /** multipart-тело. */
   form?: FormData;
-  /** Добавлять Bearer-токен (по умолчанию да). */
   auth?: boolean;
-  /** Не пытаться обновлять токен при 401. */
   retry?: boolean;
 }
 
@@ -122,7 +111,6 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     try {
       payload = await response.json();
     } catch {
-      // тело не JSON
     }
     throw new ApiError(response.status, detailOf(payload) || `Ошибка ${response.status}`);
   }
@@ -136,7 +124,6 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 }
 
-/** Данные-URL → Blob для multipart-загрузки. */
 export function dataUrlToBlob(dataUrl: string): Blob {
   const [meta, base64] = dataUrl.split(',');
   const mime = /data:([^;]+)/.exec(meta)?.[1] ?? 'image/jpeg';

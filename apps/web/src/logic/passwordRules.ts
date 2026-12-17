@@ -71,7 +71,6 @@ export function analyzePassword(value: string): PasswordAnalysis {
   };
 }
 
-/** Логин: 3–50 символов, латиница, цифры и подчёркивание (как в бэкенде). */
 export const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,50}$/;
 
 export function isUsername(value: string): boolean {

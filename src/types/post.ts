@@ -1,4 +1,3 @@
-// DTO поста из бэкенда (app/schemas/post.py -> PostOut)
 export interface Post {
   id: string;
   author_id: string;

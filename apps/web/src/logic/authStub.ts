@@ -1,13 +1,3 @@
-/**
- * Аккаунт: мост к реальному FastAPI.
- *
- * Используются настоящие эндпоинты `/auth/register`, `/auth/login`,
- * `/auth/confirm-email`, `/auth/forgot-password`, `/auth/reset-password`
- * и `/auth/change-password`. Где бэкенд расходится с ТЗ (6-значный код,
- * сброс пароля) — смотри docs/logic-contract.md: интерфейс показывает
- * честное состояние, тестовых аккаунтов и кодов больше нет.
- */
-
 import {
   apiChangePassword,
   apiConfirmEmail,
@@ -96,7 +86,6 @@ export async function confirmEmailCode(code: string): Promise<CodeResult> {
   }
 }
 
-/** Подтверждение по ссылке из письма — для перехода по адресу из письма. */
 export async function confirmEmailToken(token: string): Promise<CodeResult> {
   try {
     await apiConfirmEmail(token.trim());
@@ -135,7 +124,6 @@ export async function resetPassword(
   }
 }
 
-/** Смена пароля из настроек/безопасности. */
 export async function changePassword(
   currentPassword: string,
   newPassword: string,
@@ -147,10 +135,6 @@ export async function changePassword(
     if (error instanceof ApiError && error.status === 400) return 'invalid_code';
     return 'error';
   }
-}
-
-export async function resendEmailCode(_email: string): Promise<'sent' | 'unsupported'> {
-  return 'unsupported';
 }
 
 export async function logoutSession(): Promise<void> {

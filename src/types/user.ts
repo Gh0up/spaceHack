@@ -1,4 +1,3 @@
-// DTO пользователя из бэкенда (app/schemas/user.py -> UserOut)
 export interface User {
   id: string;
   email: string;
@@ -9,7 +8,6 @@ export interface User {
   email_confirmed: boolean;
 }
 
-// Публичный профиль: app/schemas/user.py -> UserPublicOut (GET /users/{id})
 export interface UserPublic {
   id: string;
   username: string;

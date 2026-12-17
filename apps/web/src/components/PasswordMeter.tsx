@@ -6,7 +6,6 @@ interface PasswordMeterProps {
   visible: boolean;
 }
 
-/** Шкала сложности: красный / жёлтый / зелёный + подпись под шкалой. */
 export function PasswordMeter({ analysis, visible }: PasswordMeterProps) {
   if (!visible) return null;
 
@@ -25,10 +24,6 @@ interface PasswordRulesProps {
   visible: boolean;
 }
 
-/**
- * Чек-лист требований. Показывается после того, как пользователь ушёл
- * из поля пароля (по ТЗ ошибки триггерятся на blur), а также при ошибке.
- */
 export function PasswordRules({ rules, visible }: PasswordRulesProps) {
   if (!visible) return null;
 

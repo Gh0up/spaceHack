@@ -1,20 +1,10 @@
-/**
- * Сохранённые карточки.
- *
- * Карточка хранится вместе с полным дизайном, именем, подписью и готовым
- * изображением: при открытии и редактировании пользователь возвращается
- * ровно к тому варианту, который собрал (а не к шаблону по умолчанию).
- */
-
 import { normalizeDesign, type CardDesign } from './cardTemplates';
 
 export interface SavedCard {
   id: string;
   title: string;
   subtitle: string;
-  /** Готовое изображение карточки в том виде, как её собрали. */
   image: string;
-  /** Исходный кадр для повторного редактирования (необязательно). */
   photo?: string;
   design: CardDesign;
   name: string;
@@ -67,7 +57,6 @@ function persist(list: SavedCard[]): void {
   try {
     write(list);
   } catch {
-    // Хранилище переполнилось большими изображениями — оставляем свежие.
     const trimmed = list.slice(0, Math.max(6, Math.floor(list.length / 2)));
     try {
       write(trimmed);
@@ -83,7 +72,6 @@ function all(): SavedCard[] {
   return cache;
 }
 
-/** Свежие сверху. */
 export function listSavedCards(): SavedCard[] {
   return all().slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

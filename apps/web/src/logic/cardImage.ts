@@ -1,11 +1,3 @@
-/**
- * Рендер карточки-воспоминания в canvas.
- *
- * Одна и та же функция рисует превью и файл для скачивания: превью —
- * это тот же canvas, уменьшенный через CSS, поэтому картинка совпадает
- * с тем, что уйдёт пользователю.
- */
-
 import type { CardDesign, CardFormat, CardLayout } from './cardTemplates';
 
 export interface CardContent {
@@ -15,14 +7,12 @@ export interface CardContent {
 
 export interface CardOptions extends CardContent {
   design: CardDesign;
-  /** Необязательный кадр: фото пользователя. */
   photo?: HTMLImageElement | null;
 }
 
 const DISPLAY = "'Golos Text', 'IBM Plex Sans', sans-serif";
 const BODY = "'IBM Plex Sans', system-ui, sans-serif";
 
-/** Палитра сайта: карточка живёт в тех же пяти цветах. */
 const INK = '#2F3E4E';
 const PAPER = '#F4F6F8';
 
@@ -60,7 +50,6 @@ const rgba = (hex: string, alpha: number): string => {
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
-/** Смесь двух цветов палитры: share — доля первого цвета (0…1). */
 const mix = (from: string, to: string, share: number): string => {
   const parse = (hex: string) => {
     const clean = hex.replace('#', '');
@@ -83,8 +72,6 @@ const wrapLines = (
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
 
-  // Длинное слово без пробелов не должно вылезать за карточку:
-  // дробим его по символам до ширины строки.
   const tokens: string[] = [];
   for (const word of words) {
     if (ctx.measureText(word).width <= maxWidth) {
@@ -119,7 +106,6 @@ const wrapLines = (
   if (line && lines.length < maxLines) lines.push(line);
   if (lines.length === 0) return [];
 
-  // Если текст не поместился — обрезаем последнюю строку многоточием.
   const consumed = lines.join(' ').replace(/\s+/g, ' ');
   const normalized = text.trim().replace(/\s+/g, ' ');
   if (consumed.length < normalized.length) {
@@ -133,10 +119,6 @@ const wrapLines = (
   return lines;
 };
 
-/**
- * Техническая сетка точек вместо «звёзд»: ровный растр по всей карточке,
- * как миллиметровка в швейцарском плакате. Плотность задаёт seed.
- */
 function drawDotGrid(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -158,7 +140,6 @@ interface SceneMetrics {
   height: number;
   pad: number;
   design: CardDesign;
-  /** Планета уходит вниз, когда текст стоит сверху. */
   planetLow: boolean;
   seed: number;
 }
@@ -167,18 +148,15 @@ function drawScene(ctx: CanvasRenderingContext2D, metrics: SceneMetrics): void {
   const { width, height, design, seed, planetLow } = metrics;
   const { template } = design;
 
-  // Плоская заливка: цвет шаблона, смешанный с бумагой. Никакого градиента.
   ctx.fillStyle = mix(template.colors[1], PAPER, template.tone);
   ctx.fillRect(0, 0, width, height);
 
-  // «Без шаблона» — только заливка: ни сетки, ни планеты.
   if (template.flat) return;
 
   drawDotGrid(ctx, width, height, seed);
 
   if (design.planet === 'none') return;
 
-  // Планета — плоский круг с линейкой: геометрическая форма, не «3D-шарик».
   const radius = width * 0.235 * design.planetScale;
   const cx = design.planet === 'right' ? width * 0.83 : width * 0.17;
   const cy = height * (planetLow ? 0.72 : 0.27);
@@ -194,7 +172,6 @@ function drawScene(ctx: CanvasRenderingContext2D, metrics: SceneMetrics): void {
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Орбита — тонкий эллипс акцента, один штрих.
   ctx.strokeStyle = rgba(design.accent, 0.75);
   ctx.lineWidth = Math.max(2, width * 0.004);
   ctx.beginPath();
@@ -202,7 +179,6 @@ function drawScene(ctx: CanvasRenderingContext2D, metrics: SceneMetrics): void {
   ctx.stroke();
 }
 
-/** Кадр на всю карточку: object-fit: cover + зум и вертикальный фокус. */
 function drawCoverPhoto(
   ctx: CanvasRenderingContext2D,
   photo: HTMLImageElement,
@@ -219,7 +195,6 @@ function drawCoverPhoto(
   ctx.drawImage(photo, x, y, drawWidth, drawHeight);
 }
 
-/** Кадр-«полароид»: наклонная карточка в верхнем углу, снимок не мешает тексту. */
 function drawFramedPhoto(
   ctx: CanvasRenderingContext2D,
   photo: HTMLImageElement,
@@ -238,7 +213,6 @@ function drawFramedPhoto(
   ctx.rotate(-0.065);
 
   const paperW = frameWidth + margin * 2;
-  // Нижнее поле шире: подпись под фотографией не липнет к снимку.
   const paperH = frameHeight + margin * 4.6;
   ctx.fillStyle = rgba(PAPER, 0.97);
   ctx.fillRect(-paperW / 2, -paperH / 2, paperW, paperH);
@@ -256,7 +230,6 @@ function drawFramedPhoto(
   ctx.drawImage(photo, x, y, drawWidth, drawHeight);
   ctx.restore();
 
-  // Подпись на полароиде — в нижнем поле, ниже края снимка.
   ctx.fillStyle = rgba(INK, 0.85);
   ctx.font = `500 ${Math.round(width * 0.024)}px ${BODY}`;
   ctx.textAlign = 'center';
@@ -266,11 +239,6 @@ function drawFramedPhoto(
   ctx.restore();
 }
 
-/**
- * Плашка под текстом: ровная заливка палитры, плотность задаёт ползунок.
- * На фото затемняем только полосу с текстом, а не весь снимок: кадр
- * остаётся видимым, а подпись читается.
- */
 function drawVeil(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -280,21 +248,11 @@ function drawVeil(
 ): void {
   const alpha = clamp(design.veil / 100, 0, 0.95);
   if (!onPhoto) {
-    // На шаблоне фон уже ровный и текст тёмный: дополнительная плашка не нужна.
     return;
   }
 
   ctx.fillStyle = rgba(INK, alpha * 0.9);
-  if (design.layout === 'top') {
-    ctx.fillRect(0, 0, width, height * 0.3);
-  } else if (design.layout === 'split') {
-    ctx.fillRect(0, 0, width, height * 0.22);
-    ctx.fillRect(0, height * 0.7, width, height * 0.3);
-  } else if (design.layout === 'center') {
-    ctx.fillRect(0, height * 0.3, width, height * 0.48);
-  } else {
-    ctx.fillRect(0, height * 0.54, width, height * 0.46);
-  }
+  ctx.fillRect(0, 0, width, height);
 }
 
 function drawLogo(
@@ -355,7 +313,6 @@ interface FitOptions {
   ratio: number;
 }
 
-/** Подбирает кегль так, чтобы текст уложился в строки и не обрезался. */
 function fitText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -385,11 +342,9 @@ function layoutText(
   const { design } = options;
   const layout: CardLayout = design.layout;
   const scale = design.textScale ?? 1;
-  // Кадр «В рамке» занимает правый верхний угол — текст не должен под него залезать.
   const framed = Boolean(options.photo) && design.photoMode === 'frame';
   const centered = layout === 'center' && !framed;
 
-  // Горизонталь: сдвиг не выводит текст за поля карточки.
   let x = centered ? width / 2 + width * design.textX : pad + width * design.textX;
   if (centered) {
     x = clamp(x, pad + width * 0.12, width - pad - width * 0.12);
@@ -506,7 +461,6 @@ function layoutText(
   } else if (layout === 'center') {
     top = height * 0.52 - total / 2;
   } else if (layout === 'split') {
-    // Имя остаётся сверху, подпись и дополнительные блоки — у нижнего края.
     const rest = parts.slice(1);
     if (rest.length > 0) {
       const restHeight = measure(rest);
@@ -563,7 +517,6 @@ export function drawCard(canvas: HTMLCanvasElement, options: CardOptions): void 
     drawFramedPhoto(ctx, photo, width, pad, design);
   }
 
-  // Тонкая линейка в нижней части — держит композицию и заменяет «орбиту».
   ctx.save();
   ctx.strokeStyle = rgba(coverPhoto ? PAPER : INK, 0.22);
   ctx.lineWidth = 2;
@@ -579,8 +532,6 @@ export function drawCard(canvas: HTMLCanvasElement, options: CardOptions): void 
 
   const block = layoutText(ctx, options, width, height, pad);
 
-  // Текст режется по безопасной области карточки: даже длинное слово
-  // или сильный сдвиг не выходят за поля.
   ctx.save();
   ctx.beginPath();
   ctx.rect(pad * 0.5, block.clipTop, width - pad, block.clipBottom - block.clipTop);

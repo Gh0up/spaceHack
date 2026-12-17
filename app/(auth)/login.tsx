@@ -48,7 +48,6 @@ export default function LoginScreen() {
     setLocalError(err);
     if (err) return;
 
-    // Сохраняем адрес сервера до входа: запросы сразу уйдут на нужный хост.
     try {
       const saved = await saveServerUrl(serverUrl);
       setServerUrl(saved);

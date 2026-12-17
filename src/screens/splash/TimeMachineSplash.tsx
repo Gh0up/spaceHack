@@ -15,7 +15,6 @@ import { colors } from '../../constants/colors';
 
 const { width: W, height: H } = Dimensions.get('window');
 
-/** Длительность заставки. Тот же таймлайн держит app/index.tsx. */
 export const SPLASH_DURATION = 3000;
 
 const TONES = ['#9BEAFF', '#8C74FF', '#5CA0FF'];
@@ -187,7 +186,6 @@ function RailItem({
     index: number;
     progress: SharedValue<number>;
 }) {
-    // useAnimatedStyle — хук, поэтому он живёт в компоненте, а не внутри map.
     const style = useAnimatedStyle(() => {
         const start = 0.12 + index * 0.28;
         return {
@@ -226,7 +224,6 @@ function Flash({ progress }: { progress: SharedValue<number> }) {
 }
 
 export default function TimeMachineSplash({ onSkip }: { onSkip?: () => void }) {
-    // Системная настройка «меньше движения»: сразу показываем кадр прибытия.
     const reducedMotion = useReducedMotion();
     const progress = useSharedValue(0);
     const cycle = useSharedValue(0);

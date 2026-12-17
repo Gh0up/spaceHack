@@ -14,7 +14,6 @@ import {
   sendRequest,
 } from '../logic/socialStub';
 import type { FriendsData, FriendTab, Person } from '../logic/socialTypes';
-import { plural } from '../lib/format';
 import './friends.css';
 
 const TABS: { key: FriendTab; label: string }[] = [
@@ -42,8 +41,8 @@ export function FriendsPage() {
   const [results, setResults] = useState<Person[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmUnfriend, setConfirmUnfriend] = useState<string | null>(null);
 
-  // Индикатор вкладок: измеряем кнопку и плавно ведём под ней линейку.
   const tabsRef = useRef<HTMLDivElement>(null);
   const [marker, setMarker] = useState({ left: 0, width: 0 });
 
@@ -62,7 +61,6 @@ export function FriendsPage() {
   useEffect(() => {
     const onResize = () => measureTab();
     window.addEventListener('resize', onResize);
-    // Шрифты подгружаются позже — после них ширины вкладок меняются.
     void document.fonts.ready.then(measureTab);
     return () => window.removeEventListener('resize', onResize);
   }, [measureTab]);
@@ -124,14 +122,38 @@ export function FriendsPage() {
     const busy = busyId === person.id;
 
     if (person.relation === 'friend') {
+      if (confirmUnfriend === person.id) {
+        return (
+          <span className="person-card__actions">
+            <Button
+              size="sm"
+              onClick={() => {
+                setConfirmUnfriend(null);
+                void unfriend(person);
+              }}
+              disabled={busy}
+            >
+              Удалить
+            </Button>
+            <button
+              type="button"
+              className="person-card__link"
+              onClick={() => setConfirmUnfriend(null)}
+              disabled={busy}
+            >
+              Отмена
+            </button>
+          </span>
+        );
+      }
       return (
         <span className="person-card__actions">
           <button
             type="button"
             className="person-card__status person-card__status--button"
-            onClick={() => void unfriend(person)}
+            onClick={() => setConfirmUnfriend(person.id)}
             disabled={busy}
-            title="Нажмите, чтобы удалить из друзей"
+            title="Удалить из друзей?"
           >
             <Icon name="check" size={13} />
             в друзьях
@@ -187,9 +209,6 @@ export function FriendsPage() {
       </button>
       <p className="person-card__bio">{person.bio}</p>
       <div className="person-card__footer">
-        <span className="person-card__mutual">
-          {`${person.mutualFriends} ${plural(person.mutualFriends, 'общий друг', 'общих друга', 'общих друзей')}`}
-        </span>
         {actionFor(person)}
       </div>
     </li>
@@ -213,7 +232,6 @@ export function FriendsPage() {
   return (
     <AppShell>
       <div className="friends">
-        {/* Заголовок начинается там же, где текст внутри карточек: по --pad-block. */}
         <header className="friends__head">
           <span className="eyebrow">экипаж · заявки · поиск</span>
           <h1 className="friends__title">Друзья</h1>
@@ -235,7 +253,10 @@ export function FriendsPage() {
               role="tab"
               aria-selected={tab === item.key}
               className={tab === item.key ? 'friends__tab friends__tab--active' : 'friends__tab'}
-              onClick={() => setTab(item.key)}
+              onClick={() => {
+                setTab(item.key);
+                setConfirmUnfriend(null);
+              }}
             >
               {item.label}
               {counts[item.key] > 0 && <span className="friends__tab-count">{counts[item.key]}</span>}
@@ -245,7 +266,6 @@ export function FriendsPage() {
 
         {!data && <p className="friends__ghost">Собираем экипаж…</p>}
 
-        {/* Содержимое вкладки переезжает/проявляется: key перезапускает анимацию. */}
         {data && (
           <div className="friends__panel" key={tab}>
             {tab === 'friends' && (

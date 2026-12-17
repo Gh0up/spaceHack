@@ -1,5 +1,3 @@
-/** Хранилище токенов и кэша текущего пользователя (localStorage). */
-
 const ACCESS_KEY = 'spacehack.accessToken';
 const REFRESH_KEY = 'spacehack.refreshToken';
 const USER_KEY = 'spacehack.currentUser';
@@ -16,7 +14,6 @@ const write = (key: string, value: string): void => {
   try {
     window.localStorage.setItem(key, value);
   } catch {
-    // приватный режим — сессия проживёт до перезагрузки
   }
 };
 
@@ -24,7 +21,6 @@ const remove = (key: string): void => {
   try {
     window.localStorage.removeItem(key);
   } catch {
-    // ignore
   }
 };
 

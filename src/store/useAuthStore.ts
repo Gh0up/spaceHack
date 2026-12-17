@@ -67,7 +67,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         ...(displayName?.trim() ? { display_name: displayName.trim() } : {}),
       });
 
-      // POST /auth/register не возвращает токены — сразу выполняем вход.
       const tokens = await apiLogin({ email: normalizedEmail, password });
       await tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
       const user = await getMe();
@@ -88,7 +87,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       if (refreshToken) await apiLogout(refreshToken);
     } catch {
-      // Бэкенд может быть недоступен — локальную сессию всё равно сбрасываем.
     }
     await tokenStorage.clear();
     set({ accessToken: null, user: null, error: null, isLoading: false });
@@ -98,7 +96,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       await apiLogoutAll();
     } catch {
-      // ignore
     }
     await tokenStorage.clear();
     set({ accessToken: null, user: null, error: null, isLoading: false });
@@ -117,7 +114,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         return;
       }
 
-      // Если access истёк — интерсептор обновит его по refresh-токену.
       const user = await getMe();
       const actualAccess = await tokenStorage.getAccess();
       set({ accessToken: actualAccess, user, isLoading: false, error: null });
@@ -134,12 +130,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       const user = await getMe();
       set({ user });
     } catch {
-      // ошибку обрабатывает интерсептор / restoreSession
     }
   },
 }));
 
-// Refresh-токен не сработал — сбрасываем сессию и показываем экран входа.
 setUnauthorizedHandler(() => {
   useAuthStore.setState({
     accessToken: null,

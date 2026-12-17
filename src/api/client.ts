@@ -14,10 +14,6 @@ export const client = axios.create({
 
 let refreshPromise: Promise<string> | null = null;
 
-/**
- * Обновление access-токена по refresh-токену (POST /auth/refresh).
- * Запрос идёт через «чистый» axios, чтобы не зациклить интерсепторы.
- */
 async function refreshAccessToken(): Promise<string> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
@@ -41,7 +37,6 @@ async function refreshAccessToken(): Promise<string> {
 }
 
 client.interceptors.request.use(async (config) => {
-  // Адрес берём на каждый запрос: его можно сменить на экране входа.
   config.baseURL = `${getServerUrl()}${API_PREFIX}`;
   const token = await tokenStorage.getAccess();
   if (token) config.headers.Authorization = `Bearer ${token}`;

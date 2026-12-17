@@ -15,7 +15,6 @@ export default function SplashRoute() {
   useEffect(() => {
     if (isRestoring) return;
 
-    // Вошедшему пользователю заставка не нужна — сразу лента.
     if (accessToken) {
       if (left.current) return;
       left.current = true;

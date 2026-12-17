@@ -1,26 +1,14 @@
-/* ============================================================
-   spaceHack · дизайн-токены
-
-   Направление: швейцарский / международный типографический стиль.
-   Пять цветов палитры — единственный источник цвета. Производные
-   тона получаются смешением палитры (color-mix), новых оттенков нет.
-   Иерархию задают линейки 1px, воздух и кегль — не тени и не градиенты.
-   ============================================================ */
-
 :root {
-  /* ---------- Типографика ---------- */
   --font-display: 'Golos Text', 'IBM Plex Sans', system-ui, sans-serif;
   --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
 
-  /* ---------- Палитра ---------- */
   --color-paper: #F4F6F8;
   --color-ink: #2F3E4E;
   --color-accent: #7FA6B8;
   --color-mint: #A8BFAE;
   --color-sand: #D9C7B0;
 
-  /* Базовые цвета палитры: не меняются от темы (анимация входа и фото). */
   --color-palette-paper: #F4F6F8;
   --color-palette-ink: #2F3E4E;
   --color-palette-accent: #7FA6B8;
@@ -29,7 +17,6 @@
   --color-on-scrim: #F4F6F8;
   --color-scheme: light;
 
-  /* Производные тона — только смеси пяти цветов палитры */
   --color-line: color-mix(in srgb, var(--color-ink) 13%, var(--color-paper));
   --color-line-strong: color-mix(in srgb, var(--color-ink) 34%, var(--color-paper));
   --color-ink-soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
@@ -41,11 +28,9 @@
   --color-sand-soft: color-mix(in srgb, var(--color-sand) 34%, var(--color-paper));
   --color-scrim: color-mix(in srgb, var(--color-ink) 92%, transparent);
 
-  /* ---------- Поверхности: плоские и непрозрачные ---------- */
   --color-surface: var(--color-paper);
   --color-surface-raised: color-mix(in srgb, var(--color-ink) 4%, var(--color-paper));
 
-  /* ---------- Совместимость с прежними именами токенов ---------- */
   --color-void: var(--color-paper);
   --color-deep: var(--color-paper);
   --color-glass: var(--color-paper);
@@ -59,44 +44,35 @@
   --color-cyan: var(--color-accent);
   --color-cyan-deep: var(--color-accent);
 
-  /* Статусы различаются тоном палитры и подписью, а не «светофором» */
   --color-success: var(--color-mint);
   --color-warning: var(--color-sand);
   --color-danger: var(--color-sand);
 
-  /* Плоские заливки вместо прежних градиентов */
   --gradient-accent: var(--color-accent);
   --gradient-button: var(--color-ink);
   --gradient-card: var(--color-paper);
 
-  /* ---------- Геометрия ---------- */
   --radius-card: 2px;
   --radius-tile: 2px;
   --radius-field: 2px;
   --radius-button: 2px;
   --radius-pill: 2px;
 
-  /* Тени убраны: вместо них линейки и воздух */
   --shadow-card: none;
   --shadow-button: none;
   --shadow-tile: none;
   --shadow-focus: 0 0 0 2px var(--color-accent);
 
-  /* ---------- Движение ---------- */
   --dur-fast: 120ms;
   --dur: 200ms;
   --dur-slow: 340ms;
   --ease-out: cubic-bezier(0.2, 0.75, 0.2, 1);
   --ease-spring: cubic-bezier(0.2, 0.75, 0.2, 1);
 
-  /* ---------- Сетка и ритм ---------- */
   --page-pad: clamp(16px, 3.2vw, 40px);
   --content-max: 1160px;
-  /* Вертикальный рельс навигации (десктоп) */
   --rail-w: 232px;
-  /* Высота верхней строки аккаунта */
   --topbar-h: 58px;
-  /* Внутренний отступ карточек: по нему выравниваются заголовки */
   --pad-block: 20px;
   --gap-block: 16px;
   --gap-section: 36px;
@@ -107,7 +83,6 @@
   --safe-left: env(safe-area-inset-left, 0px);
 }
 
-/* ---------- Тёмная тема ---------- */
 :root[data-theme='dark'] {
   --color-scheme: dark;
   --color-paper: #1B232B;
@@ -118,7 +93,6 @@
   --color-scrim: color-mix(in srgb, #070A0D 94%, transparent);
 }
 
-/* ---------- Серая тема ---------- */
 :root[data-theme='gray'] {
   --color-scheme: light;
   --color-paper: #D9DDE2;

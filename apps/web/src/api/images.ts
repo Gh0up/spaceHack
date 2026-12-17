@@ -1,5 +1,3 @@
-/** Подготовка изображения к загрузке: бэкенд принимает только JPEG/PNG/WebP до 5 МБ. */
-
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_SIDE = [2048, 1600, 1200];
@@ -39,10 +37,6 @@ function toJpeg(image: HTMLImageElement, maxSide: number, quality: number): Prom
   });
 }
 
-/**
- * HEIC и большие PNG приводим к JPEG нужного размера, остальные разрешённые
- * форматы до 5 МБ отправляем как есть — ровно то, что ждёт app/services/storage.py.
- */
 export async function prepareImageForUpload(blob: Blob): Promise<Blob> {
   if (ALLOWED_TYPES.has(blob.type) && blob.size <= MAX_BYTES) return blob;
 
@@ -57,7 +51,6 @@ export async function prepareImageForUpload(blob: Blob): Promise<Blob> {
   throw new Error('Изображение слишком большое (максимум 5 МБ)');
 }
 
-/** Расширение файла по MIME для multipart-имени. */
 export function extensionFor(blob: Blob): string {
   if (blob.type === 'image/png') return 'png';
   if (blob.type === 'image/webp') return 'webp';

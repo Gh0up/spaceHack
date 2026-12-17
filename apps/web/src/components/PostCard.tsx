@@ -1,6 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { Comment, Post, SocialUser } from '../logic/socialTypes';
-import { addComment, fetchComments, toggleLike, userById } from '../logic/socialStub';
+import {
+  addComment,
+  deleteComment,
+  fetchComments,
+  getCurrentUser,
+  toggleLike,
+  userById,
+} from '../logic/socialStub';
 import { formatRelative, plural } from '../lib/format';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
@@ -10,10 +17,8 @@ import './post-card.css';
 interface PostCardProps {
   post: Post;
   author: SocialUser;
-  /** Авторы комментариев (по id), чтобы не тянуть хранилище в разметку. */
   people: Record<string, SocialUser>;
   onOpenAuthor?: (username: string) => void;
-  /** Удаление доступно только автору; родитель решает, показывать ли кнопку. */
   onDelete?: () => void;
 }
 
@@ -40,6 +45,9 @@ export function PostCard({
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [confirmDeleteCommentId, setConfirmDeleteCommentId] = useState<string | null>(null);
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
+  const currentUser = getCurrentUser();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [expanded, setExpanded] = useState(false);
@@ -130,6 +138,25 @@ export function PostCard({
     }
   };
 
+  const handleDeleteComment = async (commentId: string) => {
+    if (deletingCommentId) return;
+    setDeletingCommentId(commentId);
+    setCommentsError(null);
+    try {
+      await deleteComment(commentId);
+      setComments((list) => list.filter((item) => item.id !== commentId));
+      setCommentsCount((count) => Math.max(0, count - 1));
+      if (replyTo?.id === commentId) setReplyTo(null);
+    } catch (error) {
+      setCommentsError(
+        error instanceof Error ? error.message : 'Не удалось удалить комментарий.',
+      );
+    } finally {
+      setDeletingCommentId(null);
+      setConfirmDeleteCommentId(null);
+    }
+  };
+
   const authorLink = (person: SocialUser) => (
     <button
       type="button"
@@ -140,7 +167,6 @@ export function PostCard({
     </button>
   );
 
-  /** @username превращаем в кликабельные отметки — без innerHTML. */
   const renderText = (value: string) =>
     value.split(/(@[a-zA-Z0-9_]{2,32})/g).map((part, index) => {
       if (part.startsWith('@') && part.length > 2) {
@@ -294,13 +320,46 @@ export function PostCard({
                       <p className="post-comments__head">
                         <span className="post-comments__name">{person?.name ?? 'Гость'}</span>
                         <time dateTime={comment.createdAt}>{formatRelative(comment.createdAt)}</time>
-                        <button
-                          type="button"
-                          className="post-comments__reply-button"
-                          onClick={() => startReply(comment)}
-                        >
-                          Ответить
-                        </button>
+                        <span className="post-comments__actions">
+                          <button
+                            type="button"
+                            className="post-comments__reply-button"
+                            onClick={() => startReply(comment)}
+                          >
+                            Ответить
+                          </button>
+                          {comment.authorId === currentUser.id && (
+                            confirmDeleteCommentId === comment.id ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="post-comments__delete-confirm"
+                                  onClick={() => void handleDeleteComment(comment.id)}
+                                  disabled={deletingCommentId === comment.id}
+                                >
+                                  Удалить
+                                </button>
+                                <button
+                                  type="button"
+                                  className="post-comments__reply-button"
+                                  onClick={() => setConfirmDeleteCommentId(null)}
+                                >
+                                  Отмена
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className="post-comments__delete"
+                                onClick={() => setConfirmDeleteCommentId(comment.id)}
+                                aria-label="Удалить комментарий"
+                                title="Удалить комментарий"
+                              >
+                                <Icon name="trash" size={13} />
+                              </button>
+                            )
+                          )}
+                        </span>
                       </p>
                       {comment.replyTo && (
                         <p className="post-comments__reply">

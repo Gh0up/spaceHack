@@ -12,11 +12,6 @@ interface OtpInputProps {
   label: string;
 }
 
-/**
- * Поле для 6-значного кода: отдельная ячейка на цифру.
- * Поддерживает вставку из буфера (вся строка распределяется по ячейкам),
- * автопереход, Backspace, стрелки, Home/End.
- */
 export function OtpInput({
   length = 6,
   value,

@@ -6,10 +6,7 @@ import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { Notice } from '../components/Notice';
 import { OtpInput } from '../components/OtpInput';
-import {
-  confirmEmailCode,
-  resendEmailCode,
-} from '../logic/authStub';
+import { confirmEmailCode } from '../logic/authStub';
 import './auth-form.css';
 import './verify.css';
 
@@ -36,17 +33,7 @@ export function VerifyPage() {
   const [loading, setLoading] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [resent, setResent] = useState(false);
-  const [seconds, setSeconds] = useState(60);
   const [verified, setVerified] = useState(false);
-
-  useEffect(() => {
-    if (verified) return;
-    const timer = window.setInterval(() => {
-      setSeconds((current) => (current > 0 ? current - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [verified]);
 
   if (!email) return <Navigate to="/register" replace />;
 
@@ -72,20 +59,6 @@ export function VerifyPage() {
 
     setInvalid(true);
     setError('Неверный код. Проверьте цифры и попробуйте ещё раз.');
-  };
-
-  const resend = async () => {
-    if (seconds > 0) return;
-    const result = await resendEmailCode(email);
-    if (result === 'unsupported') {
-      setError('Повторная отправка пока недоступна. Запросите новое письмо позже.');
-      return;
-    }
-    setResent(true);
-    setSeconds(60);
-    setError(null);
-    setInvalid(false);
-    setCode('');
   };
 
   if (verified) {
@@ -164,24 +137,6 @@ export function VerifyPage() {
                 {error}
               </Notice>
             )}
-
-            {resent && !error && (
-              <Notice tone="success" icon="mail" title="Код отправлен повторно">
-                Проверьте почту и введите новый код.
-              </Notice>
-            )}
-
-            <div className="verify__resend">
-              <span className="verify__resend-text">Не пришло письмо?</span>
-              <button
-                type="button"
-                className="verify__resend-button"
-                onClick={() => void resend()}
-                disabled={seconds > 0}
-              >
-                {seconds > 0 ? `Отправить ещё раз через ${seconds} с` : 'Отправить код ещё раз'}
-              </button>
-            </div>
           </div>
         </AuthCard>
       </AuthLayout>

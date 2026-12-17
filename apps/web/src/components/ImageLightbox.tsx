@@ -8,18 +8,10 @@ interface ImageLightboxProps {
   onClose: () => void;
 }
 
-/**
- * Просмотр фото в полный размер.
- *
- * Крестик закрытия — в правом верхнем углу. Появление и исчезновение
- * плавные: перед размонтированием проигрывается обратная анимация.
- * Клик по снимку переключает «вписать» и «увеличить», Esc закрывает.
- */
 export function ImageLightbox({ src, alt = '', onClose }: ImageLightboxProps) {
   const [zoomed, setZoomed] = useState(false);
   const [closing, setClosing] = useState(false);
 
-  // Полное исчезновение: сначала анимация, потом размонтирование.
   useEffect(() => {
     if (!closing) return;
     const timer = window.setTimeout(onClose, 200);

@@ -1,11 +1,8 @@
-/* Друзья: вкладки-линейки, карточки людей, поиск. */
-
 .friends {
   display: grid;
   gap: 22px;
 }
 
-/* Заголовки стоят по краю текста карточек, а не по краю блоков. */
 .friends__head {
   display: grid;
   gap: 8px;
@@ -26,8 +23,6 @@
   font-size: 13.5px;
   line-height: 1.6;
 }
-
-/* ---------- Вкладки ---------- */
 
 .friends__tabs {
   position: relative;
@@ -61,7 +56,6 @@
   color: var(--color-ink);
 }
 
-/* Линейка под активной вкладкой едет, а не появляется рывком. */
 .friends__tab-marker {
   position: absolute;
   bottom: -1px;
@@ -88,7 +82,6 @@
   color: var(--color-ink);
 }
 
-/* Содержимое переключается плавно: появление снизу. */
 .friends__panel {
   display: grid;
   gap: 16px;
@@ -137,8 +130,6 @@
   gap: 0;
   margin-top: 10px;
 }
-
-/* ---------- Карточка человека ---------- */
 
 .person-card {
   display: flex;
@@ -204,18 +195,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: auto;
   padding-top: 10px;
   border-top: 1px solid var(--color-line);
-}
-
-.person-card__mutual {
-  color: var(--color-ink-faint);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.03em;
 }
 
 .person-card__status {
@@ -226,7 +210,6 @@
   text-transform: uppercase;
 }
 
-/* «В друзьях» — это и статус, и действие: клик удаляет из друзей. */
 .person-card__status--button {
   display: inline-flex;
   align-items: center;
@@ -278,8 +261,6 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
-
-/* ---------- Поиск ---------- */
 
 .friends__search {
   display: grid;

@@ -75,7 +75,7 @@
 | `tokens.ts` | `access`/`refresh`/кэш пользователя в `localStorage` |
 | `client.ts` | `fetch` + Bearer, таймаут 15 с, один refresh при 401, `ApiError` |
 | `types.ts` | DTO бэкенда (`TokenPair`, `UserOut`, `PostOut`, `FeedOut`, …) |
-| `auth.ts` | register, login, me, confirm-email, resend, logout, PATCH me, аватар |
+| `auth.ts` | register, login, me, confirm-email, logout, PATCH me, аватар |
 | `social.ts` | `feed`, создание/удаление поста, публичный профиль |
 
 Правила, которые уже соблюдены и их нельзя ломать:
@@ -268,7 +268,7 @@ comments_count` — иначе счётчики останутся локаль�
 - `accept="image/*"`, проверка MIME и реального содержимого на сервере.
 
 Друзья: в UI есть заявки «входящие/исходящие», поиск и рекомендации.
-Счётчик «общих друзей» — заглушка, для него нужен отдельный расчёт.
+Счётчик «общих друзей» убран из интерфейса: API не отдаёт это значение.
 
 ---
 
@@ -299,7 +299,6 @@ comments_count` — иначе счётчики останутся локаль�
 | «Восстановить?» | click | — | `/recover` (честный отказ) |
 | «Создать аккаунт» | submit | `registerAccount` | `POST /auth/register` |
 | OTP / ссылка | ввод | `confirmEmailCode` / `confirmEmailToken` | `GET /auth/confirm-email` |
-| «Отправить ещё раз» | click, 60 с | `resendEmailCode` | «недоступно до входа» |
 | «Сохранить пароль» | submit | `resetPassword` | честный отказ |
 
 ### Модули
@@ -311,9 +310,11 @@ comments_count` — иначе счётчики останутся локаль�
 | Удалить пост | click + подтверждение | `deletePost` | `DELETE /posts/{id}` |
 | Сердце | click | `toggleLike` | `POST/DELETE /posts/{id}/like` |
 | «Комментировать» | submit | `addComment` | `POST /posts/{id}/comments` |
+| Удалить комментарий | click + подтверждение | `deleteComment` | `DELETE /comments/{id}` |
 | Друзья при открытии | mount | `fetchFriends` | `GET /friends` + заявки |
 | «Принять» / «Скрыть» | click | `respondToRequest` | `POST /friends/requests/{id}/respond` |
 | «Добавить» | click | `sendRequest` | `POST /friends/requests` |
+| «В друзьях» | click + подтверждение | `removeFriend` | `DELETE /friends/{id}` |
 | Поиск людей | ввод, debounce 260 мс | `searchPeople` | — |
 | Профиль при открытии | mount | `fetchProfile` | `GET /feed` + `GET /users/{uuid}` |
 | «Сохранить» в профиле | submit | `updateProfile` | `PATCH /users/me` |

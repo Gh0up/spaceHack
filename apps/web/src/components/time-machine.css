@@ -1,10 +1,3 @@
-/* ============================================================
-   «Машина времени» — входная 2D-анимация из ТЗ.
-   Canvas-варп + туманность + тайм-диал + планета + титры.
-   Только transform/opacity; ни фильтров, ни blend-mode.
-   Полный цикл — 4.6 с, затем сцена растворяется.
-   ============================================================ */
-
 .time-machine {
   position: fixed;
   inset: 0;
@@ -33,8 +26,6 @@
   transform: translateZ(0);
 }
 
-/* ---------- Туманность: два плана ---------- */
-
 .time-machine__nebula {
   position: absolute;
   inset: -12%;
@@ -51,8 +42,6 @@
   animation: tm-nebula-mid 4.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* ---------- Варп-поле ---------- */
-
 .time-machine__warp {
   position: absolute;
   inset: 0;
@@ -61,8 +50,6 @@
   opacity: 0;
   animation: tm-warp-in 900ms ease 120ms both;
 }
-
-/* ---------- Горизонт событий ---------- */
 
 .time-machine__horizon {
   position: absolute;
@@ -77,8 +64,6 @@
   opacity: 0;
   animation: tm-horizon 4.6s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
-
-/* ---------- Тайм-диал ---------- */
 
 .time-machine__dial {
   position: absolute;
@@ -140,8 +125,6 @@
   animation: tm-sweep-turn 3.4s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
-/* ---------- Планета ---------- */
-
 .time-machine__planet {
   position: absolute;
   top: 3%;
@@ -169,8 +152,6 @@
   height: 100%;
 }
 
-/* ---------- Свет и виньетка ---------- */
-
 .time-machine__vignette {
   position: absolute;
   inset: 0;
@@ -187,8 +168,6 @@
   opacity: 0;
   animation: tm-flash 4.6s ease-out both;
 }
-
-/* ---------- HUD ---------- */
 
 .time-machine__hud {
   position: absolute;
@@ -221,12 +200,6 @@
   background: var(--color-cyan);
   animation: tm-dot 1.6s ease-in-out 3 both;
 }
-
-.time-machine__hud-right {
-  color: color-mix(in srgb, var(--color-mint) 60%, transparent);
-}
-
-/* ---------- Контент ---------- */
 
 .time-machine__content {
   position: relative;
@@ -265,8 +238,6 @@
   background: color-mix(in srgb, var(--color-accent) 70%, transparent);
 }
 
-/* Сцена для года и бренда: они стоят в одной ячейке, но год уходит
-   раньше, чем появляется бренд. Подпись «машина времени» — строкой выше. */
 .time-machine__core {
   position: relative;
   display: grid;
@@ -351,8 +322,6 @@
   animation: tm-rise 700ms var(--ease-out) 3.36s both;
 }
 
-/* ---------- Нижняя панель ---------- */
-
 .time-machine__footer {
   position: absolute;
   z-index: 3;
@@ -399,8 +368,6 @@
   color: var(--color-cyan);
 }
 
-/* ---------- Пропустить ---------- */
-
 .time-machine__skip {
   position: absolute;
   z-index: 4;
@@ -436,10 +403,6 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-
-/* ============================================================
-   Ключевые кадры
-   ============================================================ */
 
 @keyframes tm-appear {
   from { opacity: 0; }
@@ -581,10 +544,6 @@
   to { transform: scaleX(1); }
 }
 
-/* ============================================================
-   Адаптив
-   ============================================================ */
-
 @media (max-width: 720px) {
   .time-machine__planet {
     top: 8%;
@@ -611,10 +570,6 @@
     top: 32%;
     width: 92vmin;
     height: 92vmin;
-  }
-
-  .time-machine__hud-right {
-    display: none;
   }
 
   .time-machine__skip {

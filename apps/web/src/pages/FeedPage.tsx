@@ -16,22 +16,6 @@ import type { FeedData, FriendsData, Person, Post, SocialUser } from '../logic/s
 import { plural } from '../lib/format';
 import './feed.css';
 
-const SEEN_KEY = 'spacehack.seenAuthors';
-
-/** Кого из друзей уже смотрели: в ленте их иконки приглушаются. */
-function readSeen(): string[] {
-  try {
-    const raw = window.localStorage.getItem(SEEN_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Лента: текст + максимум одно фото, лайки и комментарии.
- * Данные — из API, без локальных заглушек.
- */
 export function FeedPage() {
   const navigate = useNavigate();
   const current = getCurrentUser();
@@ -39,7 +23,6 @@ export function FeedPage() {
   const [feed, setFeed] = useState<FeedData | null>(null);
   const [crew, setCrew] = useState<FriendsData | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
-  const [seen, setSeen] = useState<string[]>(readSeen);
 
   useEffect(() => {
     let alive = true;
@@ -86,32 +69,19 @@ export function FeedPage() {
     }
   };
 
-  /** Репост в MVP не входит: кнопка не показывается. */
   const posts = feed?.posts ?? [];
 
-  /** Друзья, у которых есть посты: сверху — самые свежие, просмотренные гаснут. */
-  type CrewItem = { person: Person; latest: Post; seen: boolean };
+  type CrewItem = { person: Person; latest: Post };
   const crewStrip = (crew?.friends ?? [])
     .map<CrewItem | null>((person) => {
       const latest = posts
         .filter((post) => post.authorId === person.id)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-      return latest ? { person, latest, seen: seen.includes(person.id) } : null;
+      return latest ? { person, latest } : null;
     })
     .filter((item): item is CrewItem => item !== null)
-    .sort((a, b) => Number(a.seen) - Number(b.seen) || b.latest.createdAt.localeCompare(a.latest.createdAt))
+    .sort((a, b) => b.latest.createdAt.localeCompare(a.latest.createdAt))
     .slice(0, 10);
-
-  const openFriend = (username: string, id: string) => {
-    const next = seen.includes(id) ? seen : [...seen, id];
-    setSeen(next);
-    try {
-      window.localStorage.setItem(SEEN_KEY, JSON.stringify(next));
-    } catch {
-      // приватный режим — просто не запоминаем
-    }
-    openAuthor(username);
-  };
 
   return (
     <AppShell>
@@ -121,16 +91,12 @@ export function FeedPage() {
             <section className="feed-strip" aria-label="Друзья с постами">
               <p className="feed-strip__label">экипаж</p>
               <ul className="feed-strip__list">
-                {crewStrip.map(({ person, seen: isSeen }) => (
+                {crewStrip.map(({ person }) => (
                   <li key={person.id}>
                     <button
                       type="button"
-                      className={
-                        isSeen
-                          ? 'feed-strip__item feed-strip__item--seen'
-                          : 'feed-strip__item'
-                      }
-                      onClick={() => openFriend(person.username, person.id)}
+                      className="feed-strip__item"
+                      onClick={() => openAuthor(person.username)}
                       title={`Открыть профиль ${person.name}`}
                     >
                       <span className="feed-strip__ring">

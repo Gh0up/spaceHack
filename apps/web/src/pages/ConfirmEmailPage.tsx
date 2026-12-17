@@ -34,11 +34,6 @@ const COPY: Record<State, { eyebrow: string; title: string; lead: string }> = {
   },
 };
 
-/**
- * Переход по ссылке из письма: бэкенд формирует
- * `…/confirm-email?token=…` (settings.frontend_email_confirm_url).
- * Экран сам подтверждает почту, чтобы ссылка из письма работала в один клик.
- */
 export function ConfirmEmailPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();

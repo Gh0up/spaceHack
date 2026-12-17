@@ -1,5 +1,3 @@
-/* Информационные плашки: тон палитры + линейка, без свечения. */
-
 .notice {
   display: flex;
   align-items: flex-start;

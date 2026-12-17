@@ -6,7 +6,6 @@ import './auth-layout.css';
 
 interface AuthLayoutProps {
   children: ReactNode;
-  /** Переопределяет текст левой колонки на широких экранах. */
   aside?: ReactNode;
 }
 

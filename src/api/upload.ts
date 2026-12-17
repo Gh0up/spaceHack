@@ -8,9 +8,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   webp: 'image/webp',
 };
 
-/** app/services/storage.py -> ALLOWED_IMAGE_TYPES */
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-/** app/services/storage.py -> MAX_AVATAR_SIZE */
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 export function inferMimeType(uri: string): string {
@@ -114,4 +112,3 @@ export async function appendImageField(
   const fileName = image.fileName ?? inferFileName(image.uri, mimeType);
   form.append(field, { uri: image.uri, name: fileName, type: mimeType } as any);
 }
-
