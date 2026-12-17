@@ -824,6 +824,7 @@
 /* Заголовки разделов стоят по краю текста постов (--pad-block). */
 .profile__section-title {
   margin-bottom: 10px;
+  margin-top: 10px;
   padding: 0 var(--pad-block) 8px;
   border-bottom: 1px solid var(--color-line-strong);
   color: var(--color-ink);
