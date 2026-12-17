@@ -12,7 +12,7 @@
 | Лента | `GET /feed`, `POST /posts` (текст + одно фото), `GET/DELETE /posts/{id}` |
 | Друзья | заявки, принятие/отклонение/отмена, список друзей, статус, поиск людей |
 | Лайки | `POST/DELETE /posts/{id}/like`, список лайкнувших |
-| Комментарии | создание/список/удаление (автор комментария или автор поста) |
+| Комментарии | создание/список/удаление (автор комментария или автор поста), ответы на комментарии |
 | Карточки | `POST /cards` с серверной генерацией JPEG (cosmic/retro/minimal), список/просмотр/удаление |
 
 Лента и `GET /posts/{id}` дополнительно отдают `likes_count`, `comments_count` и
@@ -24,6 +24,7 @@
 POST   /api/v1/auth/register            POST   /api/v1/auth/login
 POST   /api/v1/auth/refresh             POST   /api/v1/auth/logout | /auth/logout-all
 POST   /api/v1/auth/confirm-email          POST   /api/v1/auth/resend-confirmation
+GET    /api/v1/auth/confirm-email?token=<код|токен>
 POST   /api/v1/auth/forgot-password     POST   /api/v1/auth/reset-password
 POST   /api/v1/auth/change-password
 
@@ -38,6 +39,7 @@ POST   /api/v1/posts/{post_id}/like     DELETE /api/v1/posts/{post_id}/like
 GET    /api/v1/posts/{post_id}/likes
 
 GET    /api/v1/posts/{post_id}/comments POST   /api/v1/posts/{post_id}/comments
+GET    /api/v1/comments/{id}/replies    POST   /api/v1/comments/{id}/replies
 DELETE /api/v1/comments/{comment_id}
 
 GET    /api/v1/friends                  GET    /api/v1/friends/search?q=
@@ -112,10 +114,17 @@ uvicorn на `http://localhost:8000`. В образ устанавливаютс
 - В посте текст + максимум одно фото; сервер принимает `image/jpeg`, `image/png`,
   `image/webp` до 5 МБ (`app/services/storage.py`).
 - Нет чатов, видео, аудио и пушей — по ТЗ.
-- Сброс пароля и подтверждение почты — по 6-значному коду из письма
-  (`POST /auth/confirm-email` с `{email, code}`); код действует 15 минут и
-  ограничен числом попыток. Письмо также содержит ссылку
-  (`GET /auth/confirm-email?token=…`) — для веб-фронтенда.
+- Сброс пароля и подтверждение почты — по 6-значному коду из письма.
+  Подтверждение: `POST /auth/confirm-email` с `{email, code}` **или**
+  `GET /auth/confirm-email?token=123456` — фронтенд присылает сам код в `token`.
+  Длинная ссылка из письма (`?token=…`) тоже поддерживается. Код действует
+  15 минут, ограничен числом попыток и перебором по IP.
+- Ответы на комментарии: `POST /posts/{post_id}/comments` принимает
+  `parent_id` / `reply_to_comment_id` / `reply_to: { comment_id }`; в ответе
+  есть `parent_id`, `reply_to_comment_id`, `reply_to` (автор исходного
+  комментария) и `replies_count`. Отдельные ручки:
+  `POST/GET /comments/{comment_id}/replies`. При удалении комментария его
+  ответы удаляются каскадом.
 - Письма отправляются реально по SMTP (Gmail, 587 + STARTTLS) через `aiosmtplib`
   с повторами и таймаутом. Для тестов/офлайна можно включить `SMTP_DRY_RUN=true`.
 - Карточки генерируются на сервере и лежат в `uploads/cards`, шаблоны:

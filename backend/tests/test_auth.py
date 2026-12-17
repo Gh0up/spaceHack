@@ -255,6 +255,46 @@ def test_resend_confirmation_rate_limited(client, make_user):
     assert "retry-after" in {key.lower() for key in response.headers}
 
 
+def test_confirm_email_by_code_via_get(client, make_user, db_fetchval):
+    user = make_user("codeget")
+    code = db_fetchval(
+        "SELECT code FROM email_confirm_tokens "
+        "WHERE user_id = $1 AND used = false ORDER BY created_at DESC LIMIT 1",
+        uuid.UUID(user["id"]),
+    )
+    assert code and len(code) == 6
+
+    # Фронтенд присылает код в параметре token: GET /auth/confirm-email?token=123456
+    confirmed = client.get(f"{API}/auth/confirm-email", params={"token": code})
+    assert confirmed.status_code == 200, confirmed.text
+
+    me = client.get(f"{API}/users/me", headers=user["headers"])
+    assert me.json()["email_confirmed"] is True
+
+
+def test_confirm_email_by_code_via_get_with_email(client, make_user, db_fetchval):
+    user = make_user("codegetmail")
+    code = db_fetchval(
+        "SELECT code FROM email_confirm_tokens "
+        "WHERE user_id = $1 AND used = false ORDER BY created_at DESC LIMIT 1",
+        uuid.UUID(user["id"]),
+    )
+    assert code
+
+    wrong_code = "000000" if code != "000000" else "111111"
+    invalid = client.get(
+        f"{API}/auth/confirm-email",
+        params={"email": user["email"], "code": wrong_code},
+    )
+    assert invalid.status_code == 400
+
+    confirmed = client.get(
+        f"{API}/auth/confirm-email",
+        params={"email": user["email"], "code": code},
+    )
+    assert confirmed.status_code == 200, confirmed.text
+
+
 def test_confirm_email_by_token_and_resend(client, make_user, db_fetchval):
     user = make_user("confirm")
     token = db_fetchval(

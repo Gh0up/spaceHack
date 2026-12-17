@@ -1,8 +1,11 @@
 import logging
 import secrets
+from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
+from time import monotonic
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import EmailStr
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,6 +47,35 @@ log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+# Защита от перебора 6-значных кодов: не более 10 неудачных попыток за 10 минут с одного IP.
+_CODE_ATTEMPT_WINDOW_SECONDS = 600
+_CODE_ATTEMPT_LIMIT = 10
+_code_attempts: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _code_attempts_for(key: str, now: float) -> deque[float]:
+    attempts = _code_attempts[key]
+    while attempts and now - attempts[0] > _CODE_ATTEMPT_WINDOW_SECONDS:
+        attempts.popleft()
+    return attempts
+
+
+def _assert_code_attempts_left(key: str) -> None:
+    now = monotonic()
+    attempts = _code_attempts_for(key, now)
+    if len(attempts) >= _CODE_ATTEMPT_LIMIT:
+        retry_after = int(_CODE_ATTEMPT_WINDOW_SECONDS - (now - attempts[0])) + 1
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Слишком много попыток подтверждения. Попробуйте позже.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
+def _register_code_attempt(key: str) -> None:
+    now = monotonic()
+    _code_attempts_for(key, now).append(now)
+
 
 async def _issue_tokens(db: AsyncSession, user: User) -> TokenPair:
     access = create_access_token(subject=user.id)
@@ -58,6 +90,31 @@ async def _issue_tokens(db: AsyncSession, user: User) -> TokenPair:
     )
 
 
+async def _new_unique_email_code(db: AsyncSession, now: datetime) -> str:
+    """Код должен быть уникальным среди активных, иначе подтверждение по коду неоднозначно."""
+    for _ in range(20):
+        code = generate_six_digit_code()
+        existing = (
+            await db.execute(
+                select(EmailConfirmToken.id)
+                .where(
+                    EmailConfirmToken.code == code,
+                    EmailConfirmToken.used.is_(False),
+                    EmailConfirmToken.code_expires_at.is_not(None),
+                    EmailConfirmToken.code_expires_at > now,
+                )
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if existing is None:
+            return code
+
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Не удалось сгенерировать код подтверждения. Попробуйте ещё раз.",
+    )
+
+
 async def _issue_email_confirmation(db: AsyncSession, user: User) -> tuple[str, str]:
     """Создаёт новый 6-значный код и ссылку, гася предыдущие неиспользованные."""
     now = datetime.now(timezone.utc)
@@ -67,7 +124,7 @@ async def _issue_email_confirmation(db: AsyncSession, user: User) -> tuple[str, 
         .values(used=True)
     )
 
-    code = generate_six_digit_code()
+    code = await _new_unique_email_code(db, now)
     token = generate_email_confirm_token()
     token_expires = now + timedelta(hours=settings.email_confirm_token_expire_hours)
     code_expires = now + timedelta(minutes=settings.email_confirm_code_expire_minutes)
@@ -83,6 +140,26 @@ async def _issue_email_confirmation(db: AsyncSession, user: User) -> tuple[str, 
     )
     await db.flush()
     return code, token
+
+
+async def _complete_email_confirmation(
+    db: AsyncSession, confirmation: EmailConfirmToken
+) -> MessageOut:
+    user = await db.get(User, confirmation.user_id)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired code"
+        )
+
+    if user.email_confirmed:
+        confirmation.used = True
+        await db.commit()
+        return MessageOut(message="Email already confirmed")
+
+    confirmation.used = True
+    user.email_confirmed = True
+    await db.commit()
+    return MessageOut(message="Email confirmed")
 
 
 @router.post("/register", response_model=RegisterOut, status_code=status.HTTP_201_CREATED)
@@ -206,22 +283,115 @@ async def confirm_email_by_code(payload: ConfirmEmailIn, db: AsyncSession = Depe
 
 
 @router.get("/confirm-email", response_model=MessageOut)
-async def confirm_email(token: str = Query(...), db: AsyncSession = Depends(get_db)):
-    """Подтверждение почты ссылкой из письма (совместимость с веб-фронтендом)."""
-    confirmation = (
-        await db.execute(select(EmailConfirmToken).where(EmailConfirmToken.token == token))
-    ).scalar_one_or_none()
-    if confirmation is None or confirmation.used or confirmation.expires_at < datetime.now(timezone.utc):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+async def confirm_email(
+    request: Request,
+    token: str | None = Query(default=None, min_length=4, max_length=128),
+    code: str | None = Query(default=None, min_length=6, max_length=6),
+    email: EmailStr | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Подтверждение почты кодом из письма или ссылкой.
 
-    user = await db.get(User, confirmation.user_id)
-    if user is None:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+    Поддерживаются контракты фронтенда:
+    * `?token=123456` — 6-значный код (так его отправляет текущий клиент);
+    * `?code=123456&email=...` — код с явной почтой;
+    * `?token=<длинный токен>` — ссылка из письма.
+    """
+    value = (code or token or "").strip()
+    if not value:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Укажите token или code",
+        )
 
-    confirmation.used = True
-    user.email_confirmed = True
-    await db.commit()
-    return MessageOut(message="Email confirmed")
+    now = datetime.now(timezone.utc)
+
+    # Ссылка из письма: длинный токен (не 6 цифр).
+    if not (len(value) == 6 and value.isdigit()):
+        confirmation = (
+            await db.execute(select(EmailConfirmToken).where(EmailConfirmToken.token == value))
+        ).scalar_one_or_none()
+        if confirmation is None or confirmation.used or confirmation.expires_at < now:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid or expired token",
+            )
+        return await _complete_email_confirmation(db, confirmation)
+
+    # 6-значный код: ограничиваем перебор по IP.
+    client_key = request.client.host if request.client else "unknown"
+    _assert_code_attempts_left(client_key)
+
+    confirmation: EmailConfirmToken | None = None
+
+    if email is not None:
+        user = (
+            await db.execute(select(User).where(User.email == email.lower().strip()))
+        ).scalar_one_or_none()
+        if user is not None and user.email_confirmed:
+            return MessageOut(message="Email already confirmed")
+        if user is not None:
+            confirmation = (
+                await db.execute(
+                    select(EmailConfirmToken)
+                    .where(
+                        EmailConfirmToken.user_id == user.id,
+                        EmailConfirmToken.used.is_(False),
+                        EmailConfirmToken.code.is_not(None),
+                    )
+                    .order_by(EmailConfirmToken.created_at.desc())
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+    else:
+        matches = (
+            await db.execute(
+                select(EmailConfirmToken)
+                .where(
+                    EmailConfirmToken.code == value,
+                    EmailConfirmToken.used.is_(False),
+                    EmailConfirmToken.code.is_not(None),
+                    EmailConfirmToken.code_expires_at.is_not(None),
+                    EmailConfirmToken.code_expires_at > now,
+                )
+                .order_by(EmailConfirmToken.created_at.desc())
+                .limit(2)
+            )
+        ).scalars().all()
+        if len(matches) > 1:
+            _register_code_attempt(client_key)
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Код совпал у нескольких аккаунтов. Укажите email.",
+            )
+        confirmation = matches[0] if matches else None
+
+    if (
+        confirmation is None
+        or confirmation.code_expires_at is None
+        or confirmation.code_expires_at < now
+    ):
+        _register_code_attempt(client_key)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired code",
+        )
+    if confirmation.attempts >= settings.email_confirm_max_attempts:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Слишком много попыток. Запросите новый код.",
+        )
+    if not secrets.compare_digest(confirmation.code or "", value):
+        confirmation.attempts += 1
+        await db.commit()
+        _register_code_attempt(client_key)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired code",
+        )
+
+    _code_attempts.pop(client_key, None)
+    return await _complete_email_confirmation(db, confirmation)
 
 
 @router.post("/resend-confirmation", response_model=MessageOut)
