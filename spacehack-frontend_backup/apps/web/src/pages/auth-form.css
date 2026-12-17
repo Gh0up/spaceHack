@@ -1,0 +1,28 @@
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-form__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.auth-form__submit {
+  margin-top: 4px;
+}
+
+.auth-form__note {
+  margin-top: 2px;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (min-width: 560px) {
+  .auth-form__row--split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+}

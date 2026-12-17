@@ -1,0 +1,118 @@
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  text-align: center;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease, opacity var(--dur-fast) ease;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.button__label {
+  display: inline-block;
+}
+
+.button--md {
+  min-height: 42px;
+  padding: 10px 18px;
+}
+
+.button--lg {
+  min-height: 50px;
+  padding: 13px 24px;
+  font-size: 14.5px;
+}
+
+.button--sm {
+  min-height: 34px;
+  padding: 7px 13px;
+  font-size: 12.5px;
+}
+
+.button--wide {
+  width: 100%;
+}
+
+.button--primary {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-color: var(--color-ink);
+}
+
+.button--primary:hover:not(:disabled) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+}
+
+.button--ghost {
+  border-color: var(--color-line-strong);
+  background: transparent;
+  color: var(--color-ink);
+}
+
+.button--ghost:hover:not(:disabled) {
+  border-color: var(--color-ink);
+  background: var(--color-sand-soft);
+}
+
+.button--quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-weight: 500;
+}
+
+.button--quiet:hover:not(:disabled) {
+  background: var(--color-sand-soft);
+  color: var(--color-ink);
+}
+
+.button--link {
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-weight: 600;
+  border-radius: 0;
+  border-bottom: 1px solid var(--color-accent-line);
+}
+
+.button--link:hover:not(:disabled) {
+  border-bottom-color: var(--color-ink);
+}
+
+.button__spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--color-paper) 45%, transparent);
+  border-top-color: var(--color-paper);
+  animation: button-spin 720ms linear infinite;
+}
+
+.button--ghost .button__spinner,
+.button--quiet .button__spinner {
+  border-color: var(--color-line-strong);
+  border-top-color: var(--color-ink);
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

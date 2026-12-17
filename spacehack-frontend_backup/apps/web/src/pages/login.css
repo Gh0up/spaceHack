@@ -1,0 +1,280 @@
+.login__forgot {
+  margin-top: -2px;
+  color: var(--color-ink-muted);
+  font-size: 12.5px;
+}
+
+.login__forgot .link {
+  margin-left: 2px;
+  font-weight: 600;
+}
+
+.login__register-cta {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 2px;
+  background: var(--color-sand-soft);
+  animation: login-cta-in var(--dur-slow) var(--ease-out) both;
+}
+
+.login__register-text {
+  color: var(--color-ink-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+@keyframes login-cta-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.login-fuel {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 2px;
+}
+
+.login-fuel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.login-fuel__label {
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.login-fuel__value {
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.login-fuel__track {
+  display: block;
+  height: 3px;
+  border-radius: 0;
+  background: var(--color-line-strong);
+  overflow: hidden;
+}
+
+.login-fuel__fill {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 420ms var(--ease-out);
+}
+
+.login-launch {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--color-ink);
+  animation: login-launch-in 180ms ease both;
+}
+
+.login-launch__warp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.login-launch__streak {
+  position: absolute;
+  width: 2px;
+  height: 30vmin;
+  border-radius: 0;
+  background: var(--color-accent);
+  opacity: 0;
+  animation: login-launch-streak 900ms var(--ease-out) both;
+  animation-delay: calc(var(--i) * 26ms);
+}
+
+.login-launch__core {
+  position: absolute;
+  width: 16vmin;
+  height: 16vmin;
+  border-radius: 50%;
+  background: var(--color-paper);
+  animation: login-launch-core 1100ms var(--ease-out) both;
+}
+
+.login-launch__emblem {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  animation: login-launch-emblem 1250ms var(--ease-out) both;
+}
+
+.login-launch__planet {
+  width: 62px;
+  height: 62px;
+  border: 1px solid var(--color-paper);
+  border-radius: 50%;
+  background: var(--color-sand);
+}
+
+.login-launch__orbit {
+  position: absolute;
+  width: 104px;
+  height: 104px;
+  border: 1px solid var(--color-accent);
+  border-radius: 50%;
+  transform: rotate(-24deg) scaleY(0.42);
+  animation: login-launch-orbit 1250ms linear both;
+}
+
+.login-launch__flash {
+  position: absolute;
+  width: 40vmin;
+  height: 40vmin;
+  border-radius: 50%;
+  background: var(--color-paper);
+  opacity: 0;
+  animation: login-launch-flash 1250ms var(--ease-out) both;
+}
+
+.login-launch__ring {
+  position: absolute;
+  width: min(58vmin, 520px);
+  aspect-ratio: 1;
+  border: 1px solid var(--color-accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: login-launch-ring 1250ms var(--ease-out) both;
+}
+
+.login-launch__ring--late {
+  border-color: var(--color-mint);
+  animation-delay: 140ms;
+}
+
+.login-launch__label {
+  position: absolute;
+  bottom: 15vh;
+  padding: 7px 14px;
+  border: 1px solid var(--color-paper);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--color-paper);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  animation: login-launch-label 1250ms var(--ease-out) both;
+}
+
+.login-launch__progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  transform-origin: left center;
+  background: var(--color-accent);
+  animation: login-launch-progress 1250ms linear both;
+}
+
+@keyframes login-launch-emblem {
+  0% { opacity: 0; transform: scale(0.6); }
+  22% { opacity: 1; transform: scale(1); }
+  82% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+
+@keyframes login-launch-orbit {
+  0% { transform: rotate(-24deg) scaleY(0.42); }
+  100% { transform: rotate(336deg) scaleY(0.42); }
+}
+
+@keyframes login-launch-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes login-launch-streak {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 25.7deg)) translateY(-6vmin) scaleY(0.12);
+  }
+  24% { opacity: 0.9; }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 25.7deg)) translateY(-46vmin) scaleY(1.5);
+  }
+}
+
+@keyframes login-launch-core {
+  0% { opacity: 0; transform: scale(0.2); }
+  26% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+
+@keyframes login-launch-flash {
+  0% { opacity: 0; transform: scale(0.3); }
+  38% { opacity: 0.85; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+
+@keyframes login-launch-ring {
+  0% { opacity: 0; transform: scale(0.1); }
+  24% { opacity: 0.85; }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+
+@keyframes login-launch-label {
+  0% { opacity: 0; transform: translateY(10px); }
+  30% { opacity: 1; transform: translateY(0); }
+  82% { opacity: 1; }
+  100% { opacity: 0.7; }
+}
+
+@keyframes login-launch-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.auth-card--launch {
+  animation: auth-card-launch 460ms cubic-bezier(0.45, 0, 0.75, 0.6) both;
+}
+
+@keyframes auth-card-launch {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-22px) scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login__register-cta,
+  .login-launch,
+  .login-launch__streak,
+  .login-launch__core,
+  .login-launch__flash,
+  .login-launch__ring,
+  .login-launch__label,
+  .login-launch__progress,
+  .auth-card--launch {
+    animation: none;
+  }
+
+  .login-launch__streak,
+  .login-launch__core {
+    display: none;
+  }
+}

@@ -1,0 +1,122 @@
+.auth {
+  position: relative;
+}
+
+.auth__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-line-strong);
+}
+
+.auth__main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(24px, 6vh, 56px) 0;
+}
+
+.auth__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
+  width: 100%;
+  max-width: 1080px;
+}
+
+.auth__aside {
+  display: none;
+}
+
+.auth__panel {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.auth__aside-kicker {
+  margin-bottom: 16px;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.auth__aside-title {
+  max-width: 15ch;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 3.4vw, 48px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.auth__aside-text {
+  margin-top: 18px;
+  max-width: 34ch;
+  color: var(--color-ink-muted);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.auth__aside-list {
+  display: grid;
+  gap: 0;
+  margin-top: 26px;
+  border-top: 1px solid var(--color-line-strong);
+}
+
+.auth__aside-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink-soft);
+  font-size: 12.5px;
+}
+
+.auth__aside-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+}
+
+.auth__footer {
+  font-size: 11px;
+}
+
+.auth__footer-note {
+  color: var(--color-ink-faint);
+}
+
+@media (min-width: 980px) {
+  .auth__layout {
+    grid-template-columns: minmax(0, 1fr) 460px;
+    gap: clamp(40px, 7vw, 96px);
+  }
+
+  .auth__aside {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .auth__footer {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .auth__footer-note {
+    display: none;
+  }
+}

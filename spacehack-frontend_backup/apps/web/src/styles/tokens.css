@@ -1,0 +1,112 @@
+:root {
+  --font-display: 'Golos Text', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+  --color-paper: #F4F6F8;
+  --color-ink: #2F3E4E;
+  --color-accent: #7FA6B8;
+  --color-mint: #A8BFAE;
+  --color-sand: #D9C7B0;
+
+  --color-palette-paper: #F4F6F8;
+  --color-palette-ink: #2F3E4E;
+  --color-palette-accent: #7FA6B8;
+  --color-palette-mint: #A8BFAE;
+  --color-palette-sand: #D9C7B0;
+  --color-on-scrim: #F4F6F8;
+  --color-scheme: light;
+
+  --color-line: color-mix(in srgb, var(--color-ink) 13%, var(--color-paper));
+  --color-line-strong: color-mix(in srgb, var(--color-ink) 34%, var(--color-paper));
+  --color-ink-soft: color-mix(in srgb, var(--color-ink) 78%, var(--color-paper));
+  --color-ink-muted: color-mix(in srgb, var(--color-ink) 58%, var(--color-paper));
+  --color-ink-faint: color-mix(in srgb, var(--color-ink) 44%, var(--color-paper));
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 16%, var(--color-paper));
+  --color-accent-line: color-mix(in srgb, var(--color-accent) 52%, var(--color-paper));
+  --color-mint-soft: color-mix(in srgb, var(--color-mint) 26%, var(--color-paper));
+  --color-sand-soft: color-mix(in srgb, var(--color-sand) 34%, var(--color-paper));
+  --color-scrim: color-mix(in srgb, var(--color-ink) 92%, transparent);
+
+  --color-surface: var(--color-paper);
+  --color-surface-raised: color-mix(in srgb, var(--color-ink) 4%, var(--color-paper));
+
+  --color-void: var(--color-paper);
+  --color-deep: var(--color-paper);
+  --color-glass: var(--color-paper);
+  --color-glass-strong: var(--color-paper);
+  --color-wash: color-mix(in srgb, var(--color-ink) 4%, var(--color-paper));
+  --color-line-cyan: var(--color-accent-line);
+  --color-ink-dim: var(--color-ink-soft);
+  --color-violet: var(--color-accent);
+  --color-violet-deep: var(--color-accent);
+  --color-blue: var(--color-accent);
+  --color-cyan: var(--color-accent);
+  --color-cyan-deep: var(--color-accent);
+
+  --color-success: var(--color-mint);
+  --color-warning: var(--color-sand);
+  --color-danger: var(--color-sand);
+
+  --gradient-accent: var(--color-accent);
+  --gradient-button: var(--color-ink);
+  --gradient-card: var(--color-paper);
+
+  --radius-card: 2px;
+  --radius-tile: 2px;
+  --radius-field: 2px;
+  --radius-button: 2px;
+  --radius-pill: 2px;
+
+  --shadow-card: none;
+  --shadow-button: none;
+  --shadow-tile: none;
+  --shadow-focus: 0 0 0 2px var(--color-accent);
+
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 340ms;
+  --ease-out: cubic-bezier(0.2, 0.75, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0.75, 0.2, 1);
+
+  --page-pad: clamp(16px, 3.2vw, 40px);
+  --content-max: 1160px;
+  --rail-w: 232px;
+  --topbar-h: 58px;
+  --pad-block: 20px;
+  --gap-block: 16px;
+  --gap-section: 36px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+:root[data-theme='dark'] {
+  --color-scheme: dark;
+  --color-paper: #1B232B;
+  --color-ink: #E7EDF3;
+  --color-accent: #7FA6B8;
+  --color-mint: #A8BFAE;
+  --color-sand: #D9C7B0;
+  --color-scrim: color-mix(in srgb, #070A0D 94%, transparent);
+}
+
+:root[data-theme='gray'] {
+  --color-scheme: light;
+  --color-paper: #D9DDE2;
+  --color-ink: #2B3846;
+  --color-accent: #7FA6B8;
+  --color-mint: #A8BFAE;
+  --color-sand: #D9C7B0;
+  --color-scrim: color-mix(in srgb, #232D37 92%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}
