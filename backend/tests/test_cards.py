@@ -5,6 +5,36 @@ from PIL import Image
 API = "/api/v1"
 
 
+def test_cards_list_is_private_for_each_user(client, make_user):
+    alice = make_user("cards_scope_a")
+    bob = make_user("cards_scope_b")
+
+    alice_card = client.post(
+        f"{API}/cards",
+        headers=alice["headers"],
+        json={"title": "Alice card", "template": "cosmic"},
+    )
+    assert alice_card.status_code == 201, alice_card.text
+    bob_card = client.post(
+        f"{API}/cards",
+        headers=bob["headers"],
+        json={"title": "Bob card", "template": "retro"},
+    )
+    assert bob_card.status_code == 201, bob_card.text
+
+    alice_list = client.get(f"{API}/cards", headers=alice["headers"])
+    assert alice_list.status_code == 200
+    assert alice_list.json()["total"] == 1
+    assert {item["id"] for item in alice_list.json()["items"]} == {alice_card.json()["id"]}
+
+    bob_list = client.get(f"{API}/cards", headers=bob["headers"])
+    assert bob_list.status_code == 200
+    assert bob_list.json()["total"] == 1
+    assert {item["id"] for item in bob_list.json()["items"]} == {bob_card.json()["id"]}
+
+    assert client.get(f"{API}/cards").status_code == 401
+
+
 def test_create_card_and_public_read(client, make_user):
     user = make_user("cards")
     created = client.post(
