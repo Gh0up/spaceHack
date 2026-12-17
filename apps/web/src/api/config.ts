@@ -3,7 +3,6 @@
  *
  * Сайт всегда ходит в API: адрес задаётся `VITE_API_URL` (см. `.env.example`),
  * а в локальной разработке на :5173 по умолчанию используется :8000.
- * Переключателя «демо / API» больше нет.
  */
 
 const rawUrl = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').trim();
@@ -26,15 +25,6 @@ export const API_URL = (rawUrl || devFallbackUrl).replace(/\/+$/, '');
 export const API_PREFIX = `/${rawPrefix.replace(/^\/+|\/+$/g, '')}`;
 
 export const API_BASE = `${API_URL}${API_PREFIX}`;
-
-/** API вообще настроен в сборке. */
-export const API_CONFIGURED = Boolean(API_URL);
-
-/**
- * Сайт всегда работает с живым FastAPI: переключателя «демо / API» больше нет,
- * поэтому каждый экран обращается к настоящему бэкенду, а не к заглушкам.
- */
-export const isApiMode: boolean = true;
 
 /**
  * Бэкенд отдаёт относительные пути к файлам (/uploads/avatars/x.jpg).

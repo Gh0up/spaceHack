@@ -15,10 +15,6 @@ interface PostCardProps {
   onOpenAuthor?: (username: string) => void;
   /** Удаление доступно только автору; родитель решает, показывать ли кнопку. */
   onDelete?: () => void;
-  /** Репост: родитель создаёт новую запись и подкладывает её в ленту. */
-  onRepost?: () => void;
-  /** В API репостов нет — тогда кнопку не показываем. */
-  repostEnabled?: boolean;
 }
 
 const LONG_TEXT = 420;
@@ -29,14 +25,10 @@ export function PostCard({
   people,
   onOpenAuthor,
   onDelete,
-  onRepost,
-  repostEnabled = false,
 }: PostCardProps) {
   const [liked, setLiked] = useState(post.liked);
   const [likes, setLikes] = useState(post.likes);
   const [likePending, setLikePending] = useState(false);
-  const [reposted, setReposted] = useState(false);
-  const [repostPending, setRepostPending] = useState(false);
 
   const [comments, setComments] = useState<Comment[]>(post.comments);
   const [commentsCount, setCommentsCount] = useState(post.commentsCount ?? post.comments.length);
@@ -90,17 +82,6 @@ export function PostCard({
       );
     } finally {
       setCommentsLoading(false);
-    }
-  };
-
-  const handleRepost = () => {
-    if (!onRepost || repostPending || reposted) return;
-    setRepostPending(true);
-    try {
-      onRepost();
-      setReposted(true);
-    } finally {
-      setRepostPending(false);
     }
   };
 
@@ -179,13 +160,6 @@ export function PostCard({
 
   const body = post.text.trim();
   const isLong = body.length > LONG_TEXT;
-  const quote = post.repostOf;
-  const quoteAuthor = quote
-    ? people[quote.authorId] ?? {
-        name: quote.authorName,
-        username: quote.authorUsername,
-      }
-    : null;
 
   return (
     <article className="post">
@@ -205,12 +179,6 @@ export function PostCard({
             <span>@{author.username}</span>
             <span className="post__dot" aria-hidden="true">·</span>
             <time dateTime={post.createdAt}>{formatRelative(post.createdAt)}</time>
-            {quote && (
-              <>
-                <span className="post__dot" aria-hidden="true">·</span>
-                <span className="post__badge">репост</span>
-              </>
-            )}
           </p>
         </div>
 
@@ -249,7 +217,7 @@ export function PostCard({
         )}
       </header>
 
-      {post.image && !quote && (
+      {post.image && (
         <div className="post__media">
           <button
             type="button"
@@ -279,34 +247,6 @@ export function PostCard({
         </button>
       )}
 
-      {quote && (
-        <div className="post__quote">
-          <p className="post__quote-head">
-            <span className="post__quote-name">{quoteAuthor?.name}</span>
-            <span className="post__quote-user">@{quote.authorUsername}</span>
-            <span className="post__dot" aria-hidden="true">·</span>
-            <time dateTime={quote.createdAt}>{formatRelative(quote.createdAt)}</time>
-          </p>
-          {quote.text && <p className="post__quote-text">{renderText(quote.text)}</p>}
-          {quote.image && (
-            <button
-              type="button"
-              className="post__media-open post__media-open--quote"
-              onClick={() => setViewer(quote.image ?? null)}
-              aria-label="Открыть фото в полном размере"
-            >
-              <img
-                className="post__image post__image--quote"
-                src={quote.image}
-                alt=""
-                loading="lazy"
-                decoding="async"
-              />
-            </button>
-          )}
-        </div>
-      )}
-
       <footer className="post__actions">
         <button
           type="button"
@@ -332,20 +272,6 @@ export function PostCard({
               : 'Комментировать'}
           </span>
         </button>
-
-        {repostEnabled && onRepost && (
-          <button
-            type="button"
-            className={reposted ? 'post__action post__action--active' : 'post__action'}
-            onClick={handleRepost}
-            disabled={repostPending || reposted}
-            aria-label="Сделать репост"
-            title="Сделать репост"
-          >
-            <Icon name="reverse" size={17} />
-            <span>{reposted ? 'У вас в ленте' : 'Репост'}</span>
-          </button>
-        )}
       </footer>
 
       {commentsOpen && (

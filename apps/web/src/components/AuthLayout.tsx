@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Brand } from './Brand';
 import { Icon, type IconName } from './Icon';
 import './auth-layout.css';
@@ -77,7 +77,6 @@ export function AuthLayout({ children, aside }: AuthLayoutProps) {
     <div className="stage auth">
       <header className="auth__bar">
         <Brand to="/" />
-        <Link to="/kit" className="auth__bar-link">Дизайн-кит</Link>
       </header>
 
       <main className="auth__main">

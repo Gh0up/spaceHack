@@ -1,13 +1,11 @@
 /**
- * Аккаунт: демо-заглушка и мост к реальному FastAPI.
+ * Аккаунт: мост к реальному FastAPI.
  *
- * Демо-режим (по умолчанию) не требует сервера и проходит все сценарии
- * дизайна: неизвестная почта, код 123456, восстановление пароля.
- *
- * Режим API включается через `VITE_API_URL` и использует настоящие
- * эндпоинты `/auth/register`, `/auth/login`, `/auth/confirm-email`.
- * Где бэкенд расходится с ТЗ (6-значный код, сброс пароля) — смотри
- * docs/logic-contract.md: интерфейс показывает честное состояние.
+ * Используются настоящие эндпоинты `/auth/register`, `/auth/login`,
+ * `/auth/confirm-email`, `/auth/forgot-password`, `/auth/reset-password`
+ * и `/auth/change-password`. Где бэкенд расходится с ТЗ (6-значный код,
+ * сброс пароля) — смотри docs/logic-contract.md: интерфейс показывает
+ * честное состояние, тестовых аккаунтов и кодов больше нет.
  */
 
 import {
@@ -21,26 +19,6 @@ import {
   apiResetPassword,
 } from '../api/auth';
 import { ApiError } from '../api/client';
-import { isApiMode } from '../api/config';
-
-export const DEMO_CODE = '123456';
-export const DEMO_PASSWORD = 'Space#2026';
-
-export interface DemoAccount {
-  email: string;
-  username: string;
-  displayName: string;
-  password: string;
-}
-
-export const DEMO_ACCOUNTS: DemoAccount[] = [
-  { email: 'demo@spacehack.app', username: 'demo', displayName: 'Демо Пользователь', password: DEMO_PASSWORD },
-  { email: 'duchkoff@spacehack.app', username: 'duchkoff', displayName: 'Захар Дучкофф', password: DEMO_PASSWORD },
-  { email: 'miroslav@spacehack.app', username: 'miroslav', displayName: 'Мирослав Федечкин', password: DEMO_PASSWORD },
-];
-
-// «База» демо-режима: регистрация и сброс пароля живут до перезагрузки вкладки.
-const accounts: DemoAccount[] = [...DEMO_ACCOUNTS];
 
 export type LoginResult =
   | { kind: 'ok'; email: string }
@@ -70,12 +48,7 @@ export type CodeResult = 'ok' | 'invalid_code' | 'error';
 
 export type ResetRequestResult = 'sent' | 'email_not_registered' | 'unsupported';
 
-const latency = (ms = 600) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
-
-const findAccount = (email: string) =>
-  accounts.find((account) => account.email === normalizeEmail(email));
 
 const messageOf = (error: unknown): string => {
   if (error instanceof ApiError) {
@@ -86,75 +59,45 @@ const messageOf = (error: unknown): string => {
 };
 
 export async function loginWithEmail(email: string, password: string): Promise<LoginResult> {
-  if (isApiMode) {
-    try {
-      await apiLogin(normalizeEmail(email), password);
-      await apiMe();
-      return { kind: 'ok', email: normalizeEmail(email) };
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        return { kind: 'invalid_credentials' };
-      }
-      return { kind: 'error', message: messageOf(error) };
+  try {
+    await apiLogin(normalizeEmail(email), password);
+    await apiMe();
+    return { kind: 'ok', email: normalizeEmail(email) };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      return { kind: 'invalid_credentials' };
     }
+    return { kind: 'error', message: messageOf(error) };
   }
-
-  await latency();
-  const account = findAccount(email);
-  if (!account) return { kind: 'email_not_registered' };
-  if (account.password !== password) return { kind: 'invalid_password' };
-  return { kind: 'ok', email: normalizeEmail(email) };
 }
 
 export async function registerAccount(payload: RegisterPayload): Promise<RegisterResult> {
-  if (isApiMode) {
-    try {
-      await apiRegister({
-        email: normalizeEmail(payload.email),
-        password: payload.password,
-        username: payload.username.trim(),
-        displayName: [payload.firstName, payload.lastName].filter(Boolean).join(' ').trim(),
-      });
-      return { kind: 'ok' };
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) return { kind: 'taken' };
-      return { kind: 'error', message: messageOf(error) };
-    }
+  try {
+    await apiRegister({
+      email: normalizeEmail(payload.email),
+      password: payload.password,
+      username: payload.username.trim(),
+      displayName: [payload.firstName, payload.lastName].filter(Boolean).join(' ').trim(),
+    });
+    return { kind: 'ok' };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) return { kind: 'taken' };
+    return { kind: 'error', message: messageOf(error) };
   }
-
-  await latency(750);
-  const email = normalizeEmail(payload.email);
-  if (findAccount(email)) return { kind: 'email_taken' };
-  if (accounts.some((account) => account.username === payload.username.trim())) {
-    return { kind: 'username_taken' };
-  }
-
-  accounts.push({
-    email,
-    username: payload.username.trim(),
-    displayName: [payload.firstName, payload.lastName].filter(Boolean).join(' '),
-    password: payload.password,
-  });
-  return { kind: 'ok' };
 }
 
 export async function confirmEmailCode(code: string): Promise<CodeResult> {
-  if (isApiMode) {
-    try {
-      await apiConfirmEmail(code.trim());
-      return 'ok';
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 400) return 'invalid_code';
-      return 'error';
-    }
+  try {
+    await apiConfirmEmail(code.trim());
+    return 'ok';
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) return 'invalid_code';
+    return 'error';
   }
-  await latency(500);
-  return code === DEMO_CODE ? 'ok' : 'invalid_code';
 }
 
 /** Подтверждение по ссылке из письма — для перехода по адресу из письма. */
 export async function confirmEmailToken(token: string): Promise<CodeResult> {
-  if (!isApiMode) return confirmEmailCode(token);
   try {
     await apiConfirmEmail(token.trim());
     return 'ok';
@@ -164,34 +107,17 @@ export async function confirmEmailToken(token: string): Promise<CodeResult> {
   }
 }
 
-/** Достаёт token из ссылки вида http://…/confirm-email?token=… или из голого токена. */
-export function extractConfirmToken(value: string): string {
-  const text = value.trim();
-  if (!text) return '';
-  try {
-    const url = new URL(text);
-    return url.searchParams.get('token') ?? '';
-  } catch {
-    return /^[\w-]{16,}$/.test(text) ? text : '';
-  }
-}
-
 export async function confirmRecoveryCode(code: string): Promise<CodeResult> {
-  if (isApiMode) return /^\d{6}$/.test(code.trim()) ? 'ok' : 'invalid_code';
-  return confirmEmailCode(code);
+  return /^\d{6}$/.test(code.trim()) ? 'ok' : 'invalid_code';
 }
 
 export async function requestRecoveryCode(email: string): Promise<ResetRequestResult> {
-  if (isApiMode) {
-    try {
-      await apiForgotPassword(normalizeEmail(email));
-      return 'sent';
-    } catch {
-      return 'unsupported';
-    }
+  try {
+    await apiForgotPassword(normalizeEmail(email));
+    return 'sent';
+  } catch {
+    return 'unsupported';
   }
-  await latency(650);
-  return findAccount(email) ? 'sent' : 'email_not_registered';
 }
 
 export async function resetPassword(
@@ -199,22 +125,14 @@ export async function resetPassword(
   code: string,
   newPassword?: string,
 ): Promise<CodeResult> {
-  if (isApiMode) {
-    if (!newPassword) return 'error';
-    try {
-      await apiResetPassword(normalizeEmail(email), code.trim(), newPassword);
-      return 'ok';
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 400) return 'invalid_code';
-      return 'error';
-    }
+  if (!newPassword) return 'error';
+  try {
+    await apiResetPassword(normalizeEmail(email), code.trim(), newPassword);
+    return 'ok';
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) return 'invalid_code';
+    return 'error';
   }
-  await latency(500);
-  if (code !== DEMO_CODE) return 'invalid_code';
-
-  const account = findAccount(email);
-  if (account && newPassword) account.password = newPassword;
-  return 'ok';
 }
 
 /** Смена пароля из настроек/безопасности. */
@@ -222,29 +140,19 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<CodeResult> {
-  if (isApiMode) {
-    try {
-      await apiChangePassword(currentPassword, newPassword);
-      return 'ok';
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 400) return 'invalid_code';
-      return 'error';
-    }
+  try {
+    await apiChangePassword(currentPassword, newPassword);
+    return 'ok';
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) return 'invalid_code';
+    return 'error';
   }
-  await latency(350);
-  const account = accounts.find((item) => item.password === currentPassword);
-  if (!account) return 'invalid_code';
-  account.password = newPassword;
-  return 'ok';
 }
 
 export async function resendEmailCode(_email: string): Promise<'sent' | 'unsupported'> {
-  if (isApiMode) return 'unsupported';
-  await latency(400);
-  return 'sent';
+  return 'unsupported';
 }
 
 export async function logoutSession(): Promise<void> {
-  if (!isApiMode) return;
   await apiLogout();
 }

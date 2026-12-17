@@ -48,10 +48,6 @@ export async function apiConfirmEmail(token: string): Promise<MessageOut> {
   });
 }
 
-export async function apiResendConfirmation(): Promise<MessageOut> {
-  return apiRequest<MessageOut>('/auth/resend-confirmation', { method: 'POST' });
-}
-
 export async function apiForgotPassword(email: string): Promise<MessageOut> {
   return apiRequest<MessageOut>('/auth/forgot-password', {
     method: 'POST',

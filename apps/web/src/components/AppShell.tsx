@@ -1,6 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { isApiMode } from '../api/config';
 import { tokenStore } from '../api/tokens';
 import type { IconName } from './Icon';
 import { Icon } from './Icon';
@@ -59,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Кэш пользователя мог потеряться (новый браузер, истёкший токен):
   // подтягиваем /users/me, чтобы строка аккаунта была настоящей.
   useEffect(() => {
-    if (!isApiMode || !tokenStore.hasSession()) return;
+    if (!tokenStore.hasSession()) return;
     let alive = true;
     void refreshCurrentUser().then((next) => {
       if (!alive) return;
@@ -70,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [pathname]);
 
-  if (isApiMode && !tokenStore.hasSession()) {
+  if (!tokenStore.hasSession()) {
     return <Navigate to="/login" replace />;
   }
 

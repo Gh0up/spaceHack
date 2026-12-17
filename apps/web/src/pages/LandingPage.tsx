@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Brand } from '../components/Brand';
 import { Button } from '../components/Button';
 import { replayTimeMachine } from '../components/time-machine-events';
@@ -58,13 +58,6 @@ export function LandingPage() {
                 <span className="landing__index-text">{module.text}</span>
               </li>
             ))}
-            <li className="landing__index-row landing__index-row--link">
-              <span className="landing__index-number">05</span>
-              <Link className="landing__index-name" to="/kit">
-                Дизайн-кит
-              </Link>
-              <span className="landing__index-text">типографика и палитра</span>
-            </li>
           </ol>
         </div>
       </main>
@@ -75,7 +68,6 @@ export function LandingPage() {
           <button type="button" className="landing__replay" onClick={replayTimeMachine}>
             Повторить анимацию входа
           </button>
-          <Link className="link" to="/kit">Дизайн-кит</Link>
         </div>
       </footer>
     </div>

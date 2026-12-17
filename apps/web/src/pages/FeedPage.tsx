@@ -10,8 +10,6 @@ import {
   fetchFeed,
   fetchFriends,
   getCurrentUser,
-  repostPost,
-  repostsAvailable,
   userById,
 } from '../logic/socialStub';
 import type { FeedData, FriendsData, Person, Post, SocialUser } from '../logic/socialTypes';
@@ -32,7 +30,7 @@ function readSeen(): string[] {
 
 /**
  * Лента: текст + максимум одно фото, лайки и комментарии.
- * Данные — из демо-заглушки, при интеграции меняется только слой logic/.
+ * Данные — из API, без локальных заглушек.
  */
 export function FeedPage() {
   const navigate = useNavigate();
@@ -88,26 +86,7 @@ export function FeedPage() {
     }
   };
 
-  /** Репост: демо-логика кладёт в ленту новую запись с цитатой исходной. */
-  const handleRepost = async (postId: string) => {
-    setPublishError(null);
-    try {
-      const repost = await repostPost(postId);
-      setFeed((data) =>
-        data
-          ? {
-              posts: [repost, ...data.posts],
-              authors: { ...data.authors, [current.id]: current },
-            }
-          : data,
-      );
-    } catch (error) {
-      setPublishError(
-        error instanceof Error ? error.message : 'Не удалось сделать репост.',
-      );
-    }
-  };
-
+  /** Репост в MVP не входит: кнопка не показывается. */
   const posts = feed?.posts ?? [];
 
   /** Друзья, у которых есть посты: сверху — самые свежие, просмотренные гаснут. */
@@ -115,7 +94,7 @@ export function FeedPage() {
   const crewStrip = (crew?.friends ?? [])
     .map<CrewItem | null>((person) => {
       const latest = posts
-        .filter((post) => post.authorId === person.id && !post.repostOf)
+        .filter((post) => post.authorId === person.id)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
       return latest ? { person, latest, seen: seen.includes(person.id) } : null;
     })
@@ -197,8 +176,6 @@ export function FeedPage() {
                     author={author}
                     people={people}
                     onOpenAuthor={openAuthor}
-                    onRepost={() => void handleRepost(post.id)}
-                    repostEnabled={repostsAvailable}
                     onDelete={
                       post.authorId === current.id
                         ? () => void handleDelete(post.id)

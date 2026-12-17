@@ -13,7 +13,6 @@ import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { CardStudioPage } from './pages/CardStudioPage';
 import { SavedCardsPage } from './pages/SavedCardsPage';
-import { KitPage } from './pages/KitPage';
 import { LogicContractPage } from './pages/LogicContractPage';
 
 const titles: Record<string, string> = {
@@ -28,7 +27,6 @@ const titles: Record<string, string> = {
   '/cards': 'Генератор карточек — spaceHack',
   '/cards/all': 'Все карточки — spaceHack',
   '/me': 'Мой профиль — spaceHack',
-  '/kit': 'Дизайн-кит — spaceHack',
   '/logic-contract': 'Контракт логики — spaceHack',
 };
 
@@ -67,7 +65,6 @@ export default function App() {
         <Route path="/profile/:username" element={<ProfilePage />} />
         <Route path="/app" element={<Navigate to="/feed" replace />} />
 
-        <Route path="/kit" element={<KitPage />} />
         <Route path="/logic-contract" element={<LogicContractPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

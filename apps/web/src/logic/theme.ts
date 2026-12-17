@@ -10,8 +10,6 @@ export type Theme = 'light' | 'dark' | 'gray';
 
 export const THEME_KEY = 'spacehack.theme';
 
-const THEMES: Theme[] = ['light', 'dark', 'gray'];
-
 export function readTheme(): Theme {
   if (typeof window === 'undefined') return 'light';
   try {
@@ -42,8 +40,4 @@ export function applyTheme(theme: Theme): void {
 
 export function initTheme(): void {
   applyTheme(readTheme());
-}
-
-export function isTheme(value: string): value is Theme {
-  return THEMES.includes(value as Theme);
 }

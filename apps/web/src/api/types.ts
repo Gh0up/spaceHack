@@ -110,29 +110,6 @@ export interface UserProfileOut {
   friends: UserPublicOut[];
 }
 
-export type CardTemplate = 'cosmic' | 'retro' | 'minimal';
-
-export interface CardOut {
-  id: string;
-  owner_id: string;
-  title: string;
-  subtitle: string | null;
-  template: CardTemplate;
-  image_url: string;
-  created_at: string;
-  owner_username: string | null;
-  owner_display_name: string | null;
-  owner_avatar_url: string | null;
-}
-
-export interface CardListOut {
-  items: CardOut[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-
 export interface MessageOut {
   message: string;
 }

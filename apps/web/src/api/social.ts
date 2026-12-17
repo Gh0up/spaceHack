@@ -3,9 +3,6 @@
 import { apiRequest } from './client';
 import { extensionFor, prepareImageForUpload } from './images';
 import type {
-  CardListOut,
-  CardOut,
-  CardTemplate,
   CommentListOut,
   CommentOut,
   FeedOut,
@@ -20,10 +17,6 @@ import type {
 // ── Лента и посты ─────────────────────────────────────
 export async function apiFeed(limit = 40, offset = 0): Promise<FeedOut> {
   return apiRequest<FeedOut>(`/feed?limit=${limit}&offset=${offset}`);
-}
-
-export async function apiGetPost(postId: string): Promise<PostOut> {
-  return apiRequest<PostOut>(`/posts/${postId}`);
 }
 
 export async function apiCreatePost(text: string, image?: Blob): Promise<PostOut> {
@@ -65,15 +58,7 @@ export async function apiCreateComment(postId: string, text: string): Promise<Co
   });
 }
 
-export async function apiDeleteComment(commentId: string): Promise<void> {
-  await apiRequest<void>(`/comments/${commentId}`, { method: 'DELETE' });
-}
-
 // ── Профили ───────────────────────────────────────────
-export async function apiGetUser(userId: string): Promise<UserPublicOut> {
-  return apiRequest<UserPublicOut>(`/users/${userId}`, { auth: false });
-}
-
 export async function apiProfile(userId: string, limit = 20): Promise<UserProfileOut> {
   return apiRequest<UserProfileOut>(`/users/${userId}/profile?limit=${limit}`);
 }
@@ -125,29 +110,5 @@ export async function apiCancelRequest(requestId: string): Promise<void> {
 
 export async function apiRemoveFriend(userId: string): Promise<void> {
   await apiRequest<void>(`/friends/${userId}`, { method: 'DELETE' });
-}
-
-// ── Карточки ──────────────────────────────────────────
-export async function apiCards(limit = 30, offset = 0): Promise<CardListOut> {
-  return apiRequest<CardListOut>(`/cards?limit=${limit}&offset=${offset}`);
-}
-
-export async function apiCreateCard(input: {
-  title: string;
-  subtitle?: string;
-  template: CardTemplate;
-}): Promise<CardOut> {
-  return apiRequest<CardOut>('/cards', {
-    method: 'POST',
-    json: {
-      title: input.title,
-      subtitle: input.subtitle ?? null,
-      template: input.template,
-    },
-  });
-}
-
-export async function apiDeleteCard(cardId: string): Promise<void> {
-  await apiRequest<void>(`/cards/${cardId}`, { method: 'DELETE' });
 }
 

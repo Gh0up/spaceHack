@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { isApiMode } from '../api/config';
 import { AuthCard } from '../components/AuthCard';
 import { AuthLayout } from '../components/AuthLayout';
 import { Button } from '../components/Button';
@@ -44,14 +43,11 @@ export function ConfirmEmailPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const token = params.get('token') ?? '';
-  const [state, setState] = useState<State>(() => {
-    if (!isApiMode) return 'missing';
-    return token ? 'checking' : 'missing';
-  });
+  const [state, setState] = useState<State>(() => (token ? 'checking' : 'missing'));
   const started = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
-    if (!isApiMode || !token) return;
+    if (!token) return;
     started.current ??= (async () => {
       const result = await confirmEmailToken(token);
       setState(result === 'ok' ? 'ok' : 'error');

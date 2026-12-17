@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Brand } from '../components/Brand';
 import { Button } from '../components/Button';
-import './kit.css';
 import './logic-contract.css';
 
 const endpoints = [
@@ -35,37 +34,31 @@ const gaps = [
     text: 'Login отдаёт одинаковый 401 для неизвестной почты и неверного пароля — это защита от email enumeration.',
   },
   {
-    title: 'Приватность и 2FA',
-    text: 'Закрытый профиль, двухфакторная защита и оформление обложки остаются демо-настройками браузера: API хранит профиль, друзей, лайки и карточки.',
-  },
-  {
-    title: 'Репосты и блокировки',
-    text: 'Эти действия скрыты в API-режиме: в бэкенде есть лента, друзья, лайки, комментарии и карточки, но нет репостов и чёрного списка.',
+    title: 'Вне MVP',
+    text: 'Репосты, блокировки, приватность профиля, 2FA и оформление обложки не входят в MVP и не реализованы.',
   },
 ];
 
 export function LogicContractPage() {
   return (
     <>
-      <div className="stage kit">
-        <header className="kit__bar">
+      <div className="stage contract">
+        <header className="contract__bar">
           <Brand to="/" />
-          <div className="kit__bar-actions">
-            <Link className="link" to="/kit">Дизайн-кит</Link>
+          <div className="contract__bar-actions">
             <Link className="link" to="/login">К входу</Link>
           </div>
         </header>
 
-        <main className="kit__main">
-          <header className="kit__head">
-            <p className="kit__eyebrow">передача · дизайн → логика</p>
-            <h1 className="kit__title">Контракт логики</h1>
-            <p className="kit__lead">
-              Веб-клиент работает в двух режимах: демо на заглушках и живой API
-              FastAPI. Ниже — что уже подключено, какие состояния поддержаны и что
-              осталось доделать в бэкенде.
+        <main className="contract__main">
+          <header className="contract__head">
+            <p className="contract__eyebrow">передача · дизайн → логика</p>
+            <h1 className="contract__title">Контракт логики</h1>
+            <p className="contract__lead">
+              Веб-клиент работает с живым API FastAPI. Ниже — что подключено,
+              какие состояния поддержаны и что осталось доделать в бэкенде.
             </p>
-            <div className="kit__head-actions">
+            <div className="contract__head-actions">
               <Button size="sm" variant="ghost" icon="arrow-left" iconSide="left" onClick={() => window.history.back()}>
                 Назад
               </Button>
@@ -73,22 +66,22 @@ export function LogicContractPage() {
             </div>
           </header>
 
-          <section className="kit__section" aria-labelledby="contract-ready">
-            <h2 className="kit__section-title" id="contract-ready">Что готово</h2>
+          <section className="contract__section" aria-labelledby="contract-ready">
+            <h2 className="contract__section-title" id="contract-ready">Что готово</h2>
             <ul className="contract__checklist">
               <li>Все экраны входа: главная, вход, регистрация, подтверждение, восстановление, успех.</li>
               <li>Состояния: ошибки полей, «почта не зарегистрирована», неверный пароль, неверный код, таймер повторной отправки.</li>
               <li>Валидация пароля по ТЗ и шкала «плохой / средний / хороший».</li>
                 <li>6-значный код из письма: посимвольный ввод, вставка, Backspace, стрелки.</li>
               <li>Лента, публикация с одним фото, удаление своей записи, профиль с аватаром, карточки.</li>
-              <li>Живой API: токены, refresh по 401, multipart для фото, демо-фолбэк.</li>
+              <li>Живой API: токены, refresh по 401, multipart для фото.</li>
               <li>Видео под 6 пропорций + обратные версии; «машина времени» — canvas-варп.</li>
               <li>БЭМ-классы, адаптив, фокус, reduced-motion.</li>
             </ul>
           </section>
 
-          <section className="kit__section" aria-labelledby="contract-screens">
-            <h2 className="kit__section-title" id="contract-screens">Маршруты и состояния</h2>
+          <section className="contract__section" aria-labelledby="contract-screens">
+            <h2 className="contract__section-title" id="contract-screens">Маршруты и состояния</h2>
             <div className="contract__table" role="table" aria-label="Маршруты">
               <div className="contract__row contract__row--head" role="row">
                 <span role="columnheader">Маршрут</span>
@@ -105,8 +98,7 @@ export function LogicContractPage() {
                 ['/feed', 'Лента', 'лента, публикация, фото, удаление'],
                 ['/friends', 'Друзья', 'API: список, поиск, заявки'],
                 ['/me', 'Профиль', 'посты, друзья, статистика, правка, аватар'],
-                ['/cards', 'Карточки', 'API: генерация JPEG, список, удаление'],
-                ['/kit', 'Дизайн-кит', 'токены и компоненты'],
+                ['/cards', 'Карточки', 'конструктор, сохранение, публикация в ленту'],
               ].map(([route, screen, states]) => (
                 <div className="contract__row" role="row" key={route}>
                   <code role="cell">{route}</code>
@@ -117,9 +109,9 @@ export function LogicContractPage() {
             </div>
           </section>
 
-          <section className="kit__section" aria-labelledby="contract-api">
-            <h2 className="kit__section-title" id="contract-api">API: как есть</h2>
-            <p className="kit__section-lead">
+          <section className="contract__section" aria-labelledby="contract-api">
+            <h2 className="contract__section-title" id="contract-api">API: как есть</h2>
+            <p className="contract__section-lead">
               Сверено с текущими ветками проекта: серверная часть и клиент.
             </p>
             <div className="contract__api">
@@ -137,8 +129,8 @@ export function LogicContractPage() {
             </div>
           </section>
 
-          <section className="kit__section" aria-labelledby="contract-gaps">
-            <h2 className="kit__section-title" id="contract-gaps">Что расходится с ТЗ</h2>
+          <section className="contract__section" aria-labelledby="contract-gaps">
+            <h2 className="contract__section-title" id="contract-gaps">Что расходится с ТЗ</h2>
             <div className="contract__gaps">
               {gaps.map((gap) => (
                 <article className="contract__gap" key={gap.title}>
@@ -149,8 +141,8 @@ export function LogicContractPage() {
             </div>
           </section>
 
-          <section className="kit__section" aria-labelledby="contract-password">
-            <h2 className="kit__section-title" id="contract-password">Правила пароля</h2>
+          <section className="contract__section" aria-labelledby="contract-password">
+            <h2 className="contract__section-title" id="contract-password">Правила пароля</h2>
             <ul className="contract__rules">
               <li>Длина: 8–128 символов — как <code>RegisterIn</code> в API.</li>
               <li>Буквы, цифры и спецсимволы — рекомендации для индикатора сложности.</li>
@@ -158,14 +150,14 @@ export function LogicContractPage() {
               <li>Зелёный = 12+ символов, 2+ спецсимвола, заглавная буква и цифра.</li>
               <li>Красный = длина вне 8–128; ошибка показывается после blur.</li>
             </ul>
-            <p className="kit__section-lead">
+            <p className="contract__section-lead">
               Бэкенд проверяет <code>min_length=8</code> и <code>max_length=128</code>.
               Состав символов UI подсвечивает как рекомендации.
             </p>
           </section>
 
-          <section className="kit__section" aria-labelledby="contract-assets">
-            <h2 className="kit__section-title" id="contract-assets">Медиа и производительность</h2>
+          <section className="contract__section" aria-labelledby="contract-assets">
+            <h2 className="contract__section-title" id="contract-assets">Медиа и производительность</h2>
             <ul className="contract__rules">
               <li>Видео: 6 наборов (720×1680, 720×1560, 900×1440, 1024×1280, 1280×960, 1600×900) + reverse.</li>
               <li>Выбор — по пропорции вьюпорта, переключение при повороте экрана.</li>
@@ -175,23 +167,20 @@ export function LogicContractPage() {
             </ul>
           </section>
 
-          <section className="kit__section" aria-labelledby="contract-replace">
-            <h2 className="kit__section-title" id="contract-replace">Что уже подключено</h2>
+          <section className="contract__section" aria-labelledby="contract-replace">
+            <h2 className="contract__section-title" id="contract-replace">Что уже подключено</h2>
             <ol className="contract__steps">
               <li>Регистрация, вход, refresh-ротация и выход — через FastAPI.</li>
               <li>Лента, посты с фото, удаление, лайки и комментарии.</li>
               <li>Друзья: поиск, заявки, принятие/отклонение и удаление.</li>
               <li>Профиль: имя, био, аватар, посты, друзья и статистика.</li>
-              <li>Карточки: серверная генерация JPEG, список и удаление.</li>
+              <li>Карточки: конструктор в браузере, сохранение и публикация в ленту.</li>
               <li>Восстановление пароля по 6-значному коду из письма.</li>
             </ol>
-            <div className="kit__head-actions">
-              <Link className="kit__doc-link" to="/kit">Компоненты и токены →</Link>
-            </div>
           </section>
         </main>
 
-        <footer className="stage__footer kit__footer">
+        <footer className="stage__footer contract__footer">
           <span>© 2026 spaceHack</span>
           <Link className="link" to="/">На главную</Link>
         </footer>

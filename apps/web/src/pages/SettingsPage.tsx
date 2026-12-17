@@ -3,16 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
-import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
-import { isApiMode } from '../api/config';
 import { changePassword, logoutSession } from '../logic/authStub';
 import { PASSWORD_MAX, PASSWORD_MIN, analyzePassword } from '../logic/passwordRules';
-import { fetchProfile, getCurrentUser, updateProfile } from '../logic/socialStub';
 import { applyTheme, readTheme, type Theme } from '../logic/theme';
 import './settings.css';
-
-const TWO_FA_KEY = 'spacehack.twofa';
 
 const THEME_OPTIONS: { key: Theme; name: string; hint: string }[] = [
   { key: 'light', name: 'Светлая', hint: 'бумага и графит' },
@@ -25,76 +20,15 @@ const THEME_OPTIONS: { key: Theme; name: string; hint: string }[] = [
  */
 export function SettingsPage() {
   const navigate = useNavigate();
-  const current = getCurrentUser();
 
   const [theme, setTheme] = useState<Theme>(readTheme);
-  const [twoFA, setTwoFA] = useState(() => {
-    try {
-      return window.localStorage.getItem(TWO_FA_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [privacy, setPrivacy] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState<string | null>(null);
   const [password, setPassword] = useState({ current: '', next: '', repeat: '' });
   const [passwordResult, setPasswordResult] = useState<{ error?: string; done?: boolean }>({});
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
-
-  useEffect(() => {
-    let alive = true;
-    void fetchProfile('me')
-      .then((data) => {
-        if (alive && data) setPrivacy(data.settings.isPrivate);
-      })
-      .catch(() => {
-        // профиль настроек недоступен — остаёмся на локальном состоянии
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const flash = (message: string) => {
-    setSaved(message);
-    window.setTimeout(() => setSaved(null), 3200);
-  };
-
-  const togglePrivacy = async () => {
-    if (busy) return;
-    const next = !privacy;
-    setPrivacy(next);
-    setBusy(true);
-    try {
-      const data = await fetchProfile('me');
-      await updateProfile({
-        name: current.name,
-        bio: current.bio,
-        location: current.location,
-        isPrivate: next,
-        style: data?.settings.style,
-      });
-      flash(next ? 'Профиль закрыт: посты видят только друзья.' : 'Профиль снова открыт.');
-    } catch {
-      flash('Не удалось изменить приватность профиля.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const toggleTwoFA = () => {
-    const next = !twoFA;
-    setTwoFA(next);
-    try {
-      window.localStorage.setItem(TWO_FA_KEY, next ? '1' : '0');
-    } catch {
-      // ignore
-    }
-  };
 
   const handlePassword = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -119,10 +53,8 @@ export function SettingsPage() {
       if (result === 'ok') {
         setPasswordResult({ done: true });
         setPassword({ current: '', next: '', repeat: '' });
-        if (isApiMode) {
-          await logoutSession();
-          navigate('/login');
-        }
+        await logoutSession();
+        navigate('/login');
         return;
       }
       setPasswordResult({
@@ -149,8 +81,6 @@ export function SettingsPage() {
           <p className="settings__sub">Безопасность и оформление интерфейса.</p>
         </header>
 
-        {saved && <Notice tone="success">{saved}</Notice>}
-
         <section className="settings__card" id="security">
           <div className="settings__card-head">
             <span className="settings__card-icon" aria-hidden="true">
@@ -161,57 +91,6 @@ export function SettingsPage() {
               <p className="settings__card-sub">Кто видит профиль и как защищён вход.</p>
             </div>
           </div>
-
-          {!isApiMode && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={privacy}
-            className={
-              privacy
-                ? 'profile-edit__switch-row profile-edit__switch-row--on'
-                : 'profile-edit__switch-row'
-            }
-            onClick={() => void togglePrivacy()}
-            disabled={busy}
-          >
-            <span className="profile-edit__switch" aria-hidden="true">
-              <span className="profile-edit__switch-knob" />
-            </span>
-            <span className="profile-edit__switch-copy">
-              <span className="profile-edit__switch-title">Закрытый профиль</span>
-              <span className="profile-edit__switch-hint">
-                Посты, друзья и статистика видны только друзьям. Остальные увидят
-                заглушку и смогут отправить заявку.
-              </span>
-            </span>
-          </button>
-          )}
-
-          {!isApiMode && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={twoFA}
-            className={
-              twoFA
-                ? 'profile-edit__switch-row profile-edit__switch-row--on'
-                : 'profile-edit__switch-row'
-            }
-            onClick={toggleTwoFA}
-          >
-            <span className="profile-edit__switch" aria-hidden="true">
-              <span className="profile-edit__switch-knob" />
-            </span>
-            <span className="profile-edit__switch-copy">
-              <span className="profile-edit__switch-title">Двухфакторная защита</span>
-              <span className="profile-edit__switch-hint">
-                Код при входе с нового устройства. Переключатель запоминается в этом
-                браузере.
-              </span>
-            </span>
-          </button>
-          )}
 
           <form className="settings__form" onSubmit={handlePassword}>
             <h3 className="settings__form-title">Смена пароля</h3>
@@ -297,7 +176,7 @@ export function SettingsPage() {
 
           <div className="settings__links">
             <Link className="settings__link" to="/me">
-              Оформление профиля
+              Редактировать профиль
               <Icon name="arrow-right" size={14} />
             </Link>
           </div>
@@ -316,11 +195,9 @@ export function SettingsPage() {
           <Button variant="ghost" size="sm" icon="logout" iconSide="left" onClick={() => void logout()}>
             Выйти из аккаунта
           </Button>
-          {isApiMode && (
-            <p className="settings__note">
-              Профиль, друзья, лайки, комментарии и карточки синхронизируются с API.
-            </p>
-          )}
+          <p className="settings__note">
+            Профиль, друзья, лайки, комментарии и карточки синхронизируются с API.
+          </p>
         </section>
       </div>
     </AppShell>

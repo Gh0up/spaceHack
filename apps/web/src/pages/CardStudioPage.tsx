@@ -15,7 +15,6 @@ import { Icon } from '../components/Icon';
 import { ImageLightbox } from '../components/ImageLightbox';
 import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
-import { isApiMode } from '../api/config';
 import { createPost, getCurrentUser } from '../logic/socialStub';
 import {
   CARD_ACCENTS,
@@ -426,9 +425,7 @@ export function CardStudioPage() {
           setPublished(post);
         } catch {
           setPublishError(
-            isApiMode
-              ? 'Сервер не принял карточку. Проверьте соединение и попробуйте снова.'
-              : 'Не получилось выложить карточку. Попробуйте ещё раз.',
+            'Сервер не принял карточку. Проверьте соединение и попробуйте снова.',
           );
         } finally {
           setPublishing(false);

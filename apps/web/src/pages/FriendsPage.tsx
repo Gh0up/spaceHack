@@ -173,28 +173,22 @@ export function FriendsPage() {
     );
   };
 
-  const renderPerson = (person: Person, variant?: 'request' | 'suggest') => (
+  const renderPerson = (person: Person, variant?: 'request') => (
     <li
-      className={[
-        'person-card',
-        variant === 'request' ? 'person-card--request' : '',
-        variant === 'suggest' ? 'person-card--suggest' : '',
-      ].filter(Boolean).join(' ')}
+      className={variant === 'request' ? 'person-card person-card--request' : 'person-card'}
       key={person.id}
     >
       <button type="button" className="person-card__main" onClick={() => openProfile(person)}>
-        <Avatar user={person} size={variant === 'suggest' ? 40 : 48} />
+        <Avatar user={person} size={48} />
         <span className="person-card__meta">
           <span className="person-card__name">{person.name}</span>
           <span className="person-card__sub">@{person.username}</span>
         </span>
       </button>
-      {variant !== 'suggest' && <p className="person-card__bio">{person.bio}</p>}
+      <p className="person-card__bio">{person.bio}</p>
       <div className="person-card__footer">
         <span className="person-card__mutual">
-          {variant === 'suggest'
-            ? person.location
-            : `${person.mutualFriends} ${plural(person.mutualFriends, 'общий друг', 'общих друга', 'общих друзей')}`}
+          {`${person.mutualFriends} ${plural(person.mutualFriends, 'общий друг', 'общих друга', 'общих друзей')}`}
         </span>
         {actionFor(person)}
       </div>
@@ -204,7 +198,6 @@ export function FriendsPage() {
   const friends = data?.friends ?? [];
   const incoming = data?.incoming ?? [];
   const outgoing = data?.outgoing ?? [];
-  const suggested = data?.suggested ?? [];
 
   const counts: Record<FriendTab, number> = {
     friends: friends.length,
@@ -261,15 +254,6 @@ export function FriendsPage() {
                   <p className="friends__ghost">{EMPTY.friends}</p>
                 ) : (
                   <ul className="friends__grid">{friends.map((person) => renderPerson(person))}</ul>
-                )}
-
-                {suggested.length > 0 && (
-                  <section className="friends__suggest">
-                    <h2 className="friends__subtitle">Возможно, знакомы</h2>
-                    <ul className="friends__grid">
-                      {suggested.map((person) => renderPerson(person, 'suggest'))}
-                    </ul>
-                  </section>
                 )}
               </>
             )}
