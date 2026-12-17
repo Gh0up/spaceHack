@@ -144,11 +144,40 @@ const apiCommentToComment = (comment: CommentOut): Comment => {
     tint: tintFor(comment.author_id),
     ...(comment.author_avatar_url ? { avatarUrl: resolveMediaUrl(comment.author_avatar_url) } : {}),
   });
+
+  const replyTo = comment.reply_to
+    ? {
+        commentId: comment.reply_to.comment_id,
+        authorId: comment.reply_to.author_id ?? '',
+        authorName:
+          comment.reply_to.author_display_name?.trim() ||
+          comment.reply_to.author_username ||
+          'Пользователь',
+        authorUsername: comment.reply_to.author_username ?? 'spacehacker',
+      }
+    : undefined;
+
+  // Автор исходного комментария тоже нужен в словаре people для подписи «ответ @…».
+  if (comment.reply_to?.author_id) {
+    remember({
+      id: comment.reply_to.author_id,
+      username: comment.reply_to.author_username ?? 'spacehacker',
+      name:
+        comment.reply_to.author_display_name?.trim() ||
+        comment.reply_to.author_username ||
+        'Пользователь',
+      bio: '',
+      location: '',
+      tint: tintFor(comment.reply_to.author_id),
+    });
+  }
+
   return {
     id: comment.id,
     authorId: comment.author_id,
     text: comment.text,
     createdAt: comment.created_at,
+    ...(replyTo ? { replyTo } : {}),
   };
 };
 
@@ -244,9 +273,10 @@ export async function addComment(
   text: string,
   replyTo?: CommentReply,
 ): Promise<Comment> {
-  const created = await apiCreateComment(postId, text.trim());
+  const created = await apiCreateComment(postId, text.trim(), replyTo?.commentId);
   const comment = apiCommentToComment(created);
-  return replyTo ? { ...comment, replyTo } : comment;
+  // Бэкенд возвращает reply_to; старый fallback оставляем на случай неполного ответа.
+  return replyTo && !comment.replyTo ? { ...comment, replyTo } : comment;
 }
 
 export async function fetchFriends(): Promise<FriendsData> {

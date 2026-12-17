@@ -7,6 +7,7 @@
  */
 
 import { normalizeDesign, type CardDesign } from './cardTemplates';
+import { tokenStore } from '../api/tokens';
 
 export interface SavedCard {
   id: string;
@@ -26,6 +27,16 @@ const KEY = 'spacehack.savedCards';
 const LIMIT = 40;
 
 let cache: SavedCard[] | null = null;
+let cacheKey: string | null = null;
+
+/**
+ * У каждого аккаунта своё хранилище. Раньше ключ был общим, поэтому после
+ * входа другим пользователем в том же браузере были видны чужие карточки.
+ */
+function storageKey(): string {
+  const user = tokenStore.readUser<{ id?: string }>();
+  return `${KEY}:${user?.id ?? 'anonymous'}`;
+}
 
 function normalizeCard(value: Partial<SavedCard>): SavedCard | null {
   if (!value || typeof value.image !== 'string' || !value.image) return null;
@@ -46,7 +57,7 @@ function normalizeCard(value: Partial<SavedCard>): SavedCard | null {
 function read(): SavedCard[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(storageKey());
     if (!raw) return [];
     const parsed = JSON.parse(raw) as Partial<SavedCard>[];
     if (!Array.isArray(parsed)) return [];
@@ -61,8 +72,9 @@ function read(): SavedCard[] {
 
 function persist(list: SavedCard[]): void {
   if (typeof window === 'undefined') return;
+  const key = storageKey();
   const write = (next: SavedCard[]) => {
-    window.localStorage.setItem(KEY, JSON.stringify(next));
+    window.localStorage.setItem(key, JSON.stringify(next));
   };
   try {
     write(list);
@@ -79,8 +91,12 @@ function persist(list: SavedCard[]): void {
 }
 
 function all(): SavedCard[] {
-  if (!cache) cache = read();
-  return cache;
+  const key = storageKey();
+  if (cacheKey !== key) {
+    cacheKey = key;
+    cache = read();
+  }
+  return cache ?? [];
 }
 
 /** Свежие сверху. */

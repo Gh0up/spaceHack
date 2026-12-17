@@ -63,6 +63,13 @@ export interface UserListOut {
   offset: number;
 }
 
+export interface CommentReplyOut {
+  comment_id: string;
+  author_id: string | null;
+  author_username: string | null;
+  author_display_name: string | null;
+}
+
 export interface CommentOut {
   id: string;
   post_id: string;
@@ -72,6 +79,11 @@ export interface CommentOut {
   author_username: string | null;
   author_display_name: string | null;
   author_avatar_url: string | null;
+  /** Ответ на комментарий (ответы на комментарии в API). */
+  parent_id?: string | null;
+  reply_to_comment_id?: string | null;
+  replies_count?: number;
+  reply_to?: CommentReplyOut | null;
 }
 
 export interface CommentListOut {
