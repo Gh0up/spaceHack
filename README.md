@@ -58,19 +58,6 @@
 | Хранилище | PostgreSQL, локальные uploads для фото |
 | Сборка | Gradle (Android), EAS (iOS / Android) |
 
-## Структура
-
-```text
-spaceHack/
-├── backend/            # FastAPI: аккаунты, лента, друзья, карточки
-├── frontend/           # Expo-приложение (iOS / Android)
-│   ├── app/            # маршруты Expo Router
-│   ├── src/            # компоненты, стор, API-клиент, дизайн-токены
-│   ├── server.config.ts# адрес API для сборки
-│   └── apps/web/       # веб-версия
-└── docs/screenshots/   # скриншоты интерфейса
-```
-
 ## Ограничения MVP
 
 - Нет чатов, видео, аудио и пуш-уведомлений — по условиям задания.
@@ -89,8 +76,7 @@ spaceHack/
 
 <div align="center">
 
-**Запуск, сборка и справка по API — в отдельном файле:**
-[**docs/SETUP.md**](docs/SETUP.md)
+
 
 <sub>spaceHack · 2026 · сделано для экипажа</sub>
 
