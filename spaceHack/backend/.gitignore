@@ -11,3 +11,5 @@ uploads/
 .test.txt
 .other.txt
 .todo.txt
+.vscode/
+.space-agent-win32-x64/
