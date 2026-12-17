@@ -50,10 +50,17 @@ export async function apiComments(
   );
 }
 
-export async function apiCreateComment(postId: string, text: string): Promise<CommentOut> {
+export async function apiCreateComment(
+  postId: string,
+  text: string,
+  replyToCommentId?: string,
+): Promise<CommentOut> {
   return apiRequest<CommentOut>(`/posts/${postId}/comments`, {
     method: 'POST',
-    json: { text },
+    json: {
+      text,
+      ...(replyToCommentId ? { parent_id: replyToCommentId } : {}),
+    },
   });
 }
 

@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { cardsApi } from '../../src/api/endpoints';
 import { resolveMediaUrl } from '../../src/api/config';
 import { getErrorMessage } from '../../src/api/errors';
+import { useAuthStore } from '../../src/store/useAuthStore';
 import { showAlert } from '../../src/utils/alert';
 import { colors } from '../../src/constants/colors';
 import { spacing } from '../../src/constants/spacing';
@@ -22,6 +23,7 @@ const TEMPLATES: { key: CardTemplate; label: string }[] = [
 ];
 
 export default function CardsScreen() {
+    const currentUserId = useAuthStore((s) => s.user?.id);
     const [cards, setCards] = useState<Card[]>([]);
     const [title, setTitle] = useState('');
     const [subtitle, setSubtitle] = useState('');
@@ -34,13 +36,18 @@ export default function CardsScreen() {
         setError(null);
         try {
             const result = await cardsApi.list(50, 0);
-            setCards(result.items);
+            // Страховка на клиенте: показываем только карточки текущего пользователя.
+            setCards(
+                currentUserId
+                    ? result.items.filter((card) => card.owner_id === currentUserId)
+                    : [],
+            );
         } catch (e) {
             setError(getErrorMessage(e, 'Не удалось загрузить карточки'));
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [currentUserId]);
 
     useEffect(() => { void load(); }, [load]);
 
