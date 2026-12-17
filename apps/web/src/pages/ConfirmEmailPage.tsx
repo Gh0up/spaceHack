@@ -10,7 +10,7 @@ import { confirmEmailToken } from '../logic/authStub';
 import './auth-form.css';
 import './verify.css';
 
-type State = 'checking' | 'ok' | 'error' | 'missing' | 'demo';
+type State = 'checking' | 'ok' | 'error' | 'missing';
 
 const COPY: Record<State, { eyebrow: string; title: string; lead: string }> = {
   checking: {
@@ -30,13 +30,8 @@ const COPY: Record<State, { eyebrow: string; title: string; lead: string }> = {
   },
   missing: {
     eyebrow: 'подтверждение',
-    title: 'В ссылке нет токена',
-    lead: 'Скопируйте ссылку из письма целиком или вернитесь к регистрации.',
-  },
-  demo: {
-    eyebrow: 'демо',
-    title: 'Подтверждение кодом',
-    lead: 'В демо-режиме почта подтверждается 6-значным кодом, а не ссылкой.',
+    title: 'Подтверждение почты',
+    lead: 'Введите 6-значный код из письма — или запросите новое письмо.',
   },
 };
 
@@ -50,7 +45,7 @@ export function ConfirmEmailPage() {
   const navigate = useNavigate();
   const token = params.get('token') ?? '';
   const [state, setState] = useState<State>(() => {
-    if (!isApiMode) return 'demo';
+    if (!isApiMode) return 'missing';
     return token ? 'checking' : 'missing';
   });
   const started = useRef<Promise<void> | null>(null);
@@ -86,37 +81,21 @@ export function ConfirmEmailPage() {
             )}
 
             {state === 'missing' && (
-              <Button wide size="lg" onClick={() => navigate('/register')}>
-                К регистрации
+              <Button wide size="lg" onClick={() => navigate('/verify')}>
+                Ввести код из письма
               </Button>
             )}
 
             {state === 'error' && (
               <>
                 <Notice tone="danger" icon="shield" title="Подтверждение не прошло">
-                  Возможно, ссылка истекла. Запросите новое письмо или вставьте ссылку
-                  на экране подтверждения.
+                  Возможно, ссылка истекла. Введите код из письма или запросите новое письмо.
                 </Notice>
                 <Button wide size="lg" onClick={() => navigate('/verify')}>
-                  Ввести ссылку вручную
+                  Ввести код из письма
                 </Button>
               </>
             )}
-
-            {state === 'demo' && (
-              <Button wide size="lg" onClick={() => navigate('/verify')}>
-                Ввести код
-              </Button>
-            )}
-
-            <p className="demo-note">
-              <span className="demo-note__key">{isApiMode ? 'api' : 'демо'}</span>
-              <span>
-                {isApiMode
-                  ? 'Почта подтверждается ссылкой из письма. Адрес ссылки задаёт frontend_email_confirm_url в конфиге бэкенда.'
-                  : 'Код подтверждения — 123456. Письма не отправляются.'}
-              </span>
-            </p>
           </div>
         </AuthCard>
       </AuthLayout>

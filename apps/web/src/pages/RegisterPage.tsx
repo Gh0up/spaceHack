@@ -8,7 +8,6 @@ import { PasswordMeter, PasswordRules } from '../components/PasswordMeter';
 import { TextField } from '../components/TextField';
 import { analyzePassword, isEmail, isUsername } from '../logic/passwordRules';
 import { registerAccount } from '../logic/authStub';
-import { isApiMode } from '../api/config';
 import './auth-form.css';
 import './register.css';
 
@@ -226,9 +225,8 @@ export function RegisterPage() {
             </Button>
 
             <p className="auth-form__note">
-              {isApiMode
-                ? 'Аккаунт создаётся в FastAPI. Подтверждение почты — по ссылке из письма: вставьте её на следующем шаге.'
-                : 'Нажимая «Создать аккаунт», вы соглашаетесь с правилами прототипа. Это демо: письмо не отправляется, код подтверждения — 123456.'}
+              Нажимая «Создать аккаунт», вы соглашаетесь с правилами сервиса. На почту придёт
+              6-значный код — введите его на следующем шаге, чтобы подтвердить аккаунт.
             </p>
           </form>
         </AuthCard>

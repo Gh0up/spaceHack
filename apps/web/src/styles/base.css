@@ -12,7 +12,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
-  color-scheme: light;
+  color-scheme: var(--color-scheme, light);
   background: var(--color-paper);
 }
 
@@ -73,7 +73,7 @@ select,
 textarea {
   font: inherit;
   color: inherit;
-  color-scheme: light;
+  color-scheme: var(--color-scheme, light);
 }
 
 /* Автозаполнение: поля остаются бумажными, без жёлтой заливки браузера. */
@@ -233,29 +233,4 @@ a {
   color: var(--color-ink);
   border-color: var(--color-ink);
   background: var(--color-sand-soft);
-}
-
-/* ---------- Пояснительные надписи прототипа ---------- */
-
-.demo-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 9px 12px;
-  border: 1px dashed var(--color-line-strong);
-  border-radius: 2px;
-  color: var(--color-ink-muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.demo-note__key {
-  color: var(--color-ink);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  padding-top: 2px;
 }

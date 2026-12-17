@@ -55,11 +55,20 @@
 .studio__preview {
   /* Высота карточки одна для всех форматов: меняется только ширина. */
   --frame-h: clamp(340px, 50vh, 520px);
+  --frame-w: calc(var(--frame-h) * 4 / 5);
   display: grid;
   justify-items: center;
   gap: 12px;
   order: 2;
   min-width: 0;
+}
+
+.studio__preview--square {
+  --frame-w: var(--frame-h);
+}
+
+.studio__preview--story {
+  --frame-w: calc(var(--frame-h) * 9 / 16);
 }
 
 /* Сцена держит постоянную высоту — интерфейс не прыгает при смене формата. */
@@ -129,10 +138,10 @@
 
 .studio__preview-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  width: 100%;
-  max-width: 360px;
+  width: min(100%, var(--frame-w));
+  max-width: none;
 }
 
 .studio__preview-actions .button {
@@ -440,6 +449,50 @@
   border-bottom-color: var(--color-ink);
 }
 
+.studio__inline-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ---------- Дополнительные блоки текста ---------- */
+
+.studio__extra {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  background: var(--color-surface-raised);
+}
+
+.studio__extra-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.studio__extra-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-accent-line);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.studio__extra-remove:hover {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-ink);
+}
+
 /* ---------- Чипы настроек ---------- */
 
 .studio__chips {
@@ -705,7 +758,6 @@
 .studio__photo-preview {
   width: 48px;
   height: 48px;
-  border: 1px solid var(--color-line-strong);
   border-radius: 2px;
   object-fit: cover;
 }
@@ -810,8 +862,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: 100%;
-  max-width: 520px;
+  width: min(100%, 560px);
   margin-top: 8px;
   padding: 16px;
   border: 1px solid var(--color-line-strong);
@@ -851,31 +902,45 @@
   font-size: 12px;
 }
 
+/* Три последние карточки — ровная сетка, ячейки одной высоты. */
 .studio__saved-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
 .studio__saved-item {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   border: 1px solid var(--color-line-strong);
   border-radius: 2px;
   overflow: hidden;
+}
+
+.studio__saved-image-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
 }
 
 .studio__saved-image {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 5;
-  object-fit: cover;
+  object-fit: contain;
+  background: transparent;
 }
 
 .studio__saved-meta {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 9px 9px;
+  min-width: 0;
+  padding: 8px 9px 6px;
 }
 
 .studio__saved-name {
@@ -888,30 +953,76 @@
 }
 
 .studio__saved-hint {
+  overflow: hidden;
   color: var(--color-ink-faint);
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio__saved-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  padding: 0 9px 9px;
+}
+
+.studio__saved-action {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-accent-line);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.studio__saved-action:hover {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-ink);
 }
 
 .studio__saved-remove {
-  position: absolute;
-  top: 6px;
-  right: 6px;
   display: grid;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 1px solid var(--color-paper);
-  border-radius: 2px;
-  background: var(--color-ink);
-  color: var(--color-paper);
   place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--color-ink-muted);
 }
 
 .studio__saved-remove:hover {
-  background: var(--color-sand);
+  border-color: var(--color-ink);
+  background: var(--color-sand-soft);
   color: var(--color-ink);
+}
+
+.studio__saved-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.studio__saved-all:hover {
+  border-top-color: var(--color-ink);
 }
 
 /* ---------- Адаптив ---------- */
@@ -979,7 +1090,7 @@
     left: 0;
     z-index: 25;
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr);
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr) minmax(0, 0.55fr);
     gap: 8px;
     padding: 9px var(--page-pad);
     border-top: 1px solid var(--color-line-strong);

@@ -53,7 +53,7 @@ const asideByRoute: Record<string, AsideCopy> = {
     text: 'Почта, код из письма, новый пароль. Лента, друзья и карточки останутся на месте.',
     items: [
       { icon: 'lock', label: 'Правила пароля те же, что при регистрации' },
-      { icon: 'shield', label: 'Письма в демо не отправляются' },
+      { icon: 'shield', label: 'Код из письма действует 15 минут' },
     ],
   },
   '/app': {
@@ -109,8 +109,8 @@ export function AuthLayout({ children, aside }: AuthLayoutProps) {
       </main>
 
       <footer className="stage__footer auth__footer">
-        <span>© 2026 spaceHack · прототип</span>
-        <span className="auth__footer-note">Дизайн и вёрстка · логика — на разработчике логики</span>
+        <span>© 2026 spaceHack</span>
+        <span className="auth__footer-note">Лента, профили, друзья и карточки</span>
       </footer>
     </div>
   );

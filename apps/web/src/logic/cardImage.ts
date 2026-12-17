@@ -83,10 +83,27 @@ const wrapLines = (
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
 
+  // Длинное слово без пробелов не должно вылезать за карточку:
+  // дробим его по символам до ширины строки.
+  const tokens: string[] = [];
+  for (const word of words) {
+    if (ctx.measureText(word).width <= maxWidth) {
+      tokens.push(word);
+      continue;
+    }
+    let rest = word;
+    while (rest.length > 0) {
+      let cut = rest.length;
+      while (cut > 1 && ctx.measureText(rest.slice(0, cut)).width > maxWidth) cut -= 1;
+      tokens.push(rest.slice(0, cut));
+      rest = rest.slice(cut);
+    }
+  }
+
   const lines: string[] = [];
   let line = '';
 
-  for (const word of words) {
+  for (const word of tokens) {
     const candidate = line ? `${line} ${word}` : word;
     if (ctx.measureText(candidate).width <= maxWidth) {
       line = candidate;
@@ -103,8 +120,9 @@ const wrapLines = (
   if (lines.length === 0) return [];
 
   // Если текст не поместился — обрезаем последнюю строку многоточием.
-  const consumed = lines.join(' ');
-  if (consumed.length < text.trim().length) {
+  const consumed = lines.join(' ').replace(/\s+/g, ' ');
+  const normalized = text.trim().replace(/\s+/g, ' ');
+  if (consumed.length < normalized.length) {
     let last = lines[lines.length - 1];
     while (last.length > 0 && ctx.measureText(`${last}…`).width > maxWidth) {
       last = last.slice(0, -1);
@@ -199,10 +217,6 @@ function drawCoverPhoto(
   const y = (height - drawHeight) * clamp(design.photoShift / 100, 0, 1);
 
   ctx.drawImage(photo, x, y, drawWidth, drawHeight);
-
-  // Плоская плашка палитры: ровное затемнение под текст, без градиента.
-  ctx.fillStyle = rgba(INK, 0.34);
-  ctx.fillRect(0, 0, width, height);
 }
 
 /** Кадр-«полароид»: наклонная карточка в верхнем углу, снимок не мешает тексту. */
@@ -224,8 +238,9 @@ function drawFramedPhoto(
   ctx.rotate(-0.065);
 
   const paperW = frameWidth + margin * 2;
-  const paperH = frameHeight + margin * 2.8;
-  ctx.fillStyle = rgba(PAPER, 0.96);
+  // Нижнее поле шире: подпись под фотографией не липнет к снимку.
+  const paperH = frameHeight + margin * 4.6;
+  ctx.fillStyle = rgba(PAPER, 0.97);
   ctx.fillRect(-paperW / 2, -paperH / 2, paperW, paperH);
 
   ctx.save();
@@ -241,19 +256,20 @@ function drawFramedPhoto(
   ctx.drawImage(photo, x, y, drawWidth, drawHeight);
   ctx.restore();
 
-  // Подпись на полароиде.
+  // Подпись на полароиде — в нижнем поле, ниже края снимка.
   ctx.fillStyle = rgba(INK, 0.85);
   ctx.font = `500 ${Math.round(width * 0.024)}px ${BODY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('spaceHack', 0, paperH / 2 - margin * 1.15);
+  ctx.fillText('spaceHack', 0, paperH / 2 - margin * 1.7);
   ctx.textAlign = 'left';
   ctx.restore();
 }
 
 /**
  * Плашка под текстом: ровная заливка палитры, плотность задаёт ползунок.
- * На фото — тёмная (текст бумажный), на шаблоне — бумажная (текст тёмный).
+ * На фото затемняем только полосу с текстом, а не весь снимок: кадр
+ * остаётся видимым, а подпись читается.
  */
 function drawVeil(
   ctx: CanvasRenderingContext2D,
@@ -263,8 +279,22 @@ function drawVeil(
   onPhoto: boolean,
 ): void {
   const alpha = clamp(design.veil / 100, 0, 0.95);
-  ctx.fillStyle = rgba(onPhoto ? INK : PAPER, onPhoto ? alpha : alpha * 0.5);
-  ctx.fillRect(0, 0, width, height);
+  if (!onPhoto) {
+    // На шаблоне фон уже ровный и текст тёмный: дополнительная плашка не нужна.
+    return;
+  }
+
+  ctx.fillStyle = rgba(INK, alpha * 0.9);
+  if (design.layout === 'top') {
+    ctx.fillRect(0, 0, width, height * 0.3);
+  } else if (design.layout === 'split') {
+    ctx.fillRect(0, 0, width, height * 0.22);
+    ctx.fillRect(0, height * 0.7, width, height * 0.3);
+  } else if (design.layout === 'center') {
+    ctx.fillRect(0, height * 0.3, width, height * 0.48);
+  } else {
+    ctx.fillRect(0, height * 0.54, width, height * 0.46);
+  }
 }
 
 function drawLogo(
@@ -296,16 +326,53 @@ function drawLogo(
   ctx.fillText('spaceHack', logoX + logoR * 2.7, logoY);
 }
 
+type TextKind = 'name' | 'quote' | 'extra';
+
+interface TextPart {
+  kind: TextKind;
+  lines: string[];
+  size: number;
+  lineHeight: number;
+  gapBefore: number;
+}
+
 interface TextBlock {
-  nameLines: string[];
-  nameSize: number;
-  nameLineHeight: number;
-  quoteLines: string[];
-  quoteLineHeight: number;
+  parts: TextPart[];
   x: number;
   align: CanvasTextAlign;
-  nameTop: number;
-  quoteTop: number;
+  top: number;
+  clipTop: number;
+  clipBottom: number;
+}
+
+interface FitOptions {
+  maxSize: number;
+  minSize: number;
+  maxWidth: number;
+  maxLines: number;
+  weight: number;
+  family: string;
+  ratio: number;
+}
+
+/** Подбирает кегль так, чтобы текст уложился в строки и не обрезался. */
+function fitText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  options: FitOptions,
+): { lines: string[]; size: number; lineHeight: number } {
+  let size = options.maxSize;
+  let lines: string[] = [];
+
+  for (let attempt = 0; attempt < 16; attempt += 1) {
+    ctx.font = `${options.weight} ${Math.max(1, Math.round(size))}px ${options.family}`;
+    lines = wrapLines(ctx, text, options.maxWidth, options.maxLines);
+    const ellipsized = lines.length > 0 && lines[lines.length - 1].endsWith('…');
+    if (!ellipsized || size <= options.minSize) break;
+    size = Math.max(options.minSize, size * 0.93);
+  }
+
+  return { lines, size, lineHeight: size * options.ratio };
 }
 
 function layoutText(
@@ -317,61 +384,148 @@ function layoutText(
 ): TextBlock {
   const { design } = options;
   const layout: CardLayout = design.layout;
-  const maxWidth = width - pad * 2;
+  const scale = design.textScale ?? 1;
+  // Кадр «В рамке» занимает правый верхний угол — текст не должен под него залезать.
+  const framed = Boolean(options.photo) && design.photoMode === 'frame';
+  const centered = layout === 'center' && !framed;
 
-  let nameSize = Math.round(width * 0.082);
-  const name = options.name.trim() || 'Без имени';
-
-  let nameLines: string[] = [];
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    ctx.font = `500 ${nameSize}px ${DISPLAY}`;
-    nameLines = wrapLines(ctx, name, layout === 'center' ? maxWidth * 0.86 : maxWidth, 2);
-    if (nameLines.length <= 1) break;
-    nameSize = Math.round(nameSize * 0.9);
-  }
-
-  const quoteSize = Math.round(width * 0.031);
-  const quote = options.quote.trim();
-  ctx.font = `400 ${quoteSize}px ${BODY}`;
-  const quoteLines =
-    design.showQuote && quote
-      ? wrapLines(ctx, quote, maxWidth * (layout === 'center' ? 0.8 : 0.92), layout === 'split' ? 2 : 3)
-      : [];
-
-  const nameLineHeight = nameSize * 1.12;
-  const quoteLineHeight = width * 0.045;
-  const gap = width * 0.055;
-  const nameSpan = (nameLines.length - 1) * nameLineHeight;
-  const blockSpan =
-    nameSpan + nameSize * 0.72 + (quoteLines.length > 0 ? gap + (quoteLines.length - 1) * quoteLineHeight : 0);
-
-  const topOffset = design.showLogo ? width * 0.108 : width * 0.045;
-  let nameTop: number;
-
-  if (layout === 'top') {
-    nameTop = pad + topOffset + nameSize;
-  } else if (layout === 'split') {
-    nameTop = pad + topOffset + nameSize * 0.55;
-  } else if (layout === 'center') {
-    nameTop = height * 0.55;
+  // Горизонталь: сдвиг не выводит текст за поля карточки.
+  let x = centered ? width / 2 + width * design.textX : pad + width * design.textX;
+  if (centered) {
+    x = clamp(x, pad + width * 0.12, width - pad - width * 0.12);
   } else {
-    nameTop = height - pad * 2.7 - blockSpan + nameSize * 0.86;
+    x = clamp(x, pad, width * 0.38);
+  }
+  const maxWidth = centered
+    ? Math.min(width - pad * 2, 2 * Math.min(x - pad, width - pad - x))
+    : width - pad - x;
+  const safeWidth = Math.max(
+    width * 0.28,
+    framed && layout !== 'classic' ? Math.min(maxWidth, width * 0.5) : maxWidth,
+  );
+
+  const name = options.name.trim() || 'Без имени';
+  const quote = options.quote.trim();
+  const extras = (design.extraTexts ?? []).filter((block) => block.text.trim());
+
+  interface Spec {
+    kind: TextKind;
+    text: string;
+    maxSize: number;
+    minSize: number;
+    maxLines: number;
+    weight: number;
+    family: string;
+    ratio: number;
+    gap: number;
   }
 
-  const quoteTop = layout === 'split'
-    ? height - pad * 2.5 - Math.max(0, quoteLines.length - 1) * quoteLineHeight
-    : nameTop + nameSpan + nameSize * 0.72 + gap;
+  const specs: Spec[] = [
+    {
+      kind: 'name',
+      text: name,
+      maxSize: width * 0.082 * scale,
+      minSize: width * 0.04 * scale,
+      maxLines: 3,
+      weight: 600,
+      family: DISPLAY,
+      ratio: 1.14,
+      gap: 0,
+    },
+  ];
+
+  if (design.showQuote && quote) {
+    specs.push({
+      kind: 'quote',
+      text: quote,
+      maxSize: width * 0.032 * scale,
+      minSize: width * 0.018 * scale,
+      maxLines: 4,
+      weight: 400,
+      family: BODY,
+      ratio: 1.42,
+      gap: width * 0.05 * scale,
+    });
+  }
+
+  for (const block of extras) {
+    specs.push({
+      kind: 'extra',
+      text: block.text,
+      maxSize: width * 0.032 * scale * clamp(block.scale ?? 1, 0.6, 1.8),
+      minSize: width * 0.017 * scale,
+      maxLines: 4,
+      weight: 400,
+      family: BODY,
+      ratio: 1.42,
+      gap: width * 0.032 * scale,
+    });
+  }
+
+  const topSafe = pad + (design.showLogo ? width * 0.115 : width * 0.045);
+  const bottomSafe = height - pad * 2.15;
+  const available = Math.max(width * 0.2, bottomSafe - topSafe);
+
+  const build = (factor: number): TextPart[] =>
+    specs
+      .map((spec, index) => {
+        const fitted = fitText(ctx, spec.text, {
+          maxSize: spec.maxSize * factor,
+          minSize: spec.minSize * factor,
+          maxWidth: safeWidth,
+          maxLines: spec.maxLines,
+          weight: spec.weight,
+          family: spec.family,
+          ratio: spec.ratio,
+        });
+        return {
+          kind: spec.kind,
+          lines: fitted.lines,
+          size: fitted.size,
+          lineHeight: fitted.lineHeight,
+          gapBefore: index === 0 ? 0 : spec.gap * factor,
+        };
+      })
+      .filter((part) => part.lines.length > 0);
+
+  const measure = (parts: TextPart[]) =>
+    parts.reduce((sum, part) => sum + part.gapBefore + part.lines.length * part.lineHeight, 0);
+
+  let factor = 1;
+  let parts = build(factor);
+  let total = measure(parts);
+  for (let attempt = 0; attempt < 8 && total > available && factor > 0.5; attempt += 1) {
+    factor = Math.max(0.5, factor * Math.max(0.72, available / total));
+    parts = build(factor);
+    total = measure(parts);
+  }
+
+  let top = topSafe;
+  if (layout === 'classic') {
+    top = bottomSafe - total;
+  } else if (layout === 'center') {
+    top = height * 0.52 - total / 2;
+  } else if (layout === 'split') {
+    // Имя остаётся сверху, подпись и дополнительные блоки — у нижнего края.
+    const rest = parts.slice(1);
+    if (rest.length > 0) {
+      const restHeight = measure(rest);
+      rest[0].gapBefore = Math.max(rest[0].gapBefore, bottomSafe - topSafe - restHeight);
+    }
+    top = topSafe;
+  }
+
+  top += height * design.textY;
+  const maxTop = Math.max(topSafe, bottomSafe - total);
+  top = clamp(top, topSafe, maxTop);
 
   return {
-    nameLines,
-    nameSize,
-    nameLineHeight,
-    quoteLines,
-    quoteLineHeight,
-    x: layout === 'center' ? width / 2 : pad,
-    align: layout === 'center' ? 'center' : 'left',
-    nameTop,
-    quoteTop,
+    parts,
+    x,
+    align: centered ? 'center' : 'left',
+    top,
+    clipTop: topSafe,
+    clipBottom: bottomSafe,
   };
 }
 
@@ -414,8 +568,8 @@ export function drawCard(canvas: HTMLCanvasElement, options: CardOptions): void 
   ctx.strokeStyle = rgba(coverPhoto ? PAPER : INK, 0.22);
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(pad, height * 0.88);
-  ctx.lineTo(width - pad, height * 0.88);
+  ctx.moveTo(pad, height - pad * 1.1);
+  ctx.lineTo(width - pad, height - pad * 1.1);
   ctx.stroke();
   ctx.restore();
 
@@ -424,27 +578,36 @@ export function drawCard(canvas: HTMLCanvasElement, options: CardOptions): void 
   }
 
   const block = layoutText(ctx, options, width, height, pad);
-  // Сдвиг текста: пользователь тянет блок прямо на превью.
-  block.x += width * design.textX;
-  block.nameTop += height * design.textY;
-  block.quoteTop += height * design.textY;
-  ctx.textBaseline = 'alphabetic';
+
+  // Текст режется по безопасной области карточки: даже длинное слово
+  // или сильный сдвиг не выходят за поля.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(pad * 0.5, block.clipTop, width - pad, block.clipBottom - block.clipTop);
+  ctx.clip();
+  ctx.textBaseline = 'top';
   ctx.textAlign = block.align;
 
-  ctx.fillStyle = coverPhoto ? PAPER : INK;
-  ctx.font = `600 ${block.nameSize}px ${DISPLAY}`;
-
-  block.nameLines.forEach((line, index) => {
-    ctx.fillText(line, block.x, block.nameTop + index * block.nameLineHeight);
-  });
-
-  if (block.quoteLines.length > 0) {
-    ctx.fillStyle = rgba(coverPhoto ? PAPER : INK, 0.78);
-    ctx.font = `400 ${Math.round(width * 0.031)}px ${BODY}`;
-    block.quoteLines.forEach((line, index) => {
-      ctx.fillText(line, block.x, block.quoteTop + index * block.quoteLineHeight);
-    });
+  let cursor = block.top;
+  for (const part of block.parts) {
+    cursor += part.gapBefore;
+    const isName = part.kind === 'name';
+    ctx.fillStyle = coverPhoto
+      ? isName
+        ? PAPER
+        : rgba(PAPER, 0.84)
+      : isName
+        ? INK
+        : rgba(INK, 0.78);
+    ctx.font = `${isName ? 600 : 400} ${Math.max(1, Math.round(part.size))}px ${
+      isName ? DISPLAY : BODY
+    }`;
+    for (const line of part.lines) {
+      ctx.fillText(line, block.x, cursor);
+      cursor += part.lineHeight;
+    }
   }
+  ctx.restore();
 
   if (design.showFrame) {
     ctx.textAlign = 'left';

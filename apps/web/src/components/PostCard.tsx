@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { Comment, Post, SocialUser } from '../logic/socialTypes';
 import { addComment, fetchComments, toggleLike, userById } from '../logic/socialStub';
 import { formatRelative, plural } from '../lib/format';
@@ -45,8 +45,10 @@ export function PostCard({
   const [commentsError, setCommentsError] = useState<string | null>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [draft, setDraft] = useState('');
+  const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const [expanded, setExpanded] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null);
@@ -102,6 +104,12 @@ export function PostCard({
     }
   };
 
+  const startReply = (comment: Comment) => {
+    setReplyTo(comment);
+    setCommentsOpen(true);
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
   const handleComment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = draft.trim();
@@ -109,10 +117,28 @@ export function PostCard({
 
     setSending(true);
     try {
-      const comment = await addComment(post.id, text);
+      const comment = await addComment(
+        post.id,
+        text,
+        replyTo
+          ? {
+              commentId: replyTo.id,
+              authorId: replyTo.authorId,
+              authorName:
+                people[replyTo.authorId]?.name ??
+                userById(replyTo.authorId)?.name ??
+                'Гость',
+              authorUsername:
+                people[replyTo.authorId]?.username ??
+                userById(replyTo.authorId)?.username ??
+                'guest',
+            }
+          : undefined,
+      );
       setComments((list) => [...list, comment]);
       setCommentsCount((count) => count + 1);
       setDraft('');
+      setReplyTo(null);
       setCommentsOpen(true);
     } catch (error) {
       setCommentsError(
@@ -342,8 +368,37 @@ export function PostCard({
                       <p className="post-comments__head">
                         <span className="post-comments__name">{person?.name ?? 'Гость'}</span>
                         <time dateTime={comment.createdAt}>{formatRelative(comment.createdAt)}</time>
+                        <button
+                          type="button"
+                          className="post-comments__reply-button"
+                          onClick={() => startReply(comment)}
+                        >
+                          Ответить
+                        </button>
                       </p>
-                      <p className="post-comments__text">{comment.text}</p>
+                      {comment.replyTo && (
+                        <p className="post-comments__reply">
+                          ответ{' '}
+                          <button
+                            type="button"
+                            className="post-comments__reply-link"
+                            onClick={() =>
+                              comment.replyTo &&
+                              onOpenAuthor?.(comment.replyTo.authorUsername)
+                            }
+                          >
+                            @{comment.replyTo.authorUsername}
+                          </button>
+                        </p>
+                      )}
+                      <p className="post-comments__text">
+                        {comment.replyTo && (
+                          <span className="post-comments__mention">
+                            @{comment.replyTo.authorUsername}
+                          </span>
+                        )}{' '}
+                        {comment.text}
+                      </p>
                     </div>
                   </li>
                 );
@@ -352,11 +407,34 @@ export function PostCard({
           )}
 
           <form className="post-comments__form" onSubmit={handleComment}>
+            {replyTo && (
+              <div className="post-comments__replybar">
+                <span>
+                  Ответ{' '}
+                  <span className="post-comments__mention">
+                    @{people[replyTo.authorId]?.username ?? userById(replyTo.authorId)?.username ?? 'guest'}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="post-comments__reply-cancel"
+                  onClick={() => setReplyTo(null)}
+                  aria-label="Отменить ответ"
+                >
+                  <Icon name="close" size={13} />
+                </button>
+              </div>
+            )}
             <input
+              ref={inputRef}
               className="post-comments__input"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="Написать комментарий…"
+              placeholder={
+                replyTo
+                  ? `Ответ @${people[replyTo.authorId]?.username ?? userById(replyTo.authorId)?.username ?? 'guest'}…`
+                  : 'Написать комментарий…'
+              }
               maxLength={280}
               aria-label="Комментарий"
             />

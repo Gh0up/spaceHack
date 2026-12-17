@@ -30,12 +30,22 @@ export interface Person extends SocialUser {
   requestId?: string;
 }
 
+export interface CommentReply {
+  /** Комментарий, на который отвечают. */
+  commentId: string;
+  authorId: string;
+  authorName: string;
+  authorUsername: string;
+}
+
 export interface Comment {
   id: string;
   authorId: string;
   text: string;
   /** ISO-строка; форматирование «5 мин назад» — на вёрстке. */
   createdAt: string;
+  /** Ответ на комментарий: отмечаем автора исходного сообщения. */
+  replyTo?: CommentReply;
 }
 
 /** Снимок исходной записи внутри репоста. */
@@ -113,14 +123,13 @@ export interface FeedData {
   authors: Record<string, SocialUser>;
 }
 
-export type FriendTab = 'friends' | 'incoming' | 'outgoing' | 'blocked' | 'search';
+export type FriendTab = 'friends' | 'incoming' | 'outgoing' | 'search';
 
 export interface FriendsData {
   friends: Person[];
   incoming: Person[];
   /** Исходящие заявки: можно отменить. */
   outgoing: Person[];
-  /** Чёрный список: можно разблокировать. */
   blocked: Person[];
   suggested: Person[];
 }

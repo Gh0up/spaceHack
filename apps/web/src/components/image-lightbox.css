@@ -28,18 +28,18 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid color-mix(in srgb, var(--color-paper) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-on-scrim) 55%, transparent);
   border-radius: 2px;
   background: transparent;
-  color: var(--color-paper);
+  color: var(--color-on-scrim);
   transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease,
     border-color var(--dur-fast) ease;
 }
 
 .lightbox__close:hover {
-  background: var(--color-paper);
-  border-color: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--color-on-scrim);
+  border-color: var(--color-on-scrim);
+  color: var(--color-palette-ink);
 }
 
 .lightbox__stage {
@@ -56,7 +56,6 @@
   max-width: 100%;
   max-height: calc(100dvh - 140px);
   height: auto;
-  border: 1px solid color-mix(in srgb, var(--color-paper) 22%, transparent);
   cursor: zoom-in;
 }
 
@@ -74,7 +73,7 @@
 
 .lightbox__hint {
   margin: 0;
-  color: color-mix(in srgb, var(--color-paper) 72%, transparent);
+  color: color-mix(in srgb, var(--color-on-scrim) 72%, transparent);
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.12em;

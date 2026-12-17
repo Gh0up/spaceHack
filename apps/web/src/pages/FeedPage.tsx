@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { isApiMode } from '../api/config';
 import { AppShell } from '../components/AppShell';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
@@ -248,12 +247,6 @@ export function FeedPage() {
               <Icon name="sparkles" size={16} />
             </Link>
           </section>
-
-          <p className="feed__note">
-            {isApiMode
-              ? 'Режим API: лента, фото, лайки, комментарии, друзья и профиль идут в FastAPI.'
-              : 'Демо: посты, лайки и комментарии живут в памяти вкладки. Логика — в src/logic/socialStub.ts.'}
-          </p>
         </aside>
       </div>
     </AppShell>

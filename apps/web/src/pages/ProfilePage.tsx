@@ -15,6 +15,7 @@ import {
   fetchProfile,
   friendsAvailable,
   getCurrentUser,
+  removeFriend,
   respondToRequest,
   sendRequest,
   updateProfile,
@@ -147,6 +148,21 @@ export function ProfilePage() {
       await reload();
     } catch (error) {
       setActionError(errorText(error, 'Не удалось отправить заявку.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** «В друзьях» в профиле — кнопка: клик удаляет человека из друзей. */
+  const handleUnfriend = async () => {
+    if (!profile) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      await removeFriend(profile.person.id);
+      await reload();
+    } catch (error) {
+      setActionError(errorText(error, 'Не удалось удалить из друзей.'));
     } finally {
       setBusy(false);
     }
@@ -454,9 +470,15 @@ export function ProfilePage() {
                 )}
 
                 {friendsAvailable && !isOwn && profile.person.relation === 'friend' && (
-                  <span className="profile-cover__status">
+                  <button
+                    type="button"
+                    className="profile-cover__status profile-cover__status--button"
+                    onClick={() => void handleUnfriend()}
+                    disabled={busy}
+                    title="Нажмите, чтобы удалить из друзей"
+                  >
                     <Icon name="check" size={15} /> В друзьях
-                  </span>
+                  </button>
                 )}
                 {friendsAvailable && !isOwn && profile.person.relation === 'incoming' && (
                   <>
@@ -476,20 +498,17 @@ export function ProfilePage() {
                 {friendsAvailable && !isOwn && profile.person.relation === 'outgoing' && (
                   <span className="profile-cover__status">Заявка отправлена</span>
                 )}
-                {friendsAvailable && !isOwn && profile.person.relation === 'blocked' && (
-                  <span className="profile-cover__status profile-cover__status--muted">
-                    В чёрном списке
-                  </span>
-                )}
                 {friendsAvailable && !isOwn && profile.person.relation === 'none' && (
                   <Button size="sm" icon="plus" iconSide="left" onClick={() => void handleAdd()} disabled={busy}>
                     Добавить в друзья
                   </Button>
                 )}
-                <Link className="profile-cover__cards" to="/cards">
-                  <Icon name="cards" size={15} />
-                  Карточка
-                </Link>
+                {isOwn && (
+                  <Link className="profile-cover__cards" to="/cards">
+                    <Icon name="cards" size={15} />
+                    Карточка
+                  </Link>
+                )}
               </div>
             </header>
 
@@ -521,9 +540,7 @@ export function ProfilePage() {
                       {avatarBusy ? 'Загружаем…' : 'Заменить аватар'}
                     </label>
                     <span className="profile-edit__avatar-hint">
-                      {isApiMode
-                        ? 'JPEG, PNG или WebP до 5 МБ; другие форматы конвертируются автоматически.'
-                        : 'Демо: фото живёт до перезагрузки вкладки.'}
+                      JPEG, PNG или WebP до 5 МБ; другие форматы конвертируются автоматически.
                     </span>
                     {avatarError && <span className="profile-edit__avatar-error">{avatarError}</span>}
                   </div>
@@ -970,8 +987,8 @@ export function ProfilePage() {
                   </span>
                 </button>
                 <p className="security__hint">
-                  Демо: переключатель запоминается в этом браузере. Двухфакторная
-                  защита не входит в MVP.
+                  Переключатель запоминается в этом браузере. Двухфакторная защита не
+                  входит в текущий набор функций.
                 </p>
               </section>
 
@@ -1012,21 +1029,13 @@ export function ProfilePage() {
                 )}
                 {passwordResult.done && (
                   <p className="security__done" role="status">
-                    Пароль обновлён в демо-режиме. Настоящий API смену пароля пока не
-                    поддерживает.
+                    Пароль обновлён. Войдите снова с новым паролем.
                   </p>
                 )}
                 <Button type="submit" size="sm" disabled={busy}>
                   Сменить пароль
                 </Button>
               </form>
-
-              {isApiMode && (
-                <p className="security__hint">
-                  FastAPI хранит только имя и био. Приватность и двухфакторка — локально,
-                  до появления эндпоинтов.
-                </p>
-              )}
             </div>
           </div>
         )}

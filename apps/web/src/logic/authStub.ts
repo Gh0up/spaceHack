@@ -79,7 +79,7 @@ const findAccount = (email: string) =>
 
 const messageOf = (error: unknown): string => {
   if (error instanceof ApiError) {
-    if (error.status === 0) return 'Сервер недоступен. Запустите бэкенд или включите демо-режим.';
+    if (error.status === 0) return 'Сервер недоступен. Попробуйте ещё раз позже.';
     return error.message;
   }
   return 'Не удалось выполнить запрос. Попробуйте ещё раз.';
@@ -139,11 +139,20 @@ export async function registerAccount(payload: RegisterPayload): Promise<Registe
 }
 
 export async function confirmEmailCode(code: string): Promise<CodeResult> {
+  if (isApiMode) {
+    try {
+      await apiConfirmEmail(code.trim());
+      return 'ok';
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400) return 'invalid_code';
+      return 'error';
+    }
+  }
   await latency(500);
   return code === DEMO_CODE ? 'ok' : 'invalid_code';
 }
 
-/** Подтверждение по ссылке из письма — единственный способ в текущем API. */
+/** Подтверждение по ссылке из письма — для перехода по адресу из письма. */
 export async function confirmEmailToken(token: string): Promise<CodeResult> {
   if (!isApiMode) return confirmEmailCode(token);
   try {

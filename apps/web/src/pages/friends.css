@@ -226,6 +226,30 @@
   text-transform: uppercase;
 }
 
+/* «В друзьях» — это и статус, и действие: клик удаляет из друзей. */
+.person-card__status--button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--color-ink);
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+}
+
+.person-card__status--button:hover:not(:disabled) {
+  border-color: var(--color-ink);
+  background: var(--color-sand-soft);
+}
+
+.person-card__status--button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .person-card__actions {
   display: inline-flex;
   align-items: center;

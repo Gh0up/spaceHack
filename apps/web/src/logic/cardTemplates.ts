@@ -98,6 +98,13 @@ export const CARD_TEMPLATES: CardTemplate[] = [
 
 /** Палитра акцентов для ручной настройки. */
 export const CARD_ACCENTS = ['#2F3E4E', '#7FA6B8', '#A8BFAE', '#D9C7B0'];
+export interface CardTextBlock {
+  id: string;
+  text: string;
+  /** Масштаб кегля относительно подписи, 0.6–1.8. */
+  scale: number;
+}
+
 export interface CardDesign {
   template: CardTemplate;
   format: CardFormat;
@@ -121,7 +128,37 @@ export interface CardDesign {
   /** Сдвиг текстового блока: -1…1 по ширине и высоте. */
   textX: number;
   textY: number;
+  /** Общий масштаб текста на карточке, 0.7–1.6. */
+  textScale: number;
+  /** Дополнительные блоки текста под основной подписью. */
+  extraTexts: CardTextBlock[];
 }
+
+export function normalizeDesign(input?: Partial<CardDesign> | null): CardDesign {
+  const template = input?.template
+    ? CARD_TEMPLATES.find((item) => item.id === input.template?.id) ?? CARD_TEMPLATES[0]
+    : CARD_TEMPLATES[0];
+  const base = defaultDesign(template, input?.format ?? 'portrait');
+  const extraTexts = Array.isArray(input?.extraTexts)
+    ? input.extraTexts
+        .filter((block): block is CardTextBlock => Boolean(block && typeof block.text === 'string'))
+        .map((block) => ({
+          id: String(block.id || `t-${Math.random().toString(36).slice(2, 8)}`),
+          text: block.text.slice(0, 120),
+          scale: Number.isFinite(block.scale) ? Math.min(1.8, Math.max(0.6, block.scale)) : 1,
+        }))
+    : [];
+  const textScale = Number.isFinite(input?.textScale) ? (input?.textScale as number) : 1;
+
+  return {
+    ...base,
+    ...input,
+    template,
+    extraTexts,
+    textScale: Math.min(1.6, Math.max(0.7, textScale)),
+  };
+}
+
 
 export function templateById(id: string): CardTemplate {
   return CARD_TEMPLATES.find((item) => item.id === id) ?? CARD_TEMPLATES[0];
@@ -144,6 +181,8 @@ export function defaultDesign(template: CardTemplate, format: CardFormat = 'port
     showFrame: true,
     textX: 0,
     textY: 0,
+    textScale: 1,
+    extraTexts: [],
   };
 }
 

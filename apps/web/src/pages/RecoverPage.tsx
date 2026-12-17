@@ -10,7 +10,6 @@ import { PasswordMeter, PasswordRules } from '../components/PasswordMeter';
 import { TextField } from '../components/TextField';
 import { analyzePassword, isEmail } from '../logic/passwordRules';
 import { confirmRecoveryCode, requestRecoveryCode, resetPassword } from '../logic/authStub';
-import { isApiMode } from '../api/config';
 import './auth-form.css';
 import './recover.css';
 
@@ -229,20 +228,6 @@ export function RecoverPage() {
               <Button className="auth-form__submit" type="submit" wide size="lg" loading={loading}>
                 Отправить код
               </Button>
-
-              <p className="demo-note">
-                {isApiMode ? (
-                  <>
-                    <span className="demo-note__key">api</span>
-                    <span>Код придёт на почту. При SMTP_DRY_RUN он печатается в логе бэкенда. После сброса старые сессии завершаются.</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="demo-note__key">демо</span>
-                    <span>Код восстановления — 123456. Письма не отправляются.</span>
-                  </>
-                )}
-              </p>
             </form>
           )}
 

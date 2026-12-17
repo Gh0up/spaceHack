@@ -88,11 +88,11 @@ export function KitPage() {
 
         <main className="kit__main">
           <header className="kit__head">
-            <p className="kit__eyebrow">дизайн-система · прототип</p>
+            <p className="kit__eyebrow">дизайн-система</p>
             <h1 className="kit__title">Дизайн-кит</h1>
             <p className="kit__lead">
-              Токены, состояния и компоненты экранов входа. Всё, что нужно разработчику логики,
-              чтобы подключить реальные запросы вместо заглушек.
+              Токены, состояния и компоненты экранов. Всё, что нужно, чтобы собрать новый
+              экран в той же сетке и типографике.
             </p>
             <div className="kit__head-actions">
               <Button size="sm" variant="ghost" icon="play" iconSide="left" onClick={replayTimeMachine}>
@@ -216,9 +216,7 @@ export function KitPage() {
               <div className="kit__panel">
                 <p className="kit__panel-title">Запись ленты</p>
                 <PostCard post={kitPost} author={kitAuthor} people={{}} />
-                <p className="kit__panel-note">
-                  Лайк и комментарии работают на демо-данных.
-                </p>
+                <p className="kit__panel-note">Лайк и комментарии.</p>
               </div>
             </div>
           </section>
@@ -269,8 +267,8 @@ export function KitPage() {
             <div className="kit__handoff">
               <p>
                 Реальные запросы: <code>POST /api/v1/auth/register</code>,{' '}
-                <code>POST /api/v1/auth/login</code>. Заглушки — в{' '}
-                <code>apps/web/src/logic/authStub.ts</code>.
+                <code>POST /api/v1/auth/login</code>. Слой запросов — в{' '}
+                <code>apps/web/src/api/</code>.
               </p>
               <ul className="kit__handoff-list">
                 <li><Icon name="check" size={14} /> Экраны и состояния сверстаны</li>
@@ -284,7 +282,7 @@ export function KitPage() {
         </main>
 
         <footer className="stage__footer kit__footer">
-          <span>© 2026 spaceHack · дизайн-прототип</span>
+          <span>© 2026 spaceHack</span>
           <Link className="link" to="/">На главную</Link>
         </footer>
       </div>

@@ -8,32 +8,36 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
+import { ImageLightbox } from '../components/ImageLightbox';
 import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
 import { isApiMode } from '../api/config';
-import type { CardOut } from '../api/types';
-import {
-  createPost,
-  createSavedCard,
-  deleteSavedCard,
-  fetchCards,
-  getCurrentUser,
-} from '../logic/socialStub';
+import { createPost, getCurrentUser } from '../logic/socialStub';
 import {
   CARD_ACCENTS,
   CARD_TEMPLATES,
   defaultDesign,
+  normalizeDesign,
   randomDesign,
   type CardDesign,
   type CardFormat,
   type CardLayout,
+  type CardTextBlock,
   type PlanetPlacement,
   type PhotoMode,
 } from '../logic/cardTemplates';
+import {
+  addSavedCard,
+  deleteSavedCard,
+  getSavedCard,
+  listSavedCards,
+  updateSavedCard,
+  type SavedCard,
+} from '../logic/savedCards';
 import { cardFormatLabel, drawCard } from '../logic/cardImage';
 import { formatRelative } from '../lib/format';
 import type { Post } from '../logic/socialTypes';
@@ -159,9 +163,23 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+/** Исходный кадр для повторного редактирования: уменьшаем и храним как JPEG. */
+function imageToDataUrl(image: HTMLImageElement, maxSide = 1400): string {
+  const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return image.src;
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.88);
+}
+
 export function CardStudioPage() {
   const current = getCurrentUser();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const editId = searchParams.get('edit');
 
   const [design, setDesign] = useState<CardDesign>(() => defaultDesign(CARD_TEMPLATES[0]));
   const [name, setName] = useState(current.name);
@@ -173,7 +191,9 @@ export function CardStudioPage() {
   const [downloading, setDownloading] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [savingCard, setSavingCard] = useState(false);
-  const [savedCards, setSavedCards] = useState<CardOut[]>([]);
+  const [savedCards, setSavedCards] = useState<SavedCard[]>(listSavedCards);
+  const [editingCardId, setEditingCardId] = useState<string | null>(null);
+  const [savedViewer, setSavedViewer] = useState<string | null>(null);
   const [cardError, setCardError] = useState<string | null>(null);
   const [cardNotice, setCardNotice] = useState<string | null>(null);
   const [published, setPublished] = useState<Post | null>(null);
@@ -192,6 +212,34 @@ export function CardStudioPage() {
   const galleryRef = useRef<HTMLInputElement>(null);
   /** Файл выбран кнопкой «Своё фото» — после загрузки сделаем его фоном. */
   const coverAfterLoad = useRef(false);
+
+  // Открытие сохранённой карточки на редактирование: возвращаем все настройки.
+  useEffect(() => {
+    if (!editId) return;
+    const card = getSavedCard(editId);
+    if (!card) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- карточка приходит из хранилища
+    setDesign(normalizeDesign(card.design));
+    setName(card.name);
+    setQuote(card.quote);
+    setEditingCardId(card.id);
+    setCardNotice(null);
+    setCardError(null);
+    if (card.photo) {
+      const image = new Image();
+      image.onload = () => {
+        setPhoto(image);
+        setPhotoUrl(card.photo ?? null);
+      };
+      image.src = card.photo;
+    } else {
+      setPhoto(null);
+      setPhotoUrl((previous) => {
+        if (previous && previous.startsWith('blob:')) URL.revokeObjectURL(previous);
+        return null;
+      });
+    }
+  }, [editId]);
 
   const patch = (update: Partial<CardDesign>) => {
     setDesign((previous) => ({ ...previous, ...update }));
@@ -334,6 +382,9 @@ export function CardStudioPage() {
     removePhoto();
     setPublished(null);
     setFlash((value) => value + 1);
+    setEditingCardId(null);
+    setCardNotice(null);
+    if (editId) navigate('/cards', { replace: true });
   };
 
   const download = () => {
@@ -386,57 +437,74 @@ export function CardStudioPage() {
     }, 'image/jpeg', 0.92);
   };
 
-  useEffect(() => {
-    if (!isApiMode) return;
-    let alive = true;
-    void fetchCards()
-      .then((cards) => {
-        if (alive) setSavedCards(cards);
-      })
-      .catch(() => {
-        // галерея не критична для работы студии
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const saveToCards = () => {
+    if (savingCard) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-  const backendTemplate = (): 'cosmic' | 'retro' | 'minimal' => {
-    const id = design.template.id;
-    if (id === 'dawn') return 'retro';
-    if (id === 'plain' || id === 'reef') return 'minimal';
-    return 'cosmic';
-  };
-
-  const saveToCards = async () => {
-    if (!isApiMode || savingCard) return;
     setSavingCard(true);
     setCardError(null);
     setCardNotice(null);
     try {
-      const card = await createSavedCard({
+      const image = canvas.toDataURL('image/jpeg', 0.9);
+      const payload = {
         title: name.trim() || current.name,
-        subtitle: quote.trim() || undefined,
-        template: backendTemplate(),
-      });
-      if (card) {
-        setSavedCards((list) => [card, ...list]);
-        setCardNotice('Карточка сохранена в API и появилась в «Моих карточках».');
-      }
-    } catch (error) {
-      setCardError(error instanceof Error ? error.message : 'Не удалось сохранить карточку.');
+        subtitle: quote.trim(),
+        image,
+        design: normalizeDesign(design),
+        name: name.trim() || current.name,
+        quote: quote.trim(),
+        ...(photo ? { photo: imageToDataUrl(photo) } : {}),
+      };
+      const saved = editingCardId
+        ? updateSavedCard(editingCardId, payload)
+        : addSavedCard(payload);
+      if (!saved) throw new Error('save-failed');
+
+      setSavedCards(listSavedCards());
+      setEditingCardId(saved.id);
+      setCardNotice(
+        editingCardId
+          ? 'Карточка обновлена в том виде, как вы её настроили.'
+          : 'Карточка сохранена в том виде, как вы её настроили.',
+      );
+    } catch {
+      setCardError('Не удалось сохранить карточку. Попробуйте ещё раз.');
     } finally {
       setSavingCard(false);
     }
   };
 
-  const removeSavedCard = async (cardId: string) => {
-    try {
-      await deleteSavedCard(cardId);
-      setSavedCards((list) => list.filter((card) => card.id !== cardId));
-    } catch (error) {
-      setCardError(error instanceof Error ? error.message : 'Не удалось удалить карточку.');
-    }
+  const removeSavedCard = (cardId: string) => {
+    deleteSavedCard(cardId);
+    setSavedCards(listSavedCards());
+    if (editingCardId === cardId) setEditingCardId(null);
+  };
+
+  const editSavedCard = (cardId: string) => {
+    navigate(`/cards?edit=${encodeURIComponent(cardId)}`);
+  };
+
+  const addTextBlock = () => {
+    if (design.extraTexts.length >= 3) return;
+    const block: CardTextBlock = {
+      id: `t-${Date.now().toString(36)}`,
+      text: 'Новая строка',
+      scale: 1,
+    };
+    patch({ extraTexts: [...design.extraTexts, block] });
+  };
+
+  const updateTextBlock = (id: string, update: Partial<CardTextBlock>) => {
+    patch({
+      extraTexts: design.extraTexts.map((block) =>
+        block.id === id ? { ...block, ...update } : block,
+      ),
+    });
+  };
+
+  const removeTextBlock = (id: string) => {
+    patch({ extraTexts: design.extraTexts.filter((block) => block.id !== id) });
   };
 
   const size = cardFormatLabel(design.format);
@@ -454,8 +522,25 @@ export function CardStudioPage() {
   const photoSummary = photo
     ? `${PHOTO_MODES.find((item) => item.key === design.photoMode)?.label ?? 'кадр'}`
     : 'кадр не приложен';
-  const textSummary = name.trim() || 'Без имени';
+  const textSummary = `${name.trim() || 'Без имени'} · ${Math.round(
+    design.textScale * 100,
+  )}%${design.extraTexts.length > 0 ? ` · +${design.extraTexts.length}` : ''}`;
   const detailsSummary = `${planetLabel} · затемнение ${design.veil}`;
+
+  const saveCardButton = (
+    <Button
+      size="lg"
+      variant="ghost"
+      icon="cards"
+      iconSide="left"
+      onClick={saveToCards}
+      loading={savingCard}
+      disabled={savingCard}
+      title="Сохранить карточку в том виде, как она настроена"
+    >
+      {editingCardId ? 'Обновить карточку' : 'Сохранить карточку'}
+    </Button>
+  );
 
   const primary = (
     <Button
@@ -496,25 +581,10 @@ export function CardStudioPage() {
             </p>
           </div>
 
-          {isApiMode && (
-            <div className="studio__head-actions">
-              <Button
-                size="sm"
-                variant="ghost"
-                icon="cards"
-                iconSide="left"
-                onClick={() => void saveToCards()}
-                loading={savingCard}
-                disabled={savingCard}
-              >
-                Сохранить карточку
-              </Button>
-            </div>
-          )}
         </header>
 
         <div className="studio__layout">
-          <div className="studio__preview">
+          <div className={`studio__preview studio__preview--${design.format}`}>
             {/* Сцена фиксированной высоты: карточка масштабируется ровно,
                 интерфейс не прыгает при смене формата. */}
             <div className="studio__preview-stage">
@@ -538,6 +608,7 @@ export function CardStudioPage() {
               мышкой прямо по карточке.
             </p>
             <div className="studio__preview-actions">
+              {saveCardButton}
               {primary}
               {secondary}
             </div>
@@ -575,41 +646,63 @@ export function CardStudioPage() {
 
             {cardNotice && <Notice tone="success">{cardNotice}</Notice>}
 
-            {isApiMode && (
-              <section className="studio__saved">
-                <div className="studio__saved-head">
-                  <h2 className="studio__saved-title">Мои карточки</h2>
-                  <span className="studio__saved-count">{savedCards.length}</span>
-                </div>
-                {savedCards.length === 0 ? (
-                  <p className="studio__saved-empty">
-                    Сохранённые карточки появятся здесь и будут доступны с любого устройства.
-                  </p>
-                ) : (
+            <section className="studio__saved">
+              <div className="studio__saved-head">
+                <h2 className="studio__saved-title">Мои карточки</h2>
+                <span className="studio__saved-count">{savedCards.length}</span>
+              </div>
+              {savedCards.length === 0 ? (
+                <p className="studio__saved-empty">
+                  Сохранённые карточки появятся здесь — в том виде, как вы их настроили.
+                </p>
+              ) : (
+                <>
                   <ul className="studio__saved-list">
-                    {savedCards.map((card) => (
+                    {savedCards.slice(0, 3).map((card) => (
                       <li className="studio__saved-item" key={card.id}>
-                        <img className="studio__saved-image" src={card.image_url} alt="" />
+                        <button
+                          type="button"
+                          className="studio__saved-image-button"
+                          onClick={() => setSavedViewer(card.image)}
+                          aria-label={`Открыть карточку «${card.title}»`}
+                          title="Открыть карточку"
+                        >
+                          <img className="studio__saved-image" src={card.image} alt="" />
+                        </button>
                         <div className="studio__saved-meta">
                           <span className="studio__saved-name">{card.title}</span>
                           <span className="studio__saved-hint">
-                            {card.template} · {formatRelative(card.created_at)}
+                            {formatRelative(card.createdAt)}
+                            {card.id === editingCardId ? ' · редактируется' : ''}
                           </span>
                         </div>
-                        <button
-                          type="button"
-                          className="studio__saved-remove"
-                          onClick={() => void removeSavedCard(card.id)}
-                          aria-label="Удалить карточку"
-                        >
-                          <Icon name="trash" size={15} />
-                        </button>
+                        <div className="studio__saved-actions">
+                          <button
+                            type="button"
+                            className="studio__saved-action"
+                            onClick={() => editSavedCard(card.id)}
+                          >
+                            Изменить
+                          </button>
+                          <button
+                            type="button"
+                            className="studio__saved-remove"
+                            onClick={() => removeSavedCard(card.id)}
+                            aria-label="Удалить карточку"
+                          >
+                            <Icon name="trash" size={14} />
+                          </button>
+                        </div>
                       </li>
                     ))}
                   </ul>
-                )}
-              </section>
-            )}
+                  <Link className="studio__saved-all" to="/cards/all">
+                    Посмотреть все карточки
+                    <Icon name="arrow-right" size={15} />
+                  </Link>
+                </>
+              )}
+            </section>
           </div>
 
           <form className="studio__form" onSubmit={(event) => event.preventDefault()}>
@@ -805,6 +898,39 @@ export function CardStudioPage() {
                 Сейчас: {photoModeHint}.{!photo && ' Приложите фото, чтобы кадр появился на карточке.'}
               </p>
 
+              {design.photoMode === 'frame' && (
+                <div className="studio__field">
+                  <span className="studio__label">Фон карточки</span>
+                  <div className="studio__templates">
+                    {CARD_TEMPLATES.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={
+                          item.id === design.template.id
+                            ? 'studio__template studio__template--active'
+                            : 'studio__template'
+                        }
+                        onClick={() => chooseTemplate(item.id)}
+                        aria-pressed={item.id === design.template.id}
+                      >
+                        <span
+                          className="studio__swatch"
+                          style={{ background: item.colors[1] }}
+                          aria-hidden="true"
+                        >
+                          <span
+                            className="studio__swatch-planet"
+                            style={{ background: item.accent }}
+                          />
+                        </span>
+                        <span className="studio__template-name">{item.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <RangeField
                 label="Приближение кадра"
                 value={Math.round(design.photoZoom * 100)}
@@ -873,6 +999,64 @@ export function CardStudioPage() {
                   maxLength={32}
                   placeholder="Как подписать карточку"
                 />
+              </div>
+
+              <RangeField
+                label="Размер текста"
+                value={Math.round(design.textScale * 100)}
+                min={70}
+                max={160}
+                step={5}
+                onChange={(value) => patch({ textScale: value / 100 })}
+              />
+
+              <div className="studio__field">
+                <span className="studio__label">
+                  Дополнительный текст
+                  <span className="studio__count">{design.extraTexts.length} / 3</span>
+                </span>
+                {design.extraTexts.map((block) => (
+                  <div className="studio__extra" key={block.id}>
+                    <textarea
+                      className="studio__textarea"
+                      value={block.text}
+                      onChange={(event) =>
+                        updateTextBlock(block.id, { text: event.target.value.slice(0, 120) })
+                      }
+                      rows={2}
+                      maxLength={120}
+                      placeholder="Ещё одна строка на карточке"
+                      aria-label="Дополнительный текст"
+                    />
+                    <div className="studio__extra-row">
+                      <RangeField
+                        label="Размер"
+                        value={Math.round(block.scale * 100)}
+                        min={60}
+                        max={180}
+                        step={5}
+                        onChange={(value) => updateTextBlock(block.id, { scale: value / 100 })}
+                      />
+                      <button
+                        type="button"
+                        className="studio__extra-remove"
+                        onClick={() => removeTextBlock(block.id)}
+                      >
+                        <Icon name="trash" size={14} />
+                        Убрать блок
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="studio__inline-action"
+                  onClick={addTextBlock}
+                  disabled={design.extraTexts.length >= 3}
+                >
+                  <Icon name="plus" size={14} />
+                  Добавить текст
+                </button>
               </div>
 
               <RangeField
@@ -1030,11 +1214,26 @@ export function CardStudioPage() {
           <Button wide icon="send" onClick={publish} loading={publishing} disabled={publishing}>
             Выложить
           </Button>
+          <Button
+            wide
+            variant="ghost"
+            icon="cards"
+            iconSide="left"
+            onClick={saveToCards}
+            loading={savingCard}
+            disabled={savingCard}
+          >
+            Сохранить
+          </Button>
           <Button wide variant="ghost" icon="download" onClick={download} loading={downloading}>
             PNG
           </Button>
         </div>
       </div>
+
+      {savedViewer && (
+        <ImageLightbox src={savedViewer} alt="Сохранённая карточка" onClose={() => setSavedViewer(null)} />
+      )}
     </AppShell>
   );
 }

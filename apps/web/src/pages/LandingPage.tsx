@@ -18,9 +18,9 @@ export function LandingPage() {
     <div className="stage landing">
       <header className="landing__bar">
         <Brand />
-        <span className="badge" title="Сайт работает с живым FastAPI">
+        <span className="badge" title="Связь с лентой и профилями">
           <span className="badge__dot badge__dot--live" />
-          API · FastAPI
+          орбита на связи
         </span>
       </header>
 
@@ -44,7 +44,7 @@ export function LandingPage() {
             </Button>
           </div>
 
-          <p className="landing__meta">6 модулей · MVP · прототип дизайна</p>
+          <p className="landing__meta">лента · профили · друзья · карточки</p>
         </div>
 
         {/* Указатель разделов: номер, название, описание — без карточек с иконками. */}
@@ -70,7 +70,7 @@ export function LandingPage() {
       </main>
 
       <footer className="stage__footer landing__footer">
-        <span>© 2026 spaceHack · прототип дизайна</span>
+        <span>© 2026 spaceHack</span>
         <div className="landing__footer-actions">
           <button type="button" className="landing__replay" onClick={replayTimeMachine}>
             Повторить анимацию входа

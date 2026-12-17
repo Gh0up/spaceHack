@@ -192,6 +192,10 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
 
   const [year, setYear] = useState('2026');
   const [phaseLabel, setPhaseLabel] = useState(0);
+  // Номер прогона: при повторе сцена монтируется заново, и CSS-анимации
+  // честно стартуют с нуля. Без этого цифры и диал после первого прохода
+  // оставались в конечном кадре (opacity: 0) — и пропадали при повторе.
+  const [run, setRun] = useState(0);
   const timerRef = useRef<number | undefined>(undefined);
 
   const finish = useCallback((markSeen: boolean) => {
@@ -210,7 +214,6 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
     // oxlint-disable-next-line react/set-state-in-effect -- сброс сцены при повторном запуске
     setYear('2026');
     setPhaseLabel(0);
-
 
     const yearTimer = window.setInterval(() => {
       setYear(YEARS[Math.floor(Math.random() * YEARS.length)]);
@@ -237,21 +240,25 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
       window.clearTimeout(timerRef.current);
       window.removeEventListener('keydown', onKey);
     };
-  }, [phase, finish]);
+  }, [phase, run, finish]);
 
   useEffect(() => {
     const restart = () => {
       window.clearTimeout(timerRef.current);
+      setYear('2026');
+      setPhaseLabel(0);
+      setRun((value) => value + 1);
       setPhase('playing');
     };
     window.addEventListener(TIME_MACHINE_EVENT, restart);
     return () => window.removeEventListener(TIME_MACHINE_EVENT, restart);
   }, []);
 
-  if (phase === 'idle') return null;
+  if (phase === 'idle' || !active) return null;
 
   return (
     <div
+      key={run}
       className={phase === 'leaving' ? 'time-machine time-machine--leaving' : 'time-machine'}
       role="presentation"
     >
@@ -276,9 +283,9 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
             <ellipse cx="120" cy="120" rx="112" ry="33" transform="rotate(-17 120 120)" fill="none" stroke="var(--color-accent)" strokeWidth="2" strokeOpacity="0.55" />
             <ellipse cx="120" cy="120" rx="96" ry="27" transform="rotate(-17 120 120)" fill="none" stroke="var(--color-mint)" strokeWidth="1.4" strokeOpacity="0.5" />
             <circle cx="120" cy="120" r="57" fill="var(--color-sand)" />
-            <circle cx="120" cy="120" r="57" fill="none" stroke="var(--color-ink)" strokeWidth="1.5" strokeOpacity="0.45" />
-            <ellipse cx="120" cy="120" rx="112" ry="33" transform="rotate(-17 120 120)" fill="none" stroke="var(--color-paper)" strokeWidth="2" strokeOpacity="0.7" strokeDasharray="168 240" />
-            <path d="M80 88a57 57 0 0 1 38-20" fill="none" stroke="var(--color-paper)" strokeOpacity="0.6" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="120" cy="120" r="57" fill="none" stroke="var(--color-palette-ink)" strokeWidth="1.5" strokeOpacity="0.45" />
+            <ellipse cx="120" cy="120" rx="112" ry="33" transform="rotate(-17 120 120)" fill="none" stroke="var(--color-palette-paper)" strokeWidth="2" strokeOpacity="0.7" strokeDasharray="168 240" />
+            <path d="M80 88a57 57 0 0 1 38-20" fill="none" stroke="var(--color-palette-paper)" strokeOpacity="0.6" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </div>
 
@@ -291,7 +298,7 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
           <span className="time-machine__hud-dot" />
           орбитальная станция · вход
         </span>
-        <span className="time-machine__hud-right">машина времени / v2.6</span>
+        <span className="time-machine__hud-right">машина времени</span>
       </header>
 
       <div className="time-machine__content">
@@ -301,18 +308,22 @@ export function TimeMachine({ active = true }: { active?: boolean }) {
           <span className="time-machine__eyebrow-line" />
         </p>
 
-        <p className={phaseLabel >= 1 ? 'time-machine__year time-machine__year--locked' : 'time-machine__year'}>
-          {year}
-        </p>
+        {/* Цифры и бренд живут в одной сцене: подпись «машина времени» —
+            отдельной строкой выше, поэтому она не наезжает на год. */}
+        <div className="time-machine__core" aria-hidden="true">
+          <p className={phaseLabel >= 1 ? 'time-machine__year time-machine__year--locked' : 'time-machine__year'}>
+            {year}
+          </p>
 
-        <h1 className="time-machine__title">
-          <svg className="time-machine__orbit" viewBox="0 0 480 120" aria-hidden="true" focusable="false">
-            <ellipse cx="240" cy="60" rx="232" ry="44" fill="none" stroke="var(--color-accent)" strokeWidth="1.4" strokeOpacity="0.5" />
-          </svg>
-          <span className="time-machine__title-text">
-            space<span className="time-machine__title-accent">Hack</span>
-          </span>
-        </h1>
+          <h1 className="time-machine__title">
+            <svg className="time-machine__orbit" viewBox="0 0 480 120" aria-hidden="true" focusable="false">
+              <ellipse cx="240" cy="60" rx="232" ry="44" fill="none" stroke="var(--color-accent)" strokeWidth="1.4" strokeOpacity="0.5" />
+            </svg>
+            <span className="time-machine__title-text">
+              space<span className="time-machine__title-accent">Hack</span>
+            </span>
+          </h1>
+        </div>
 
         <p className="time-machine__caption">Собираем обломки орбиты в одну ленту</p>
       </div>

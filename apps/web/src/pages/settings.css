@@ -1,4 +1,4 @@
-/* Настройки: безопасность, оформление, сборка. Плоские карточки и линейки. */
+/* Настройки: безопасность и оформление. Плоские карточки и линейки. */
 
 .settings {
   display: grid;
@@ -117,7 +117,7 @@
 
 .settings__theme {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -149,12 +149,20 @@
   border-radius: 0;
 }
 
-.settings__theme-preview--space {
-  background: var(--color-accent);
+/* Превью показывают сами темы: цвета палитры, без градиентов. */
+.settings__theme-preview--light {
+  background: #F4F6F8;
+  box-shadow: inset 0 -14px 0 #E3E7EB;
 }
 
-.settings__theme-preview--quiet {
-  background: var(--color-paper);
+.settings__theme-preview--dark {
+  background: #1B232B;
+  box-shadow: inset 0 -14px 0 #2F3E4E;
+}
+
+.settings__theme-preview--gray {
+  background: #D9DDE2;
+  box-shadow: inset 0 -14px 0 #C3C8CE;
 }
 
 .settings__theme-name {
@@ -169,40 +177,7 @@
   line-height: 1.4;
 }
 
-/* ---------- Сборка ---------- */
-
-.settings__meta {
-  display: grid;
-  gap: 0;
-}
-
-.settings__meta > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.settings__meta > div:last-child {
-  border-bottom: 0;
-}
-
-.settings__meta dt {
-  color: var(--color-ink-muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.settings__meta dd {
-  color: var(--color-ink);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  text-align: right;
-}
+/* ---------- Ссылки ---------- */
 
 .settings__links {
   display: flex;

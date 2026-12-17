@@ -9,25 +9,19 @@ import { isApiMode } from '../api/config';
 import { changePassword, logoutSession } from '../logic/authStub';
 import { PASSWORD_MAX, PASSWORD_MIN, analyzePassword } from '../logic/passwordRules';
 import { fetchProfile, getCurrentUser, updateProfile } from '../logic/socialStub';
+import { applyTheme, readTheme, type Theme } from '../logic/theme';
 import './settings.css';
 
-type Theme = 'space' | 'quiet';
-
-const THEME_KEY = 'spacehack.theme';
 const TWO_FA_KEY = 'spacehack.twofa';
-const VERSION = '0.1.0';
 
-function readTheme(): Theme {
-  try {
-    return window.localStorage.getItem(THEME_KEY) === 'quiet' ? 'quiet' : 'space';
-  } catch {
-    return 'space';
-  }
-}
+const THEME_OPTIONS: { key: Theme; name: string; hint: string }[] = [
+  { key: 'light', name: 'Светлая', hint: 'бумага и графит' },
+  { key: 'dark', name: 'Тёмная', hint: 'ночная орбита' },
+  { key: 'gray', name: 'Серая', hint: 'тихий графит' },
+];
 
 /**
- * Настройки: безопасность, тема и сведения о сборке.
- * Приватность и двухфакторка пока демо-уровня — API их не хранит.
+ * Настройки: безопасность и тема оформления.
  */
 export function SettingsPage() {
   const navigate = useNavigate();
@@ -48,12 +42,7 @@ export function SettingsPage() {
   const [passwordResult, setPasswordResult] = useState<{ error?: string; done?: boolean }>({});
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      window.localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      // приватный режим — тема живёт до перезагрузки
-    }
+    applyTheme(theme);
   }, [theme]);
 
   useEffect(() => {
@@ -157,7 +146,7 @@ export function SettingsPage() {
       <div className="settings">
         <header className="settings__head">
           <h1 className="settings__title">Настройки</h1>
-          <p className="settings__sub">Безопасность, оформление и сборка приложения.</p>
+          <p className="settings__sub">Безопасность и оформление интерфейса.</p>
         </header>
 
         {saved && <Notice tone="success">{saved}</Notice>}
@@ -217,8 +206,8 @@ export function SettingsPage() {
             <span className="profile-edit__switch-copy">
               <span className="profile-edit__switch-title">Двухфакторная защита</span>
               <span className="profile-edit__switch-hint">
-                Код при входе с нового устройства. В демо переключатель только
-                запоминается.
+                Код при входе с нового устройства. Переключатель запоминается в этом
+                браузере.
               </span>
             </span>
           </button>
@@ -263,9 +252,7 @@ export function SettingsPage() {
             )}
             {passwordResult.done && (
               <p className="settings__done" role="status">
-                {isApiMode
-                  ? 'Пароль обновлён. Войдите снова с новым паролем.'
-                  : 'Пароль обновлён в демо-режиме.'}
+                Пароль обновлён. Войдите снова с новым паролем.
               </p>
             )}
             <Button type="submit" size="sm" disabled={busy}>
@@ -281,69 +268,34 @@ export function SettingsPage() {
             </span>
             <div>
               <h2 className="settings__card-title">Тема</h2>
-              <p className="settings__card-sub">Фон интерфейса: акцентная или чистая бумага.</p>
+              <p className="settings__card-sub">Светлая, тёмная или серая поверхность интерфейса.</p>
             </div>
           </div>
 
           <div className="settings__theme">
-            <button
-              type="button"
-              className={
-                theme === 'space' ? 'settings__theme-card settings__theme-card--active' : 'settings__theme-card'
-              }
-              onClick={() => setTheme('space')}
-              aria-pressed={theme === 'space'}
-            >
-              <span className="settings__theme-preview settings__theme-preview--space" aria-hidden="true" />
-              <span className="settings__theme-name">Акцент</span>
-              <span className="settings__theme-hint">голубая бумага</span>
-            </button>
-            <button
-              type="button"
-              className={
-                theme === 'quiet' ? 'settings__theme-card settings__theme-card--active' : 'settings__theme-card'
-              }
-              onClick={() => setTheme('quiet')}
-              aria-pressed={theme === 'quiet'}
-            >
-              <span className="settings__theme-preview settings__theme-preview--quiet" aria-hidden="true" />
-              <span className="settings__theme-name">Тишина</span>
-              <span className="settings__theme-hint">чистая бумага</span>
-            </button>
+            {THEME_OPTIONS.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                className={
+                  theme === option.key
+                    ? 'settings__theme-card settings__theme-card--active'
+                    : 'settings__theme-card'
+                }
+                onClick={() => setTheme(option.key)}
+                aria-pressed={theme === option.key}
+              >
+                <span
+                  className={`settings__theme-preview settings__theme-preview--${option.key}`}
+                  aria-hidden="true"
+                />
+                <span className="settings__theme-name">{option.name}</span>
+                <span className="settings__theme-hint">{option.hint}</span>
+              </button>
+            ))}
           </div>
-        </section>
-
-        <section className="settings__card">
-          <div className="settings__card-head">
-            <span className="settings__card-icon" aria-hidden="true">
-              <Icon name="code" size={18} />
-            </span>
-            <div>
-              <h2 className="settings__card-title">Сборка</h2>
-              <p className="settings__card-sub">Версия и режим данных.</p>
-            </div>
-          </div>
-
-          <dl className="settings__meta">
-            <div>
-              <dt>Версия</dt>
-              <dd>spaceHack {VERSION}</dd>
-            </div>
-            <div>
-              <dt>Режим</dt>
-              <dd>{isApiMode ? 'живой API' : 'демо без бэкенда'}</dd>
-            </div>
-            <div>
-              <dt>Аккаунт</dt>
-              <dd>@{current.username}</dd>
-            </div>
-          </dl>
 
           <div className="settings__links">
-            <Link className="settings__link" to="/logic-contract">
-              Контракт логики
-              <Icon name="arrow-right" size={14} />
-            </Link>
             <Link className="settings__link" to="/me">
               Оформление профиля
               <Icon name="arrow-right" size={14} />

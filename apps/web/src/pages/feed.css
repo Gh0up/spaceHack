@@ -17,6 +17,10 @@
   gap: 16px;
 }
 
+.feed__list > li {
+  min-width: 0;
+}
+
 /* ---------- Заглушки загрузки ---------- */
 
 .feed__skeleton {

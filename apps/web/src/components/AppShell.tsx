@@ -21,7 +21,7 @@ import './app-shell.css';
  */
 
 interface NavItem {
-  key: 'feed' | 'friends' | 'cards' | 'profile' | 'settings';
+  key: 'feed' | 'friends' | 'cards' | 'settings';
   to: string;
   label: string;
   icon: IconName;
@@ -31,24 +31,29 @@ const NAV: NavItem[] = [
   { key: 'feed', to: '/feed', label: 'Лента', icon: 'feed' },
   { key: 'friends', to: '/friends', label: 'Друзья', icon: 'users' },
   { key: 'cards', to: '/cards', label: 'Карточки', icon: 'cards' },
-  { key: 'profile', to: '/me', label: 'Профиль', icon: 'user' },
   { key: 'settings', to: '/settings', label: 'Настройки', icon: 'settings' },
 ];
 
-function activeKey(pathname: string): NavItem['key'] {
+function activeKey(pathname: string): NavItem['key'] | null {
   if (pathname.startsWith('/friends')) return 'friends';
   if (pathname.startsWith('/cards')) return 'cards';
   if (pathname.startsWith('/settings')) return 'settings';
-  if (pathname.startsWith('/me') || pathname.startsWith('/profile')) return 'profile';
+  if (pathname.startsWith('/me') || pathname.startsWith('/profile')) return null;
   return 'feed';
+}
+
+function pageLabel(key: NavItem['key'] | null, pathname: string): string {
+  if (key) return NAV.find((item) => item.key === key)?.label ?? '';
+  if (pathname.startsWith('/me') || pathname.startsWith('/profile')) return 'Профиль';
+  return '';
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const active = activeKey(pathname);
-  const activeIndex = Math.max(0, NAV.findIndex((item) => item.key === active));
-  const activeItem = NAV[activeIndex];
+  const activeIndex = active ? Math.max(0, NAV.findIndex((item) => item.key === active)) : 0;
+  const crumbLabel = pageLabel(active, pathname);
   const [user, setUser] = useState(getCurrentUser);
 
   // Кэш пользователя мог потеряться (новый браузер, истёкший токен):
@@ -75,7 +80,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   // Номер активной вкладки — для плавного индикатора (рельс и нижняя панель).
-  const navStyle = { '--nav-index': activeIndex, '--nav-count': NAV.length } as CSSProperties;
+  const navStyle = {
+    '--nav-index': activeIndex,
+    '--nav-count': NAV.length,
+    '--tab-count': NAV.length + 1,
+  } as CSSProperties;
 
   return (
     <div className="app" style={navStyle}>
@@ -85,7 +94,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="app__nav" aria-label="Навигация по разделам">
-          <span className="app__nav-marker" aria-hidden="true" />
+          <span
+            className={active ? 'app__nav-marker' : 'app__nav-marker app__nav-marker--hidden'}
+            aria-hidden="true"
+          />
           {NAV.map((item, index) => (
             <Link
               key={item.key}
@@ -102,11 +114,22 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <p className="app__rail-foot">
-          <span>spaceHack</span>
-          <span>соцсеть · MVP</span>
-          <span>без чатов и видео</span>
-        </p>
+        <div className="app__rail-foot">
+          <p className="app__rail-note">
+            <span>spaceHack</span>
+            <span>соцсеть</span>
+          </p>
+          <button
+            type="button"
+            className="app__logout app__logout--rail"
+            onClick={() => void logout()}
+            title="Выйти из аккаунта"
+            aria-label="Выйти из аккаунта"
+          >
+            <Icon name="logout" size={16} />
+            <span className="app__logout-label">Выйти</span>
+          </button>
+        </div>
       </aside>
 
       <div className="app__column">
@@ -117,8 +140,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
 
             <span className="app__crumb">
-              <span className="app__crumb-index">{String(activeIndex + 1).padStart(2, '0')}</span>
-              {activeItem.label}
+              {active && (
+                <span className="app__crumb-index">{String(activeIndex + 1).padStart(2, '0')}</span>
+              )}
+              {crumbLabel}
             </span>
 
             <div className="app__account">
@@ -129,16 +154,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <span className="app__me-user">@{user.username}</span>
                 </span>
               </Link>
-              <button
-                type="button"
-                className="app__logout"
-                onClick={() => void logout()}
-                title="Выйти из аккаунта"
-                aria-label="Выйти из аккаунта"
-              >
-                <Icon name="logout" size={16} />
-                <span className="app__logout-label">Выйти</span>
-              </button>
             </div>
           </div>
         </header>
@@ -147,7 +162,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="app__tabs" aria-label="Навигация по разделам">
-        <span className="app__tab-marker" aria-hidden="true" />
+        <span
+          className={active ? 'app__tab-marker' : 'app__tab-marker app__tab-marker--hidden'}
+          aria-hidden="true"
+        />
         {NAV.map((item) => (
           <Link
             key={item.key}
@@ -159,6 +177,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="app__tab-label">{item.label}</span>
           </Link>
         ))}
+        <button
+          type="button"
+          className="app__tab app__tab--logout"
+          onClick={() => void logout()}
+          aria-label="Выйти из аккаунта"
+          title="Выйти из аккаунта"
+        >
+          <Icon name="logout" size={20} />
+          <span className="app__tab-label">Выйти</span>
+        </button>
+
       </nav>
     </div>
   );

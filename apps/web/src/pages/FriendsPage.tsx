@@ -5,8 +5,6 @@ import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import {
-  blocksAvailable,
-  blockUser,
   cancelRequest,
   fetchFriends,
   getCurrentUser,
@@ -14,7 +12,6 @@ import {
   respondToRequest,
   searchPeople,
   sendRequest,
-  unblockUser,
 } from '../logic/socialStub';
 import type { FriendsData, FriendTab, Person } from '../logic/socialTypes';
 import { plural } from '../lib/format';
@@ -24,17 +21,15 @@ const TABS: { key: FriendTab; label: string }[] = [
   { key: 'friends', label: 'Друзья' },
   { key: 'incoming', label: 'Входящие' },
   { key: 'outgoing', label: 'Исходящие' },
-  { key: 'blocked', label: 'Чёрный список' },
   { key: 'search', label: 'Поиск' },
 ];
 
-const VISIBLE_TABS = TABS.filter((item) => blocksAvailable || item.key !== 'blocked');
+const VISIBLE_TABS = TABS;
 
 const EMPTY: Record<Exclude<FriendTab, 'search'>, string> = {
   friends: 'Пока никого. Найдите людей во вкладке «Поиск».',
   incoming: 'Входящих заявок нет.',
   outgoing: 'Вы ещё не отправляли заявок.',
-  blocked: 'Чёрный список пуст.',
 };
 
 export function FriendsPage() {
@@ -120,8 +115,6 @@ export function FriendsPage() {
   const add = (person: Person) => act(person, sendRequest);
   const cancel = (person: Person) => act(person, cancelRequest);
   const unfriend = (person: Person) => act(person, removeFriend);
-  const block = (person: Person) => act(person, blockUser);
-  const unblock = (person: Person) => act(person, unblockUser);
 
   const openProfile = (person: Person) => {
     navigate(person.username === current.username ? '/me' : `/profile/${person.username}`);
@@ -133,9 +126,15 @@ export function FriendsPage() {
     if (person.relation === 'friend') {
       return (
         <span className="person-card__actions">
-          <span className="person-card__status">в друзьях</span>
-          <button type="button" className="person-card__link" onClick={() => void unfriend(person)} disabled={busy}>
-            Убрать
+          <button
+            type="button"
+            className="person-card__status person-card__status--button"
+            onClick={() => void unfriend(person)}
+            disabled={busy}
+            title="Нажмите, чтобы удалить из друзей"
+          >
+            <Icon name="check" size={13} />
+            в друзьях
           </button>
         </span>
       );
@@ -165,26 +164,11 @@ export function FriendsPage() {
       );
     }
 
-    if (person.relation === 'blocked') {
-      return (
-        <span className="person-card__actions">
-          <Button size="sm" variant="ghost" onClick={() => void unblock(person)} disabled={busy}>
-            Разблокировать
-          </Button>
-        </span>
-      );
-    }
-
     return (
       <span className="person-card__actions">
         <Button size="sm" variant="ghost" onClick={() => void add(person)} disabled={busy}>
           Добавить
         </Button>
-        {blocksAvailable && (
-          <button type="button" className="person-card__link" onClick={() => void block(person)} disabled={busy}>
-            Блокировать
-          </button>
-        )}
       </span>
     );
   };
@@ -220,21 +204,13 @@ export function FriendsPage() {
   const friends = data?.friends ?? [];
   const incoming = data?.incoming ?? [];
   const outgoing = data?.outgoing ?? [];
-  const blocked = data?.blocked ?? [];
   const suggested = data?.suggested ?? [];
 
   const counts: Record<FriendTab, number> = {
     friends: friends.length,
     incoming: incoming.length,
     outgoing: outgoing.length,
-    blocked: blocked.length,
     search: 0,
-  };
-
-  const lists: Record<'incoming' | 'outgoing' | 'blocked', Person[]> = {
-    incoming,
-    outgoing,
-    blocked,
   };
 
   const onSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -249,7 +225,7 @@ export function FriendsPage() {
           <span className="eyebrow">экипаж · заявки · поиск</span>
           <h1 className="friends__title">Друзья</h1>
           <p className="friends__lead">
-            Экипаж, заявки в обе стороны и чёрный список. Никаких чатов — только лента и карточки.
+            Экипаж и заявки в обе стороны. Никаких чатов — только лента и карточки.
           </p>
         </header>
 
@@ -313,18 +289,16 @@ export function FriendsPage() {
               </>
             )}
 
-            {(tab === 'outgoing' || tab === 'blocked') && (
+            {tab === 'outgoing' && (
               <>
                 <p className="friends__note">
-                  {tab === 'outgoing'
-                    ? 'Ваши заявки, которые ещё не приняли. Отменить можно в любой момент.'
-                    : 'Заблокированные не видят ваш профиль и не могут отправить заявку.'}
+                  Ваши заявки, которые ещё не приняли. Отменить можно в любой момент.
                 </p>
-                {lists[tab].length === 0 ? (
-                  <p className="friends__ghost">{EMPTY[tab]}</p>
+                {outgoing.length === 0 ? (
+                  <p className="friends__ghost">{EMPTY.outgoing}</p>
                 ) : (
                   <ul className="friends__grid">
-                    {lists[tab].map((person) => renderPerson(person))}
+                    {outgoing.map((person) => renderPerson(person))}
                   </ul>
                 )}
               </>

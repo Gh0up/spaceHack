@@ -12,11 +12,8 @@ import { isApiMode, resolveMediaUrl } from '../api/config';
 import {
   apiCancelRequest,
   apiComments,
-  apiCreateCard,
   apiCreateComment,
   apiCreatePost,
-  apiCards,
-  apiDeleteCard,
   apiDeletePost,
   apiFeed,
   apiFriendStatus,
@@ -32,8 +29,6 @@ import {
 } from '../api/social';
 import { tokenStore } from '../api/tokens';
 import type {
-  CardOut,
-  CardTemplate,
   CommentOut,
   PostOut,
   UserOut,
@@ -42,6 +37,7 @@ import type {
 } from '../api/types';
 import type {
   Comment,
+  CommentReply,
   FeedData,
   FriendsData,
   NewPostInput,
@@ -670,10 +666,15 @@ export async function fetchComments(postId: string): Promise<Comment[]> {
   return post ? clonePost(post).comments : [];
 }
 
-export async function addComment(postId: string, text: string): Promise<Comment> {
+export async function addComment(
+  postId: string,
+  text: string,
+  replyTo?: CommentReply,
+): Promise<Comment> {
   if (isApiMode) {
     const created = await apiCreateComment(postId, text.trim());
-    return apiCommentToComment(created);
+    const comment = apiCommentToComment(created);
+    return replyTo ? { ...comment, replyTo } : comment;
   }
 
   await delay(280);
@@ -686,6 +687,7 @@ export async function addComment(postId: string, text: string): Promise<Comment>
     authorId: currentUser.id,
     text: text.trim(),
     createdAt: new Date().toISOString(),
+    ...(replyTo ? { replyTo } : {}),
   };
   post.comments = [...post.comments, comment];
   return comment;
@@ -1025,30 +1027,4 @@ export async function uploadAvatar(file: File): Promise<SocialUser> {
   const index = USERS.findIndex((user) => user.id === next.id);
   if (index >= 0) USERS[index] = next;
   return next;
-}
-
-// ── Карточки: сохранение сгенерированного превью на сервере ──
-const mapCard = (card: CardOut): CardOut => ({
-  ...card,
-  image_url: resolveMediaUrl(card.image_url) ?? card.image_url,
-});
-
-export async function fetchCards(): Promise<CardOut[]> {
-  if (!isApiMode) return [];
-  const result = await apiCards(50, 0);
-  return result.items.map(mapCard);
-}
-
-export async function createSavedCard(input: {
-  title: string;
-  subtitle?: string;
-  template: CardTemplate;
-}): Promise<CardOut | null> {
-  if (!isApiMode) return null;
-  return mapCard(await apiCreateCard(input));
-}
-
-export async function deleteSavedCard(cardId: string): Promise<void> {
-  if (!isApiMode) return;
-  await apiDeleteCard(cardId);
 }

@@ -67,13 +67,15 @@ export function ImageLightbox({ src, alt = '', onClose }: ImageLightboxProps) {
 
       <div
         className={zoomed ? 'lightbox__stage lightbox__stage--zoomed' : 'lightbox__stage'}
-        onClick={(event) => event.stopPropagation()}
       >
         <img
           className={zoomed ? 'lightbox__image lightbox__image--zoomed' : 'lightbox__image'}
           src={src}
           alt={alt}
-          onClick={() => setZoomed((value) => !value)}
+          onClick={(event) => {
+            event.stopPropagation();
+            setZoomed((value) => !value);
+          }}
         />
       </div>
 

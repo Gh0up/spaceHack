@@ -5,7 +5,6 @@ import { AuthLayout } from '../components/AuthLayout';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
-import { isApiMode } from '../api/config';
 import { isEmail } from '../logic/passwordRules';
 import { loginWithEmail } from '../logic/authStub';
 import './auth-form.css';
@@ -179,25 +178,6 @@ export function LoginPage() {
               Войти
             </Button>
           </form>
-
-          <p className="demo-note">
-            {isApiMode ? (
-              <>
-                <span className="demo-note__key">api</span>
-                <span>
-                  Вход идёт в FastAPI. Нужен запущенный бэкенд и подтверждённая почта.
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="demo-note__key">демо</span>
-                <span>
-                  demo@spacehack.app / Space#2026 — вход без бэкенда. Логика подменена
-                  заглушкой в <code>src/logic/authStub.ts</code>.
-                </span>
-              </>
-            )}
-          </p>
         </AuthCard>
       </AuthLayout>
 

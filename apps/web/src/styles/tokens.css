@@ -20,6 +20,15 @@
   --color-mint: #A8BFAE;
   --color-sand: #D9C7B0;
 
+  /* Базовые цвета палитры: не меняются от темы (анимация входа и фото). */
+  --color-palette-paper: #F4F6F8;
+  --color-palette-ink: #2F3E4E;
+  --color-palette-accent: #7FA6B8;
+  --color-palette-mint: #A8BFAE;
+  --color-palette-sand: #D9C7B0;
+  --color-on-scrim: #F4F6F8;
+  --color-scheme: light;
+
   /* Производные тона — только смеси пяти цветов палитры */
   --color-line: color-mix(in srgb, var(--color-ink) 13%, var(--color-paper));
   --color-line-strong: color-mix(in srgb, var(--color-ink) 34%, var(--color-paper));
@@ -96,6 +105,28 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* ---------- Тёмная тема ---------- */
+:root[data-theme='dark'] {
+  --color-scheme: dark;
+  --color-paper: #1B232B;
+  --color-ink: #E7EDF3;
+  --color-accent: #7FA6B8;
+  --color-mint: #A8BFAE;
+  --color-sand: #D9C7B0;
+  --color-scrim: color-mix(in srgb, #070A0D 94%, transparent);
+}
+
+/* ---------- Серая тема ---------- */
+:root[data-theme='gray'] {
+  --color-scheme: light;
+  --color-paper: #D9DDE2;
+  --color-ink: #2B3846;
+  --color-accent: #7FA6B8;
+  --color-mint: #A8BFAE;
+  --color-sand: #D9C7B0;
+  --color-scrim: color-mix(in srgb, #232D37 92%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

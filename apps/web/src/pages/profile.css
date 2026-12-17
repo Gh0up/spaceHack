@@ -152,6 +152,21 @@
   text-transform: uppercase;
 }
 
+/* «В друзьях» в чужом профиле — действие, а не просто бейдж. */
+.profile-cover__status--button {
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.profile-cover__status--button:hover:not(:disabled) {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.profile-cover__status--button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .profile-cover__status--muted {
   border-color: var(--color-line-strong);
   color: var(--color-ink-muted);
@@ -584,7 +599,7 @@
   color: var(--color-ink);
   font: inherit;
   font-size: 14px;
-  color-scheme: light;
+  color-scheme: var(--color-scheme, light);
 }
 
 .profile-edit__select:focus-visible {
@@ -606,8 +621,6 @@
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 7;
-  border: 1px solid var(--color-line);
-  border-radius: 2px;
   background: var(--color-paper);
 }
 
