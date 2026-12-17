@@ -16,9 +16,9 @@
 ---
 
 <p align="center">
-  <img src="docs/screenshots/login.png" width="270" alt="Экран входа" />
+  <img src="docs/screenshots/login.jpg" width="270" alt="Экран входа" />
   &nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/register.png" width="270" alt="Экран регистрации" />
+  <img src="docs/screenshots/register.jpg" width="270" alt="Экран регистрации" />
 </p>
 
 <p align="center">
@@ -58,6 +58,19 @@
 | Хранилище | PostgreSQL, локальные uploads для фото |
 | Сборка | Gradle (Android), EAS (iOS / Android) |
 
+## Структура
+
+```text
+spaceHack/
+├── backend/            # FastAPI: аккаунты, лента, друзья, карточки
+├── frontend/           # Expo-приложение (iOS / Android)
+│   ├── app/            # маршруты Expo Router
+│   ├── src/            # компоненты, стор, API-клиент, дизайн-токены
+│   ├── server.config.ts# адрес API для сборки
+│   └── apps/web/       # веб-версия
+└── docs/screenshots/   # скриншоты интерфейса
+```
+
 ## Ограничения MVP
 
 - Нет чатов, видео, аудио и пуш-уведомлений — по условиям задания.
@@ -76,7 +89,8 @@
 
 <div align="center">
 
-
+**Запуск, сборка и справка по API — в отдельном файле:**
+[**docs/SETUP.md**](docs/SETUP.md)
 
 <sub>spaceHack · 2026 · сделано для экипажа</sub>
 
